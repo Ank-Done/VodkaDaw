@@ -2,6 +2,7 @@
 //! the sum we name before anything of it is used, unpacked into the program's own data folder.
 use super::sha::Sha256;
 use crate::say::{Said, say, say_with};
+use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
@@ -41,16 +42,25 @@ fn curl() -> Option<PathBuf> {
     Some(root.join("System32").join("curl.exe")).filter(|p| p.is_file())
 }
 
+/// What the downloader is told. Nothing of it comes from outside but the fixed address.
+fn curl_args(url: &str, schemes: &str, bytes: u64, to: &Path) -> Vec<OsString> {
+    let allowed = format!("={schemes}");
+    // "--disable" must stand first: then no settings file of the person is read, which could name a proxy or switch
+    // the check of certificates off. A source that does not answer within half a minute, or sends less than a
+    // thousand bytes a second for a minute, is given up on: a download that stands still would never end by itself.
+    let mut args: Vec<OsString> = ["--disable", "--connect-timeout", "30", "--speed-limit", "1000", "--speed-time", "60", "--location", "--fail", "--silent", "--show-error", "--proto", &allowed, "--proto-redir", &allowed, "--max-filesize", &bytes.to_string(), "--output"].iter().map(OsString::from).collect();
+    args.extend([to.into(), url.into()]);
+    args
+}
+
 /// Fetches `url` into `to`. `tell` gets the share that is there, of `bytes`.
 pub fn download(url: &str, schemes: &str, bytes: u64, to: &Path, stop: &AtomicBool, tell: &mut dyn FnMut(f32)) -> Said<()> {
     let curl = curl().ok_or_else(|| say("Este Windows no trae la herramienta de descarga (curl). Descarga el archivo a mano y elige su carpeta.", "This Windows lacks its download tool (curl). Download the file by hand and choose its folder."))?;
     let _ = std::fs::remove_file(to);
     let mut command = std::process::Command::new(curl);
-    let allowed = format!("={schemes}");
-    command.args(["--location", "--fail", "--silent", "--show-error", "--proto", &allowed, "--proto-redir", &allowed, "--max-filesize", &bytes.to_string(), "--output"]).arg(to).arg(url);
+    command.args(curl_args(url, schemes, bytes, to));
     command.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::piped());
-    super::no_window(&mut command);
-    let mut child = command.spawn().map_err(cannot)?;
+    let mut child = super::child::start(&mut command, false).map_err(cannot)?;
     let status = loop {
         if stop.load(Relaxed) {
             let _ = child.kill();
@@ -149,7 +159,11 @@ pub fn install(package: &Package, schemes: &str, home: &Path, stop: &AtomicBool,
     std::fs::create_dir_all(home).map_err(cannot)?;
     let archive = home.join("download.part");
     let fresh = home.join(format!("app.part-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&fresh);
+    // An unpacking that a crash or a power cut ended left its folder under the number of a process that is gone:
+    // hundreds of megabytes that nothing else would ever remove.
+    for old in std::fs::read_dir(home).into_iter().flatten().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("app.part-")) {
+        let _ = std::fs::remove_dir_all(old.path());
+    }
     let made = (|| {
         download(package.url, schemes, package.bytes, &archive, stop, &mut |x| tell("download", 0.8 * x))?;
         let size = std::fs::metadata(&archive).map_or(0, |m| m.len());
@@ -200,6 +214,18 @@ mod tests {
         (std::fs::metadata(at).expect("file").len(), sum(at, &never, &mut |_| {}).expect("sum"))
     }
 
+    #[test]
+    fn the_downloader_reads_no_settings_of_the_person_and_gives_up_on_a_dead_line() {
+        let args: Vec<String> = curl_args("https://example.org/a.zip", "https", 9, Path::new("C:/x/download.part")).iter().map(|a| a.to_string_lossy().into_owned()).collect();
+        // A curl settings file in the person's folder could send the download through a proxy or switch the
+        // certificate check off; "--disable" only counts as the very first argument.
+        assert_eq!(args[0], "--disable");
+        let pair = |name: &str| args.iter().position(|a| a == name).map(|i| args[i + 1].as_str());
+        assert_eq!((pair("--connect-timeout"), pair("--speed-limit"), pair("--speed-time")), (Some("30"), Some("1000"), Some("60")));
+        assert_eq!((pair("--proto"), pair("--proto-redir"), pair("--max-filesize"), pair("--output")), (Some("=https"), Some("=https"), Some("9"), Some("C:/x/download.part")));
+        assert_eq!(args.last().map(String::as_str), Some("https://example.org/a.zip"));
+    }
+
     fn url(file: &Path) -> &'static str {
         Box::leak(format!("file:///{}", file.to_string_lossy().replace('\\', "/")).into_boxed_str())
     }
@@ -217,7 +243,13 @@ mod tests {
         let never = AtomicBool::new(false);
         let mut steps = Vec::new();
         let good = Package { url: url(&dir.join("source.zip")), bytes, sha256: sha, unpacked: 0 };
+        // What an unpacking left that was cut short by a crash or a power cut: hundreds of megabytes under another
+        // process's number, which nothing would ever remove.
+        std::fs::create_dir_all(home.join("app.part-4321/current")).expect("folder");
+        std::fs::write(home.join("app.part-4321/current/half.bin"), b"half").expect("file");
+        std::fs::create_dir_all(home.join("app.part-1")).expect("folder");
         install(&good, "file", &home, &never, &mut |step, share| steps.push((step.to_string(), share))).expect("installed");
+        assert!(!home.join("app.part-4321").exists() && !home.join("app.part-1").exists(), "old leftovers are gone");
         assert!(home.join("app/current/OpenUtau.Cli.exe").is_file() && home.join("app/current/Singers/Voz/character.txt").is_file());
         assert!(!dir.join("outside.txt").exists() && !home.join("outside.txt").exists(), "no entry leaves the folder");
         assert!(!home.join("download.part").exists(), "the archive is gone");

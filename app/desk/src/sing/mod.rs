@@ -5,6 +5,7 @@
 //!
 //! Only we start it, with arguments that are fixed here, straight as a program and never through a shell, without
 //! a window. It is never asked to talk to anything: no `serve`, no `send`, no `mcp`.
+mod child;
 pub mod fetch;
 pub mod score;
 pub mod sha;
@@ -25,17 +26,6 @@ use std::time::{Duration, Instant};
 
 /// Where the terms of the voice we offer to download stand.
 pub const TERMS_WEB: &str = "https://chiaki.ch/en/character/chiaki#chiaki-terms";
-
-/// A child process must not flash a console window over the music.
-pub(crate) fn no_window(command: &mut Command) {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    }
-    #[cfg(not(windows))]
-    let _ = command;
-}
 
 /// The program that sings without a window, when this folder is one of its kind: the unpacked archive, an
 /// installed copy, or the inner folder itself.
@@ -132,13 +122,21 @@ struct Ran {
     err: String,
 }
 
-/// Runs the program and waits for it. `each` is called a few times a second with the time so far.
-fn run(exe: &Path, args: &[OsString], folder: &Path, stop: &AtomicBool, each: &mut dyn FnMut(Duration)) -> Said<Ran> {
+/// Turning the words into a score takes a second or two.
+const WORDS_LIMIT: Duration = Duration::from_secs(120);
+
+/// How long a line may take before we say that the program hangs: ten minutes and thirty times what it took on
+/// the desktop it was measured on. An old laptop is several times slower, never that much.
+fn patience(guess: f64) -> Duration {
+    Duration::from_secs_f64(600.0 + 30.0 * guess.max(0.0))
+}
+
+/// Runs the program and waits for it, at most `limit`. `each` is called a few times a second with the time so far.
+fn run(exe: &Path, args: &[OsString], folder: &Path, stop: &AtomicBool, limit: Duration, each: &mut dyn FnMut(Duration)) -> Said<Ran> {
     let cannot = |e: &dyn std::fmt::Display| say_with("No se pudo iniciar el programa de canto.", "The singing program could not be started.", e);
     let mut command = Command::new(exe);
     command.args(args).current_dir(folder).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    no_window(&mut command);
-    let mut child = command.spawn().map_err(|e| cannot(&e))?;
+    let mut child = child::start(&mut command, true).map_err(|e| cannot(&e))?;
     // Both pipes are read while it runs: a full pipe would make it wait for ever.
     let pipe = |mut from: Box<dyn Read + Send>| std::thread::spawn(move || {
         let mut bytes = Vec::new();
@@ -161,6 +159,12 @@ fn run(exe: &Path, args: &[OsString], folder: &Path, stop: &AtomicBool, each: &m
                 let _ = child.kill();
                 return Err(cannot(&e));
             }
+        }
+        // It hangs: without this the line would say "singing" for ever and no other could be sung.
+        if started.elapsed() > limit {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(say("El programa de canto tardó demasiado y lo detuvimos. Inténtalo otra vez; si se repite, parte la línea en trozos más cortos.", "The singing program took far too long, so we stopped it. Try again; if it happens again, split the line into shorter ones."));
         }
         each(started.elapsed());
         std::thread::sleep(Duration::from_millis(60));
@@ -274,7 +278,7 @@ impl Singer {
         let failed = |ran: &Ran| say_with("El programa de canto no pudo con esta línea.", "The singing program could not do this line.", its_reason(ran));
 
         tell("words", 0.02);
-        let made = run(&found.exe, &[arg("ustx"), score_file.clone().into(), arg("--out"), ustx.clone().into(), arg("--prefs"), arg("default")], &work, &self.stop, &mut |_| {})?;
+        let made = run(&found.exe, &[arg("ustx"), score_file.clone().into(), arg("--out"), ustx.clone().into(), arg("--prefs"), arg("default")], &work, &self.stop, WORDS_LIMIT, &mut |_| {})?;
         if !made.ok || !ustx.is_file() {
             return Err(failed(&made));
         }
@@ -287,7 +291,7 @@ impl Singer {
         // Measured on an ordinary desktop: six seconds to wake up, then about as long as the line itself.
         let seconds = f64::from(ticks) / 960.0 * 60.0 / job.bpm;
         let guess = 6.0 + 1.1 * (seconds + score::lead_ms(job.bpm) / 1000.0);
-        let sang = run(&found.exe, &args, &work, &self.stop, &mut |so_far| tell("sing", 0.05 + 0.87 * (so_far.as_secs_f64() / guess).min(1.0) as f32))?;
+        let sang = run(&found.exe, &args, &work, &self.stop, patience(guess), &mut |so_far| tell("sing", 0.05 + 0.87 * (so_far.as_secs_f64() / guess).min(1.0) as f32))?;
         let result: Value = sang.out.lines().rev().find_map(|line| serde_json::from_str(line.trim()).ok()).unwrap_or(Value::Null);
         if !sang.ok || result["ok"] != true || !wav.is_file() {
             return Err(failed(&sang));
@@ -387,6 +391,30 @@ mod tests {
         let _ = std::fs::remove_dir_all(&home.data);
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn a_program_that_hangs_is_ended_and_a_stop_ends_it_at_once() {
+        crate::say::set_language("en");
+        let home = home("hang");
+        // A program that only waits stands for a singer that hangs: eight seconds, far beyond the limit it is given.
+        let waits = child::waits(8);
+        let (exe, args): (PathBuf, Vec<OsString>) = (waits.get_program().into(), waits.get_args().map(OsString::from).collect());
+        let never = AtomicBool::new(false);
+        let started = Instant::now();
+        let said = run(&exe, &args, &home.data, &never, Duration::from_millis(400), &mut |_| {}).err().expect("ended by us");
+        assert!(said.contains("too long"), "{said}");
+        assert!(started.elapsed() < Duration::from_secs(4), "{:?}", started.elapsed());
+        // The person's stop wins over the limit and says its own word.
+        let stop = AtomicBool::new(false);
+        let started = Instant::now();
+        let said = run(&exe, &args, &home.data, &stop, Duration::from_secs(60), &mut |so_far| stop.store(so_far > Duration::from_millis(300), Relaxed)).err().expect("stopped");
+        assert_eq!(said, "stopped");
+        assert!(started.elapsed() < Duration::from_secs(4));
+        // A line of four minutes gets hours of patience, a short one still ten minutes.
+        assert!(patience(270.0) > Duration::from_secs(2 * 3600) && patience(8.0) >= Duration::from_secs(600));
+        let _ = std::fs::remove_dir_all(&home.data);
+    }
+
     #[test]
     fn lines_live_in_the_project_file_and_older_files_open_as_they_were() {
         use vodkadaw_engine::model::Project;
@@ -396,10 +424,12 @@ mod tests {
         assert!(written.get("sung").is_none(), "a song without sung lines says nothing of them");
         // As the screens send a line, and with everything left out that may be left out.
         let mut with = written.clone();
-        with["sung"] = json!([{ "id": 1, "name": "Coro", "lang": "en", "voice": "Chiaki", "at": 7680, "words": "to-night", "notes": [{ "t": 0, "d": 960, "n": 64, "w": "to-" }, { "t": 960, "d": 960, "n": 67, "w": "night" }], "breath": 0.25, "power": 0, "vibrato": -0.5, "clip": 3 }, { "id": 2, "notes": [{ "t": 0, "d": 480, "n": 60 }] }]);
+        with["sung"] = json!([{ "id": 1, "name": "Coro", "lang": "en", "voice": "Chiaki", "at": 7680, "words": "to-night", "notes": [{ "t": 0, "d": 960, "n": 64, "w": "to-" }, { "t": 960, "d": 960, "n": 67, "w": "night" }], "breath": 0.25, "power": 0.5, "vibrato": -0.5, "clip": 3, "sample": 12, "sungBpm": 96.5, "sungAt": 7680 }, { "id": 2, "notes": [{ "t": 0, "d": 480, "n": 60 }] }]);
         let project: Project = serde_json::from_value(with.clone()).expect("typed");
         assert_eq!((project.sung[0].clip, project.sung[0].notes[1].w.as_str(), project.sung[0].vibrato), (Some(3), "night", -0.5));
-        assert_eq!((project.sung[1].lang.as_str(), project.sung[1].clip, project.sung[1].notes[0].w.as_str()), ("es", None, ""));
+        assert_eq!((project.sung[0].sample, project.sung[0].sung_bpm, project.sung[0].sung_at), (Some(12), Some(96.5), Some(7680)));
+        assert_eq!((project.sung[1].lang.as_str(), project.sung[1].clip, project.sung[1].sample, project.sung[1].sung_at, project.sung[1].notes[0].w.as_str()), ("es", None, None, None, ""));
+        assert_eq!(serde_json::to_value(&project).expect("json")["sung"][0], with["sung"][0], "nothing of a line is lost on the way through");
         let again: Project = serde_json::from_value(serde_json::to_value(&project).expect("json")).expect("typed");
         assert_eq!(again, project);
     }
@@ -444,6 +474,11 @@ mod tests {
         println!("es: {latin}\nes-ES: {spain}");
         assert!(!latin.contains("es/T") && !latin.contains("es/ll") && latin.matches("es/s").count() == 2, "{latin}");
         assert!(spain.matches("es/T").count() == 2, "{spain}");
+        // "sc" and "xc" before e and i are one s in Latin America, not two.
+        let words = Job { vibrato: 0.0, breath: 0.0, notes: ["es-", "ce-", "na", "ex-", "ce-", "len-", "te"].iter().enumerate().map(|(i, w)| Sing { t: i as u32 * 960, d: 960, n: 64, w: w.to_string() }).collect(), ..job.clone() };
+        let said = singer.sing(&home, Some(&folder), &store, &words, &|_, _| {}).expect("sung").said;
+        println!("es: {}", said.join(" "));
+        assert!(said.windows(2).all(|pair| !(pair[0] == "es/s" && pair[1] == "es/s")) && said.iter().filter(|p| *p == "es/s").count() == 2, "{said:?}");
 
         // For a person to hear: with VODKADAW_SINGER_LISTEN set to a file, the trial's Spanish line is written there.
         if let Ok(file) = std::env::var("VODKADAW_SINGER_LISTEN") {

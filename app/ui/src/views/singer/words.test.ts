@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { english, japanese, spanish, spread, syllables } from './words'
+import { english, japanese, spanish, spread, syllables, typed } from './words'
 
 describe('words on notes', () => {
   it('splits Spanish words where a singer would', () => {
@@ -11,6 +11,22 @@ describe('words on notes', () => {
     expect(split('poeta aire cielo día país ciudad')).toBe('po-e-ta ai-re cie-lo dí-a pa-ís ciu-dad')
     // The silent u of "que" and "gui", and "y" as the vowel it is at the end of a word.
     expect(split('quiero guitarra yo voy muy instante')).toBe('quie-ro gui-ta-rra yo voy muy ins-tan-te')
+  })
+
+  it('keeps the silent u of que, qui, gue and gui with its consonant inside a word', () => {
+    const split = (text: string) => text.split(' ').map(w => spanish(w).join('-')).join(' ')
+    expect(split('aquí porque pequeño siguiente juguete alguien parque inquieto seguir')).toBe('a-quí por-que pe-que-ño si-guien-te ju-gue-te al-guien par-que in-quie-to se-guir')
+    // Where the u is heard it is a vowel as before.
+    expect(split('pingüino agua cuando')).toBe('pin-güi-no a-gua cuan-do')
+  })
+
+  it('reads letters with accents the same however the text wrote them', () => {
+    // Text pasted from some programs writes "ñ" as "n" and a sign after it: it is the same word.
+    const apart = 'año canción día'.normalize('NFD')
+    expect(apart).not.toBe('año canción día')
+    expect(syllables(apart, 'es')).toEqual(['a-', 'ño', 'can-', 'ción', 'dí-', 'a'])
+    expect(typed('  ' + 'niño'.normalize('NFD') + ' ')).toBe('niño')
+    expect(typed('x'.repeat(50))).toHaveLength(40)
   })
 
   it('guesses English syllables from the spelling', () => {

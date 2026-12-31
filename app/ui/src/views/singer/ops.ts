@@ -67,40 +67,67 @@ export function fromPattern(p: Project, pattern: number, channel: number, words:
 
 const ticksOf = (ms: number, bpm: number): number => (ms / 60_000) * bpm * PPQ
 
+/** Where a take lies when it is put at a line's start, and how long the whole of it is. */
+interface Place { at: Ticks; from: Ticks; len: Ticks; total: Ticks }
+
 /**
  * The sound of a line goes into the song where the line starts. The sound begins before the first note (the voice
  * breathes in), so the clip starts that much earlier when there is room, and skips it when there is none.
- * A line that was sung before keeps its clip: lane, level and fades stay, only the sound is new.
+ * `bpm` is the tempo the line was sung at: the take is a recording of that tempo, whatever the song has by now.
+ *
+ * A line that was sung before is known by the sound of its take, never by the number of a clip: numbers are given
+ * out again. Every clip that plays that take gets the new one and stays as the person arranged it: place, cut, pitch,
+ * lane, level and fades. Only the clip that still lies as we put it goes to where the line is now, and a clip that
+ * played to the end of the old take plays to the end of the new one.
  */
-export function placeSung(p: Project, id: number, sample: Sample, leadMs: number): Project {
+export function placeSung(p: Project, id: number, sample: Sample, leadMs: number, bpm: number = p.bpm): Project {
   const line = lineOf(p, id)
   if (!line) return p
-  const lead = Math.round(ticksOf(leadMs, p.bpm))
-  const total = Math.ceil(ticksOf((sample.frames / Math.max(1, sample.rate)) * 1000, p.bpm))
-  const before = Math.min(lead, line.at)
-  const [at, from] = [line.at - before, lead - before]
-  const len = Math.max(STEP, total - from)
-  const old = p.playlist.clips.find(c => c.id === line.clip && c.what.kind === 'audio')
+  // The breath before a line is one bar of the singing program's score: as long in ticks for every take.
+  const lead = Math.round(ticksOf(leadMs, bpm))
+  const place = (s: Sample, tempo: number, start: Ticks): Place => {
+    const total = Math.ceil(ticksOf((s.frames / Math.max(1, s.rate)) * 1000, tempo))
+    const before = Math.min(lead, start)
+    return { at: start - before, from: lead - before, len: Math.max(STEP, total - (lead - before)), total }
+  }
+  const fresh = place(sample, bpm, line.at)
+  const was = p.samples.find(s => s.id === line.sample)
+  const old = was && place(was, line.sungBpm ?? bpm, line.sungAt ?? line.at)
+  const plays = (c: Clip): boolean => !!was && c.what.kind === 'audio' && c.what.sample === was.id
   let q = addSample(p, sample)
-  let clip: number
-  if (old && old.what.kind === 'audio') {
-    const { fit: _fit, semitones: _semi, ...what } = old.what
-    const next: Clip = { ...old, at, from, len, what: { ...what, sample: sample.id } }
-    const was = old.what.sample
-    q = { ...q, playlist: { ...q.playlist, clips: q.playlist.clips.map(c => (c === old ? next : c)) } }
-    // The take before is of no use to anybody once nothing plays it: the file would only grow.
-    const used = q.playlist.clips.some(c => c.what.kind === 'audio' && c.what.sample === was) || q.channels.some(c => c.instrument.sample === was)
-    if (!used) q = { ...q, samples: q.samples.filter(s => s.id !== was) }
-    clip = old.id
+  let clip: number | undefined
+  if (old && q.playlist.clips.some(plays)) {
+    const clips = q.playlist.clips.map(c => {
+      if (!plays(c) || c.what.kind !== 'audio') return c
+      const what = { ...c.what, sample: sample.id }
+      // A sound that is fitted to the tempo is measured in its own way: such a clip is the person's.
+      const plain = c.what.fit === undefined
+      if (plain && c.at === old.at && c.from === old.from && c.len === old.len) {
+        clip ??= c.id
+        return { ...c, at: fresh.at, from: fresh.from, len: fresh.len, what }
+      }
+      const toEnd = plain && fresh.total !== old.total && c.from + c.len === old.total && c.from < fresh.total
+      return { ...c, len: toEnd ? Math.max(STEP, fresh.total - c.from) : c.len, what }
+    })
+    q = { ...q, playlist: { ...q.playlist, clips } }
+    clip ??= (clips.find(c => c.id === line.clip && c.what.kind === 'audio' && c.what.sample === sample.id) ?? clips.find(c => c.what.kind === 'audio' && c.what.sample === sample.id))?.id
   } else {
     clip = nextId(q.playlist.clips)
-    q = addClip(q, { lane: freeLane(q, at, len), at, len, from, what: { kind: 'audio', sample: sample.id, gainDb: 0, strip: 0, fadeIn: 0, fadeOut: 0 } })
+    q = addClip(q, { lane: freeLane(q, fresh.at, fresh.len), at: fresh.at, len: fresh.len, from: fresh.from, what: { kind: 'audio', sample: sample.id, gainDb: 0, strip: 0, fadeIn: 0, fadeOut: 0 } })
   }
-  return setLine(q, id, l => ({ ...l, clip, sungBpm: p.bpm }))
+  // The take before is of no use to anybody once nothing plays it: the file would only grow.
+  if (was && was.id !== sample.id) {
+    const used = q.playlist.clips.some(c => c.what.kind === 'audio' && c.what.sample === was.id) || q.channels.some(c => c.instrument.sample === was.id)
+    if (!used) q = { ...q, samples: q.samples.filter(s => s.id !== was.id) }
+  }
+  return setLine(q, id, ({ clip: _clip, ...l }) => ({ ...l, ...(clip !== undefined ? { clip } : {}), sample: sample.id, sungBpm: bpm, sungAt: line.at }))
 }
 
-/** The line was sung at another tempo than the song has now, and its clip is still there: it no longer fits. */
-export const offTempo = (p: Project, line: Sung): boolean => line.sungBpm !== undefined && line.sungBpm !== p.bpm && p.playlist.clips.some(c => c.id === line.clip)
+/** The clips that play the line's last take: its voice in the song. */
+export const takesOf = (p: Project, line: Sung): Clip[] => (line.sample === undefined ? [] : p.playlist.clips.filter(c => c.what.kind === 'audio' && c.what.sample === line.sample))
+
+/** The line was sung at another tempo than the song has now, and its take is still in the song: it no longer fits. */
+export const offTempo = (p: Project, line: Sung): boolean => line.sungBpm !== undefined && line.sungBpm !== p.bpm && takesOf(p, line).length > 0
 
 /** Where a line ends, in its own ticks. */
 export const lineEnd = (line: Pick<Sung, 'notes'>): Ticks => line.notes.reduce((m, n) => Math.max(m, n.t + n.d), 0)

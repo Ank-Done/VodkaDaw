@@ -4,11 +4,12 @@ import { create } from 'zustand'
 import { bridge } from '../../bridge'
 import { t } from '../../i18n'
 import { type Sung, type Ticks, PPQ, barTicks } from '../../model'
-import { edit, project } from '../../store/doc'
+import { edit, inGesture, loadCount, project } from '../../store/doc'
 import { keepPeaks } from '../../store/peaks'
 import { toast } from '../../store/ui'
 import type { FetchStep, SingStep, SingerInfo } from './link'
-import { addLine, lineOf, linesOf, placeSung, setLine } from './ops'
+import { addLine, lineOf, linesOf, placeSung, setLine, takesOf } from './ops'
+import { typed } from './words'
 
 export interface SingUi {
   line: number
@@ -65,20 +66,34 @@ export function change(label: string, with_: (line: Sung) => Sung, mergeKey?: st
   return !!line && edit(label, p => setLine(p, line.id, with_), mergeKey)
 }
 
+/** Waits while the person's hand is on something: a change of ours in the middle would make their drag jump. */
+async function handOff(): Promise<void> {
+  while (inGesture()) await new Promise(done => setTimeout(done, 40))
+}
+
 /** Has the line sung and puts the sound into the song. */
 export async function singNow(): Promise<void> {
   const line = lineNow()
   if (!line || sing().run) return
   if (!line.notes.length) { toast(t('sing.noNotes')); return }
-  const p = project()
+  // The take is of this song and of this tempo, whatever the window holds when it is done.
+  const [bpm, song] = [project().bpm, loadCount()]
   setSing({ run: { step: 'words', share: 0 }, typing: false })
   try {
-    const sound = await bridge().singer.sing({ name: line.name || t('sing.lineName', { n: 1 }), bpm: p.bpm, lang: line.lang, voice: line.voice, notes: line.notes, breath: line.breath, power: line.power, vibrato: line.vibrato })
+    const sound = await bridge().singer.sing({ name: line.name || t('sing.lineName', { n: 1 }), bpm, lang: line.lang, voice: line.voice, notes: line.notes.map(n => ({ ...n, w: typed(n.w) })), breath: line.breath, power: line.power, vibrato: line.vibrato })
+    await handOff()
+    // Another song took the window meanwhile, or the line was removed: the take has no place, and nothing is said.
+    const now = lineOf(project(), line.id)
+    if (song !== loadCount() || !now) return
     keepPeaks(sound.sample.id, sound.peaks)
     // The line may have moved while it was sung; its notes then are what was sung, and the clip goes where it is now.
-    const again = !!lineOf(project(), line.id)?.clip
-    edit(t('undo.sing'), q => placeSung(q, line.id, sound.sample, sound.leadMs))
-    toast(t(again ? 'sing.doneAgain' : 'sing.done', { bar: Math.floor(line.at / barTicks(p)) + 1 }))
+    const again = takesOf(project(), now).length > 0
+    edit(t('undo.sing'), q => placeSung(q, line.id, sound.sample, sound.leadMs, bpm))
+    // The bar the person hears it at: the line's own, unless they keep its clip somewhere else.
+    const p = project()
+    const put = p.playlist.clips.find(c => c.id === lineOf(p, line.id)?.clip)
+    const at = put && (put.at > now.at || now.at - put.at > barTicks(p)) ? put.at : now.at
+    toast(t(again ? 'sing.doneAgain' : 'sing.done', { bar: Math.floor(at / barTicks(p)) + 1 }))
   } catch (e) {
     const why = String(e instanceof Error ? e.message : e)
     if (why !== 'stopped') toast(why, 'error')

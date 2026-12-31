@@ -346,12 +346,18 @@ pub struct Sung {
     pub power: f32,
     #[serde(default)]
     pub vibrato: f32,
-    /// The clip of the playlist this line was last sung into.
+    /// The clip of the playlist this line was last sung into. It counts only while it plays `sample`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clip: Option<u32>,
+    /// The sound of the last take, among the project's samples. Every clip that plays it is this line's voice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample: Option<u32>,
     /// The tempo of the song when that was done. The clip is a recording: at another tempo it no longer fits.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sung_bpm: Option<f64>,
+    /// Where the line started then: the clip that still lies as it was put is told by it from one that was arranged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sung_at: Option<Ticks>,
 }
 fn spanish() -> String {
     "es".to_string()

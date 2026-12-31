@@ -178,7 +178,7 @@ export function checkProject(raw: unknown): Checked {
     samples,
     game: { previewBar: int(isObj(raw.game) ? raw.game.previewBar : 0, 0, 100_000, 0) },
   }
-  // Lines for the singing voice: words are short, a line is one voice, and its clip must be a sound that is there.
+  // Lines for the singing voice: words are short, a line is one voice, and its take must be a sound that is there.
   const sungIds = new Set<number>()
   const sung: Sung[] = []
   for (const s of cut(list(raw.sung), 200)) {
@@ -192,11 +192,15 @@ export function checkProject(raw: unknown): Checked {
       if (notes.length && note.t < notes[notes.length - 1]!.t + notes[notes.length - 1]!.d) { fixed++; continue }
       notes.push(note)
     }
-    const clip = clips.find(c => c.id === s.clip && c.what.kind === 'audio')?.id
+    // The take is a sound of this file, and the line's clip counts only while it plays that take: a clip's number
+    // alone may by now belong to something else.
+    const take = samples.find(x => x.id === s.sample)?.id
+    const clip = take === undefined ? undefined : clips.find(c => c.id === s.clip && c.what.kind === 'audio' && c.what.sample === take)?.id
     sung.push({
       id, name: text(s.name), lang: SUNG_LANGS.find(l => l === s.lang) ?? 'es', voice: text(s.voice), at: int(s.at, 0, LIMITS.ticks, 0),
       words: typeof s.words === 'string' ? s.words.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').slice(0, 20_000) : '',
-      notes, breath: num(s.breath, -1, 1, 0), power: num(s.power, -1, 1, 0), vibrato: num(s.vibrato, -1, 1, 0), ...(clip !== undefined ? { clip } : {}), ...(clip !== undefined && typeof s.sungBpm === 'number' && s.sungBpm >= 20 && s.sungBpm <= 400 ? { sungBpm: s.sungBpm } : {}),
+      notes, breath: num(s.breath, -1, 1, 0), power: num(s.power, -1, 1, 0), vibrato: num(s.vibrato, -1, 1, 0), ...(clip !== undefined ? { clip } : {}),
+      ...(take !== undefined ? { sample: take, sungAt: int(s.sungAt, 0, LIMITS.ticks, 0) } : {}), ...(take !== undefined && typeof s.sungBpm === 'number' && s.sungBpm >= 20 && s.sungBpm <= 400 ? { sungBpm: s.sungBpm } : {}),
     })
   }
   if (sung.length) project.sung = sung

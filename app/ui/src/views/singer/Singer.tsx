@@ -13,7 +13,7 @@ import { begin, during, edit, end, useDoc } from '../../store/doc'
 import { snapTicks, toast, ui } from '../../store/ui'
 import { BEST, fromPattern, lineEnd, linesOf, offTempo, putNote, removeLine, setLine } from './ops'
 import { change, lineNow, listen, newLine, readInfo, setSing, sing, singNow, useSing } from './state'
-import { HOLD, isHold, spread, syllables } from './words'
+import { HOLD, isHold, spread, syllables, typed } from './words'
 import './singer.css'
 
 const KEYS = 46, ROW = 15, RULER = 18, PPT = 0.09
@@ -189,7 +189,7 @@ function Word({ line, index }: { line: Sung; index: number }): JSX.Element {
   const [text, setText] = useState(line.notes[index]?.w ?? '')
   const left = useRef(false)
   const keep = () => {
-    const w = text.trim().slice(0, 40)
+    const w = typed(text)
     if (w !== line.notes[index]?.w) change(t('undo.singWord'), l => ({ ...l, notes: l.notes.map((n, i) => (i === index ? { ...n, w } : n)) }))
   }
   const go = (to: number) => { keep(); left.current = true; setSing(to >= 0 && to < line.notes.length ? { note: to, typing: true } : { typing: false }) }

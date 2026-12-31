@@ -51,10 +51,14 @@ export interface Sung {
   breath: number
   power: number
   vibrato: number
-  /** The clip of the playlist this line was last sung into. */
+  /** The clip of the playlist this line was last sung into. It counts only while it plays `sample`: numbers of clips are given out again. */
   clip?: number
+  /** The sound of the last take, among `samples`. Every clip that plays it is this line's voice. */
+  sample?: number
   /** The tempo of the song when that was done. The clip is a recording: at another tempo it no longer fits. */
   sungBpm?: number
+  /** Where the line started then, to tell the clip that still lies as it was put from one the person arranged. */
+  sungAt?: Ticks
 }
 /** "es" is Spanish as it is sung in Latin America ("c" and "z" like "s"), "es-ES" as in Spain. */
 export const SUNG_LANGS = ['es', 'es-ES', 'en', 'ja'] as const

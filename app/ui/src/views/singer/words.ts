@@ -41,10 +41,11 @@ export function spanish(word: string): string[] {
   const cuts: number[] = []
   for (let k = 0; k < nuclei.length - 1; k++) {
     const [from, to] = [nuclei[k]![1] + 1, nuclei[k + 1]![0]] // the consonants between two vowel sounds
-    const n = to - from
-    if (n <= 1) cuts.push(from)
-    else if (ES_PAIRS.has(w.slice(to - 2, to))) cuts.push(to - 2)
-    else cuts.push(to - 1)
+    // A u that is not heard is one letter of its consonant: "qu" and "gu" go on together, as in "a-quí" and "al-guien".
+    const last = to - 1 > from && w[to - 1] === 'u' ? to - 2 : to - 1
+    if (last <= from) cuts.push(from)
+    else if (ES_PAIRS.has(w.slice(last - 1, last + 1))) cuts.push(last - 1)
+    else cuts.push(last)
   }
   return cuts.concat(word.length).map((end, k) => word.slice(k ? cuts[k - 1]! : 0, end))
 }
@@ -100,6 +101,14 @@ export function japanese(word: string): string[] {
   return out.length ? out : [word]
 }
 
+/**
+ * A letter with its accent as one sign. Some programs write "ñ" as "n" and a sign after it; pasted from there, the
+ * accent would be taken for a sign around the word and dropped.
+ */
+const whole = (text: string): string => text.normalize('NFC')
+/** A word as it is kept on one note. */
+export const typed = (word: string): string => whole(word).trim().slice(0, 40)
+
 /** Letters, digits and apostrophes: what is left of a word when the signs around it are gone. */
 const bare = (token: string): string => token.replace(/[^\p{L}\p{N}'’-]/gu, '').replace(/^-+|-+$/g, '')
 
@@ -109,7 +118,7 @@ const bare = (token: string): string => token.replace(/[^\p{L}\p{N}'’-]/gu, ''
  */
 export function syllables(text: string, lang: SungLang): string[] {
   const out: string[] = []
-  for (const token of text.split(/\s+/)) {
+  for (const token of whole(text).split(/\s+/)) {
     if (!token) continue
     if (isHold(token)) { out.push(HOLD); continue }
     const word = bare(token)

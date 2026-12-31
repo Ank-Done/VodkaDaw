@@ -65,6 +65,8 @@ fn latin(word: &str) -> String {
     while i < letters.len() {
         let (c, next) = (letters[i], letters.get(i + 1).copied());
         match c {
+            // After an s, and after an x (which ends in one), it would be a second s: "escena", "excelente".
+            'z' | 'c' if out.ends_with(['s', 'x']) && (c == 'z' || next.is_some_and(|n| "eiéí".contains(n))) => {}
             'z' => out.push('s'),
             'c' if next.is_some_and(|n| "eiéí".contains(n)) => out.push('s'),
             'l' if next == Some('l') => {
@@ -78,8 +80,9 @@ fn latin(word: &str) -> String {
     out
 }
 
+/// The signs that hold the syllable before: the same as the screens take (views/singer/words.ts).
 fn is_hold(word: &str) -> bool {
-    matches!(word, "-" | "+" | "_" | "~" | "—" | "ー")
+    matches!(word, "-" | "+" | "_" | "~" | "—" | "–" | "ー")
 }
 
 /// A syllable as the program may read it: small letters, digits and apostrophes. Its own signs ("+", brackets
@@ -220,6 +223,14 @@ mod tests {
         // A word cut by a silence ends there; a hold after a silence sings the syllable again.
         let j = job("en", &[(0, 480, 60, "to-"), (960, 480, 60, "night"), (1920, 480, 60, "-")]);
         assert_eq!(lyrics(&in_line(&j.notes), "en"), ["to", "night", "night"]);
+        // Every sign the screens take for a hold is one here too, the short dash that a keyboard makes of "--" among them.
+        let signs = ["-", "_", "+", "~", "—", "–", "ー"];
+        let held: Vec<Sing> = std::iter::once("la").chain(signs).enumerate().map(|(i, w)| Sing { t: i as u32 * 480, d: 480, n: 60, w: w.to_string() }).collect();
+        assert_eq!(lyrics(&in_line(&held), "es")[1..], vec!["+~"; signs.len()]);
+        // "sc" and "xc" before e and i would come out as two s in a row: it is one.
+        let j = job("es", &[(0, 480, 60, "es-"), (480, 480, 60, "ce-"), (960, 480, 60, "na"), (1440, 480, 60, "ex-"), (1920, 480, 60, "ce-"), (2400, 480, 60, "len-"), (2880, 480, 60, "te"), (3360, 480, 60, "piz-"), (3840, 480, 60, "za"), (4320, 480, 60, "ac-"), (4800, 480, 60, "ción")]);
+        assert_eq!(lyrics(&in_line(&j.notes), "es"), ["esena", "+", "+", "exelente", "+", "+", "+", "pisa", "+", "acsión", "+"]);
+        assert_eq!(lyrics(&in_line(&j.notes), "es-ES")[..4], ["escena", "+", "+", "excelente"]);
         // Latin America by default: "c" before e and i, "z" and "ll" are respelt for the program; Spain keeps them.
         let j = job("es", &[(0, 480, 60, "can-"), (480, 480, 60, "ción"), (960, 480, 60, "Luz"), (1440, 480, 60, "ca-"), (1920, 480, 60, "lle"), (2400, 480, 60, "co-"), (2880, 480, 60, "che")]);
         assert_eq!(lyrics(&in_line(&j.notes), "es"), ["cansión", "+", "lus", "caye", "+", "coche", "+"]);
