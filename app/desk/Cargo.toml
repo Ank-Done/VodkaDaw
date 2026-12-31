@@ -19,6 +19,7 @@ symphonia = { version = "0.6", default-features = false, features = ["mp3", "aac
 zip = { version = "2", default-features = false, features = ["deflate"] }
 midir = "0.11"
 
-# To ask Windows to let the sound's thread through (Pro Audio task).
+# To ask Windows to let the sound's thread through (Pro Audio task), and to end the programs we start when we end
+# (job objects, sing/child.rs).
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_Security_Cryptography"] }
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security_Cryptography"] }

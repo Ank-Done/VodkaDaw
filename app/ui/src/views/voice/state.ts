@@ -92,6 +92,7 @@ export function takeVoice(e: VoiceNow): void {
   const slide = midi > 0 && before > 0 && Math.abs(midi - before) < 5
   for (let k = 0; k < steps; k++) { heard.trail[heard.head] = slide ? before + ((midi - before) * (k + 1)) / steps : midi; heard.head = (heard.head + 1) % TRAIL }
   heard.last = now
+  answer(now)
   // Whether the person hears themselves is the program's word: a page that was loaded again must not show "off"
   // over a microphone that plays through the speakers.
   const hear = e.hear ?? s.hear
@@ -105,6 +106,18 @@ function takeEnded(e: NonNullable<VoiceNow['ended']>): void {
   if (e.sample && e.peaks) putTake(e.sample, Array.from(f32FromBase64(e.peaks)), e.at ?? endOfSong(), t('undo.voiceTake'), true)
   toast(e.failed ? `${e.why} ${e.failed}` : e.why, 'error')
   void lookAround()
+}
+
+let answered = 0
+/**
+ * Each second the page answers the program's own messages with "I am here". A clock of the page is not enough:
+ * the clocks of a minimised window run once a minute after a while, and a long take would be ended by it. Messages
+ * from the program are not slowed down.
+ */
+function answer(now: number): void {
+  if (now - answered < 900 && now >= answered) return
+  answered = now
+  bridge().voiceBeat()
 }
 
 let beat: ReturnType<typeof setInterval> | null = null

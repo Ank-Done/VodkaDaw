@@ -110,7 +110,7 @@ pub fn engine(rate: f32) -> (Engine, Remote) {
     crate::dsp::osc::tables();
     let empty = crate::model::Project {
         format: 1, name: String::new(), by: String::new(), bpm: 120.0, beats_per_bar: 4, swing: 0.0, key: None, channels: Vec::new(), patterns: Vec::new(),
-        playlist: Default::default(), automations: Vec::new(), mixer: Vec::new(), markers: Vec::new(), samples: Vec::new(), game: Default::default(),
+        playlist: Default::default(), automations: Vec::new(), mixer: Vec::new(), markers: Vec::new(), samples: Vec::new(), game: Default::default(), sung: Vec::new(),
     };
     let mut plan = crate::plan::compile(&empty, &crate::sound::Bank::new(), rate);
     plan.notes.clear();

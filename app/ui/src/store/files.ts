@@ -28,6 +28,8 @@ async function mayLeave(): Promise<boolean> {
 /** Puts a project into the window and turns every view to its first pattern and channel. */
 export function show(project: Project, path: string | null, saved = true): void {
   stop()
+  // A line that is being sung belongs to the song that leaves.
+  bridge().singer?.stop()
   load(project, path, saved)
   const channel = project.channels[0]?.id ?? 0
   setUi({ pattern: project.patterns[0]?.id ?? 1, channel, focus: channel ? { kind: 'channel', id: channel } : null, pianoSel: new Set(), songSel: new Set(), loop: null })

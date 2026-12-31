@@ -155,6 +155,12 @@ fn main() {
             commands::voice_take_back,
             commands::voice_drop,
             commands::voice_notes,
+            commands::singer_status,
+            commands::singer_choose,
+            commands::sing,
+            commands::sing_stop,
+            commands::singer_fetch,
+            commands::singer_fetch_stop,
         ])
         .setup(move |app| set_up(app.handle(), started_with.clone()))
         .build(tauri::generate_context!())

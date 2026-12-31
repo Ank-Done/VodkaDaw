@@ -57,6 +57,19 @@ describe('what the program tells about the microphone', () => {
     takeVoice({ open: true, device: 'Made', hear: false })
     expect(voice().hear).toBe(false)
   })
+  it('the page answers the messages of an open microphone once a second, without a clock of its own', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(10_000_000)
+    const from = performance.now() + 5000
+    const clock = vi.spyOn(performance, 'now')
+    for (let ms = 0; ms < 5000; ms += 40) { clock.mockReturnValue(from + ms); takeVoice({ open: true, device: 'Made' }) }
+    clock.mockRestore()
+    const beats = said.filter(x => x === 'beat').length
+    expect(beats).toBeGreaterThanOrEqual(5)
+    expect(beats).toBeLessThanOrEqual(6)
+    takeVoice({ open: false })
+    expect(said.filter(x => x === 'beat').length).toBe(beats)
+  })
   it('a page that starts closes whatever microphone an earlier page left open, once', () => {
     startVoice()
     expect(said).toEqual(['close'])

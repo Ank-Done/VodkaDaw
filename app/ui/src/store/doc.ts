@@ -89,10 +89,15 @@ export function redo(): string | null {
   return step.label
 }
 
+let loads = 0
+/** Counts the projects this window has held. Work that waits for an answer compares it, so that an answer for one song never lands in the next. */
+export const loadCount = (): number => loads
+
 /** Another project takes the window: a new one, an opened one, a recovered one. History starts again. */
 export function load(project: Project, path: string | null, saved = true): void {
   base = null
   merge = null
+  loads++
   const rev = get().rev + 1
   set({ project, past: [], future: [], rev, savedRev: saved ? rev : -1, path })
 }

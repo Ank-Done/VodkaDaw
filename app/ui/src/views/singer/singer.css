@@ -1,0 +1,62 @@
+/* The sung-voice view: a roll for one voice on the left, the words and the way of singing on the right. */
+.singer { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.sing-body { flex: 1 1 0; min-height: 0; display: flex; }
+.sing-roll { flex: 1 1 0; min-width: 0; overflow: auto; background: var(--bg1); }
+.sing-sheet { position: relative; }
+.sing-ruler { position: sticky; top: 0; height: 18px; z-index: 3; background: var(--bg2); border-bottom: 1px solid var(--line); }
+/* The corner above the keys: bar numbers pass under it. */
+.sing-ruler i { position: sticky; left: 0; display: block; height: 100%; background: var(--bg2); border-right: 1px solid var(--line); box-sizing: border-box; }
+.sing-ruler span { position: absolute; top: 2px; padding-left: 4px; font-size: 10px; color: var(--text3); border-left: 1px solid var(--line2, var(--line)); height: 14px; }
+.sing-row { position: absolute; left: 0; right: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); }
+.sing-row.black { background: color-mix(in srgb, var(--bg0) 45%, transparent); }
+/* Outside the notes where the voice sounds well the rows are darker: it sings there, but not as well. */
+.sing-row.far { background: color-mix(in srgb, var(--bg0) 85%, transparent); }
+.sing-key { position: sticky; left: 0; z-index: 2; display: block; height: 100%; box-sizing: border-box; padding-right: 5px; text-align: right; font-size: 9px; line-height: 14px; color: var(--text3); background: var(--bg2); border-right: 1px solid var(--line); }
+.sing-row.black .sing-key { background: var(--bg0); }
+.sing-grid { position: absolute; cursor: crosshair; touch-action: none;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--text3) 55%, transparent) 0 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--line) 80%, transparent) 0 1px, transparent 1px);
+  background-size: var(--bar) 100%, var(--beat) 100%; }
+.sing-note { position: absolute; box-sizing: border-box; display: flex; align-items: center; padding: 0 3px; border-radius: 2px; background: #58a9e6; color: #06121c; font-size: 10px; font-weight: 600; line-height: 1; white-space: nowrap; overflow: visible; cursor: grab; user-select: none; }
+.sing-note > span { pointer-events: none; text-shadow: 0 0 2px #58a9e6; }
+.sing-note::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+.sing-note.hold { background: color-mix(in srgb, #58a9e6 55%, var(--bg1)); }
+.sing-note.none > span { opacity: 0.45; font-weight: 400; }
+.sing-note.on { outline: 1.5px solid var(--text); z-index: 1; }
+.sing-word { position: absolute; left: -1px; top: -3px; height: 20px; min-width: 56px; width: calc(100% + 2px); box-sizing: border-box; padding: 0 4px; z-index: 5; font: inherit; font-size: 12px; color: var(--text); background: var(--bg0); border: 1px solid var(--text2); border-radius: 3px; outline: none; }
+
+.sing-side { flex: none; width: 272px; box-sizing: border-box; overflow-y: auto; padding: 10px 12px 14px; background: var(--bg2); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; font-size: 12px; color: var(--text2); }
+.sing-side h3, .sing-ask h3 { margin: 8px 0 0; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text3); }
+.sing-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text); font-weight: 600; }
+.sing-name label { display: flex; align-items: center; gap: 6px; font-weight: 400; color: var(--text2); white-space: nowrap; }
+.sing-name input { width: 52px; height: 22px; }
+.sing-text { width: 100%; box-sizing: border-box; height: auto; min-height: 74px; padding: 6px 8px; resize: vertical; font: inherit; font-size: 13px; line-height: 1.45; color: var(--text); }
+.sing-put { flex-direction: column; align-items: flex-start; gap: 5px; }
+.sing-put .warn { color: var(--rec); }
+.sing-help { margin: 0; line-height: 1.45; color: var(--text3); }
+.sing-slider { display: grid; grid-template-columns: 58px 1fr 30px; align-items: center; gap: 8px; }
+.sing-slider input { width: 100%; accent-color: var(--text2); }
+.sing-slider b { font-weight: 400; text-align: right; color: var(--text3); font-variant-numeric: tabular-nums; }
+.sing-credit { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.sing-credit p { margin: 0; line-height: 1.45; }
+.sing-credit .row { align-self: stretch; gap: 6px; }
+.sing-copy { user-select: text; cursor: text; color: var(--text); overflow-wrap: anywhere; }
+.sing-credit .sing-copy { padding: 4px 7px; background: var(--bg0); border-radius: 3px; }
+.sing-terms { align-self: stretch; margin: 0; max-height: 180px; overflow: auto; padding: 8px; background: var(--bg0); border-radius: 3px; font: inherit; font-size: 11px; line-height: 1.45; white-space: pre-wrap; user-select: text; color: var(--text2); }
+
+/* The song's tempo changed since the line was sung. */
+.sing-stale { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 8px 10px; background: var(--bg3); border-left: 2px solid var(--rec); border-radius: 3px; color: var(--text); }
+.sing-stale p { margin: 0; line-height: 1.45; }
+.sing-setup { flex: none; padding: 12px 16px; background: var(--bg3); border-bottom: 1px solid var(--line); color: var(--text); font-size: 13px; display: flex; flex-direction: column; gap: 10px; }
+.sing-setup p { margin: 0; max-width: 760px; line-height: 1.5; }
+.sing-setup .row { gap: 8px; }
+.sing-setup .btn { height: 28px; padding: 0 12px; }
+.sing-ask { max-width: 760px; }
+.sing-ask dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 8px 0 12px; font-size: 12px; line-height: 1.45; color: var(--text2); }
+.sing-ask dt { color: var(--text3); }
+.sing-ask dd { margin: 0; }
+.sing-fetch { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text2); }
+.sing-bar { display: inline-block; width: 90px; height: 6px; border-radius: 3px; background: var(--bg0); overflow: hidden; }
+.sing-bar.wide { width: 260px; }
+.sing-bar i { display: block; height: 100%; background: var(--text); transition: width 0.15s linear; }
+.sing-run { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text2); }
+.sing-go { padding: 0 14px; }

@@ -5,6 +5,7 @@ import neonInk from './neon-ink.json'
 import type { Bridge, EngineState, Events, FileEntry, TransportCmd, VoiceNotes } from '../bridge'
 import { type Project, type Sample, PPQ, partOf, songEnd } from '../model'
 import catalog from './catalog.json'
+import { devSinger } from '../views/singer/link'
 
 const FILE = 'vodkadaw.file:'
 const RECOVER = 'vodkadaw.recover'
@@ -258,6 +259,7 @@ export function devBridge(): DevBridge {
       const s = project?.samples.find(x => x.id === sample)
       return madeNotes(s?.rate ?? 48_000, s?.frames ?? 48_000 * 8)
     },
+    singer: devSinger(),
     on(event, fn) { listeners[event].add(fn as never); return () => { listeners[event].delete(fn as never) } },
   }
   return b
