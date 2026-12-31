@@ -175,3 +175,116 @@ fn the_sampler_plays_pitches_loops_slices_and_backwards() {
     assert!((slice[1000] - (3.0 / 8.0 + 1000.0 / 48_000.0)).abs() < 0.01, "slice 4 starts at {}", slice[1000]);
     assert!(peak(&slice[6400..]) < 1e-3, "a slice ends where the next begins");
 }
+
+/// A tone for eight seconds whose loudness a line holds at the bottom (-60 dB), playing in the song.
+fn held_down_by_a_line() -> (vodkadaw_engine::Engine, vodkadaw_engine::Remote, Target) {
+    let mut p = project();
+    p.channels.push(sine(1));
+    song(&mut p, 1, 15_360, &[note(0, 15_360, 69)]);
+    let target = Target::Channel { id: 1, param: "volumeDb".into() };
+    p.automations.push(Automation { id: 1, name: "vol".into(), target: target.clone(), points: vec![Point { t: 0, v: 0.0, bend: 0.0 }, Point { t: 15_360, v: 0.0, bend: 0.0 }] });
+    p.playlist.clips.push(Clip { id: 9, lane: 0, at: 0, len: 15_360, from: 0, mute: false, what: ClipWhat::Automation { automation: 1 } });
+    let (engine, mut remote) = live(&p);
+    remote.transport(Transport::Play);
+    (engine, remote, target)
+}
+/// The loudest sample of the next stretch of sound.
+fn loud(engine: &mut vodkadaw_engine::Engine, frames: usize) -> f32 {
+    let mut out = Vec::new();
+    fill(engine, frames, &mut out);
+    peak(&left(&out))
+}
+
+#[test]
+fn a_knob_in_a_hand_is_not_written_by_its_line() {
+    // Without a hold the line takes the knob back at once: a turn is heard for a moment at most.
+    let (mut engine, mut remote, target) = held_down_by_a_line();
+    loud(&mut engine, 4800);
+    remote.param(&target, 0.0);
+    loud(&mut engine, 4800);
+    assert!(loud(&mut engine, 4800) < 0.01, "a knob that nobody holds belongs to its line");
+
+    // Held, the hand is heard for as long as it holds and says so.
+    let (mut engine, mut remote, target) = held_down_by_a_line();
+    loud(&mut engine, 4800);
+    remote.hold(&target, true);
+    remote.param(&target, 0.0);
+    loud(&mut engine, 4800);
+    for round in 0..8 {
+        // Said again every half second, as the screens do, for four seconds: twice as long as a hold lasts by itself.
+        remote.hold(&target, true);
+        let level = loud(&mut engine, 24_000);
+        assert!(level > 0.15, "round {round}: the hand's 0 dB is heard while it holds, got {level}");
+    }
+    // Let go: the line has the knob again, and comes back to it without a step in the sound.
+    remote.hold(&target, false);
+    let mut out = Vec::new();
+    fill(&mut engine, 9600, &mut out);
+    assert!(jump(&out) < 0.05, "letting go clicked: {}", jump(&out));
+    assert!(peak(&left(&out)[7200..]) < 0.01, "after letting go the line's silence is back");
+}
+
+#[test]
+fn a_hold_outlives_a_new_plan() {
+    // The screens send the whole project while the hand still holds: after a take, or when anything else changed.
+    let (mut engine, mut remote, target) = held_down_by_a_line();
+    loud(&mut engine, 4800);
+    remote.hold(&target, true);
+    remote.param(&target, 0.0);
+    loud(&mut engine, 4800);
+    let plan = remote.current().clone();
+    remote.plan(plan);
+    // Nobody says the hold again here. The knob is the hand's all the same. The first tenth of a second is left
+    // out: a knob given back to its line would still be heard there, on its way down.
+    loud(&mut engine, 4800);
+    let level = loud(&mut engine, 19_200);
+    assert!(level > 0.15, "the new plan gave the held knob back to its line: {level}");
+    // Let go after the plan: the line comes back softly, as it does without a plan in between.
+    remote.hold(&target, false);
+    let mut out = Vec::new();
+    fill(&mut engine, 9600, &mut out);
+    assert!(jump(&out) < 0.05, "letting go after a new plan clicked: {}", jump(&out));
+    assert!(peak(&left(&out)[7200..]) < 0.01, "after letting go the line's silence is back");
+}
+
+#[test]
+fn a_hold_that_is_never_let_go_ends_by_itself() {
+    let (mut engine, mut remote, target) = held_down_by_a_line();
+    loud(&mut engine, 4800);
+    remote.hold(&target, true);
+    remote.param(&target, 0.0);
+    assert!(loud(&mut engine, 48_000) > 0.15, "one second in, the hand still has the knob");
+    // The window is gone and says nothing more. After two seconds the line has its knob back, softly.
+    let mut out = Vec::new();
+    fill(&mut engine, 96_000, &mut out);
+    assert!(jump(&out) < 0.05, "the hold ended with a click: {}", jump(&out));
+    assert!(peak(&left(&out)[72_000..]) < 0.01, "a hold nobody repeats must end by itself");
+}
+
+#[test]
+fn a_filter_let_go_glides_back_to_its_line() {
+    // A bright saw whose filter a line keeps almost shut. The hand opens it, then lets go.
+    let mut p = project();
+    p.channels.push(channel(1, "synth", &[("wave1", 0.0), ("cutoff", 200.0), ("sustain", 1.0), ("velocity", 0.0)]));
+    song(&mut p, 1, 15_360, &[note(0, 15_360, 45)]);
+    let target = Target::Channel { id: 1, param: "cutoff".into() };
+    p.automations.push(Automation { id: 1, name: "cut".into(), target: target.clone(), points: vec![Point { t: 0, v: 0.1, bend: 0.0 }, Point { t: 15_360, v: 0.1, bend: 0.0 }] });
+    p.playlist.clips.push(Clip { id: 9, lane: 0, at: 0, len: 15_360, from: 0, mute: false, what: ClipWhat::Automation { automation: 1 } });
+    let (mut engine, mut remote) = live(&p);
+    remote.transport(Transport::Play);
+    // The first half second is the note's own start; after it the tone stands.
+    loud(&mut engine, 24_000);
+    let shut = loud(&mut engine, 9600);
+    remote.hold(&target, true);
+    remote.param(&target, 12_000.0);
+    loud(&mut engine, 4800);
+    let open = loud(&mut engine, 19_200);
+    assert!(open > shut * 1.5, "held open, the filter lets more through: {shut} then {open}");
+    remote.hold(&target, false);
+    // 2 ms after letting go the filter is still mostly open: it walks back, it does not jump.
+    let soon = loud(&mut engine, 96);
+    assert!(soon > shut * 1.3, "the filter jumped shut on release: {soon} against {shut} shut and {open} open");
+    loud(&mut engine, 9600);
+    let back = loud(&mut engine, 9600);
+    assert!((back - shut).abs() < shut * 0.15, "a fifth of a second later the line has it again: {back} against {shut}");
+}

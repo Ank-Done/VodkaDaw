@@ -148,6 +148,7 @@ export function devBridge(): DevBridge {
       return { rev, notes: [] }
     },
     setParam(target, value) { log('set_param', target, value) },
+    holdParam(target, on) { log('hold_param', target, on) },
     transport(cmd: TransportCmd) {
       log('transport', cmd)
       wasQuiet = false

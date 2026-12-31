@@ -8,11 +8,12 @@ import { flush, setParam, startSync, turn, turnBegin, turnEnd } from './sync'
 
 let sent: number[] = []
 let params: [unknown, number][] = []
+let holds: boolean[] = []
 let stop = () => {}
 beforeEach(() => {
   vi.useFakeTimers()
-  sent = []; params = []
-  useBridge({ setProject: async (p: { bpm: number }, rev: number) => { sent.push(p.bpm); return { rev, notes: [] } }, setParam: (t: unknown, v: number) => { params.push([t, v]) } } as unknown as Bridge)
+  sent = []; params = []; holds = []
+  useBridge({ setProject: async (p: { bpm: number }, rev: number) => { sent.push(p.bpm); return { rev, notes: [] } }, setParam: (t: unknown, v: number) => { params.push([t, v]) }, holdParam: (_: unknown, on: boolean) => { holds.push(on) } } as unknown as Bridge)
   load(addChannel(emptyProject('t'), { name: 'Bass', kind: 'synth' }), null)
   stop = startSync()
   vi.advanceTimersByTime(1000)
@@ -39,6 +40,18 @@ describe('sending to the engine', () => {
     expect(sent).toHaveLength(1)
     expect(useDoc.getState().past).toHaveLength(1)
     expect(useDoc.getState().project.channels[0]!.instrument.params.cutoff).toBe(2000)
+  })
+  it('tells the engine that a hand holds the knob, says it again while it lasts, and that it let go', () => {
+    const target = { of: 'channel' as const, id: 1, param: 'cutoff' }
+    turnBegin(target)
+    expect(holds).toEqual([true])
+    // A hand that holds still sends no values: the hold is said again by the clock, before the engine forgets it.
+    vi.advanceTimersByTime(1600)
+    expect(holds).toEqual([true, true, true, true])
+    turnEnd('turn')
+    expect(holds.at(-1)).toBe(false)
+    vi.advanceTimersByTime(2000)
+    expect(holds).toHaveLength(5)
   })
   it('sends a typed value both ways at once', () => {
     setParam({ of: 'channel', id: 1, param: 'volumeDb' }, -6, 'turn')

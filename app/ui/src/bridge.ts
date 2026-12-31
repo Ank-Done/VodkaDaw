@@ -58,6 +58,8 @@ export interface Bridge {
   soundSettings(s: { device?: string; buffer?: number }): Promise<SoundNow>
   setProject(project: Project, rev: number): Promise<{ rev: number; notes: string[] }>
   setParam(target: Target, value: number): void
+  /** A hand takes a knob (true) or lets it go: while held, its line does not move it. Said again every half second while it lasts; the engine forgets a hold after two. */
+  holdParam(target: Target, on: boolean): void
   transport(cmd: TransportCmd): void
   note(channel: number, note: number, velocity: number): void
   audition(what: Audition): void
@@ -128,6 +130,7 @@ async function realBridge(): Promise<Bridge> {
     soundSettings: s => invoke('sound_settings', { settings: s }),
     setProject: (project, rev) => invoke('set_project', { project, rev }),
     setParam: (target, value) => fire('set_param', { target, value }),
+    holdParam: (target, on) => fire('hold_param', { target, on }),
     transport: cmd => fire('transport', { cmd }),
     note: (channel, note, velocity) => fire('note', { channel, note, velocity }),
     // Calls can overtake each other on their way; the number says which wish is the latest.
