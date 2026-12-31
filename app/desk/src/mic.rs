@@ -28,8 +28,15 @@ use vodkadaw_engine::dsp::pitch::Tracker;
 /// The first bytes of a take on the disk, then its rate, then its samples as they come: readable up to the last
 /// one written, however the program ended.
 const MARK: &[u8; 8] = b"VDKTAKE1";
-/// A take longer than this (20 minutes) is ended: memory is not endless.
-const LONGEST: f64 = 1200.0;
+/// A take is ended when it is as long as a sound of a project may be: a minute less than what opening a project
+/// accepts (`files::decode`), and never more samples than fit a sound file of that reader at 24 bits. So whatever
+/// was recorded can be saved, opened again and brought back after a crash. 14 minutes at 48 kHz, about 10 at 96.
+pub fn longest(rate: u32) -> usize {
+    let seconds = (crate::files::decode::MAX_SECONDS - 60.0).min(crate::files::decode::MAX_FILE_BYTES as f64 * 0.9 / 3.0 / f64::from(rate.max(1)));
+    (seconds * f64::from(rate)) as usize
+}
+/// A page that says nothing for this long is gone: the microphone must not stay open behind a dead window.
+const SILENT: Duration = Duration::from_secs(3);
 
 /// Numbers that one thread writes and another reads, without either waiting.
 pub struct Ring {
@@ -149,6 +156,22 @@ struct Shared {
     base: Instant,
     broken: AtomicBool,
     denied: AtomicBool,
+    /// The listener let the microphone go by itself: it broke, or the page fell silent.
+    over: AtomicBool,
+    /// When the page last said it is there, in milliseconds since `base`, and how long it may stay silent (0: it
+    /// is not asked, for the tests' made feeds).
+    beat: AtomicU64,
+    patience: AtomicU64,
+    /// The most samples a take may have: `longest`, unless a test asked for less.
+    limit: AtomicUsize,
+}
+impl Shared {
+    fn new(rate: u32, patience: Duration) -> Arc<Shared> {
+        Arc::new(Shared {
+            ring: Ring::new(1 << 18), rate: AtomicU32::new(rate), given: AtomicU64::new(0), lost: AtomicU32::new(0), origin: AtomicI64::new(0), base: Instant::now(),
+            broken: AtomicBool::new(false), denied: AtomicBool::new(false), over: AtomicBool::new(false), beat: AtomicU64::new(0), patience: AtomicU64::new(patience.as_millis() as u64), limit: AtomicUsize::new(usize::MAX),
+        })
+    }
 }
 
 /// The sound card's half: it gives what it heard.
@@ -171,6 +194,10 @@ impl Feed {
             hear.ring.give(block);
         }
     }
+    /// Takes through this feed end after so many samples: for the tests, which cannot sing for a quarter of an hour.
+    pub fn limit(&self, samples: usize) {
+        self.0.limit.store(samples, Relaxed);
+    }
 }
 
 /// Where the song is, as the listener sees it when it looks.
@@ -183,34 +210,121 @@ pub struct Place {
     pub ticks_a_second: f64,
     /// Seconds between the engine making a sample and a person hearing it.
     pub late: f64,
+    /// A count-in runs: the metronome ticks and the music stands.
+    pub counting: bool,
+    /// `at` is a place of the song. False while one pattern goes round and round: its place says nothing about
+    /// where a take belongs.
+    pub in_song: bool,
 }
 
 /// A finished take.
 pub struct Take {
     pub sound: Sound,
-    /// Where it starts in the song, in ticks.
-    pub at: f64,
+    /// Where it starts in the song, in ticks. `None` when the song did not play and nobody knows where its play
+    /// line stood (a pattern went round): the screens put it where their own play line is.
+    pub at: Option<f64>,
     /// Its copy on the disk, to remove once the take is safe in the project.
     pub file: Option<PathBuf>,
 }
 
-/// What a take was recorded to, worked out from when its first sample was captured. `drop`: samples at its start
-/// that lie before the place the music began (a count-in), to leave out.
-pub fn landing(first_captured: f64, rate: u32, playing: Option<(f64, f64)>, resting: f64, ticks_a_second: f64, late: f64, correction: f64) -> (f64, usize) {
-    // `playing`: the largest of (place - ticks_a_second * time) that was seen, which is the look that came
-    // soonest after the engine made a buffer, and the first place that was seen to play.
-    let Some((offset, began)) = playing else { return (resting.max(0.0), 0) };
-    let at = offset + ticks_a_second * (first_captured - late + correction);
-    if at >= began {
-        return (at, 0);
-    }
-    let drop = ((began - at) / ticks_a_second * rate as f64).round() as usize;
-    (began, drop)
+/// What ties the microphone's clock to the song's: taken in the first second in which the song played during the
+/// take, and not touched after. A tempo that changes later, a jump to another place and two clocks that drift
+/// apart over minutes then cannot move the start of the take.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Anchor {
+    /// The place the engine had made at the feed's second 0, had it played all along at this tempo.
+    pub offset: f64,
+    pub ticks_a_second: f64,
+    pub late: f64,
+    /// The feed's second at which the song was first seen playing, and whether the anchor still takes looks.
+    since: f64,
+    open: bool,
 }
+impl Anchor {
+    pub fn new(place: f64, seen: f64, ticks_a_second: f64, late: f64) -> Anchor {
+        Anchor { offset: place - ticks_a_second * seen, ticks_a_second, late, since: seen, open: true }
+    }
+    /// Another look at the song, `seen` seconds into the feed.
+    fn look(&mut self, p: &Place, seen: f64) {
+        if !self.open {
+            return;
+        }
+        let expected = self.offset + self.ticks_a_second * seen;
+        // The largest offset is the look that came soonest after the engine made a buffer. Anything else than
+        // steady play ends the looking: a stop, another tempo, a jump of more than a fifth of a second.
+        let steady = p.playing && p.in_song && p.ticks_a_second == self.ticks_a_second && (p.at - expected).abs() < self.ticks_a_second * 0.2;
+        if !steady || seen - self.since > 1.0 {
+            self.open = false;
+            return;
+        }
+        self.offset = self.offset.max(p.at - self.ticks_a_second * seen);
+        self.late = p.late;
+    }
+}
+
+/// How the music stood when the take began.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Before {
+    /// The song played already: the take is a piece out of the middle and nothing of it is cut.
+    Playing,
+    /// The music stood, with its play line here (if that is known), and maybe a count-in ran.
+    Standing { line: Option<f64>, counted: bool },
+}
+
+/// Where a take lands, from when its first sample was captured (in seconds of the feed): the place in ticks
+/// (`None`: unknown, see `Take::at`) and how many samples at its start to leave out. `None` in all: there is no
+/// take, only a count-in was recorded.
+pub fn landing(first_captured: f64, rate: u32, anchor: Option<Anchor>, before: Before, correction: f64) -> Option<(Option<f64>, usize)> {
+    let Some(a) = anchor else {
+        return match before {
+            // The music never began. After a count-in there is nothing but the metronome's ticks in it.
+            Before::Standing { counted: true, .. } => None,
+            Before::Standing { line, .. } => Some((line.map(|l| l.max(0.0)), 0)),
+            Before::Playing => Some((None, 0)),
+        };
+    };
+    let at = a.offset + a.ticks_a_second * (first_captured - a.late + correction);
+    // The music began during the take, at the play line: what was sung before that (through a count-in) has no
+    // place in the song. The real start is the line, not the first place the listener happened to see playing,
+    // which lies some milliseconds later and would cut the attack of the first note.
+    let from = match before {
+        Before::Standing { line: Some(line), .. } => line.max(0.0),
+        _ => 0.0,
+    };
+    if at >= from {
+        return Some((Some(at), 0));
+    }
+    let drop = ((from - at) / a.ticks_a_second * f64::from(rate)).round() as usize;
+    Some((Some(from), drop))
+}
+
+/// Why a take ended by itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Why {
+    /// It reached the longest a take may be.
+    Limit,
+    /// The microphone was pulled out or failed.
+    Gone,
+    /// The system took the permission away.
+    Denied,
+}
+impl Why {
+    pub fn sentence(self) -> String {
+        match self {
+            Why::Limit => say("La toma llegó a la duración máxima y se detuvo sola. Está en la canción; graba otra para seguir.", "The take reached the longest a take can be and stopped by itself. It is in the song; record another one to go on."),
+            Why::Gone => gone(),
+            Why::Denied => sentence(&cpal::Error::new(cpal::ErrorKind::PermissionDenied)),
+        }
+    }
+}
+/// Gets a take that ended by itself, to put it into the song as a stop by hand does.
+pub type Ended = Arc<dyn Fn(Take, Why) + Send + Sync>;
 
 enum Cmd {
     Record { correction: f64 },
     Stop(mpsc::Sender<Option<Take>>),
+    /// The take ends and stays on the disk, for the list of takes that were not finished.
+    Shelve(mpsc::Sender<()>),
     Quit,
 }
 
@@ -230,12 +344,14 @@ pub struct Opened {
     pub latency_ms: f32,
 }
 
+/// Dropping what is in it ends the thread that holds the stream. The listener does so too when it lets go.
+type Hold = Arc<Mutex<Option<mpsc::Sender<()>>>>;
+
 struct Open {
     feed: Feed,
     cmds: mpsc::Sender<Cmd>,
     listener: Option<std::thread::JoinHandle<()>>,
-    /// Dropping this ends the thread that holds the stream.
-    hold: Option<mpsc::Sender<()>>,
+    hold: Hold,
     keeper: Option<std::thread::JoinHandle<()>>,
     opened: Opened,
 }
@@ -245,12 +361,23 @@ pub struct Mic {
     tell: Arc<dyn crate::Tell>,
     place: Arc<dyn Fn() -> Place + Send + Sync>,
     open: Mutex<Option<Open>>,
+    ended: Arc<Mutex<Option<Ended>>>,
+    /// The file of the take that is being recorded now.
+    running: Arc<Mutex<Option<PathBuf>>>,
+    /// Takes that are in the project already, with the sounds they became. Their files stay until a save or a
+    /// recovery copy holds those sounds: until then the file is the only copy on the disk.
+    placed: Mutex<Vec<(Vec<u32>, PathBuf)>>,
 }
 
 impl Mic {
     /// `folder`: where takes are kept while they are recorded. `place`: where the song is.
     pub fn new(folder: PathBuf, tell: Arc<dyn crate::Tell>, place: Arc<dyn Fn() -> Place + Send + Sync>) -> Mic {
-        Mic { folder, tell, place, open: Mutex::new(None) }
+        Mic { folder, tell, place, open: Mutex::new(None), ended: Arc::new(Mutex::new(None)), running: Arc::new(Mutex::new(None)), placed: Mutex::new(Vec::new()) }
+    }
+
+    /// Who gets a take that ended by itself: at the limit, or because the microphone went away.
+    pub fn when_ended(&self, ended: Ended) {
+        *crate::desk::hold(&self.ended) = Some(ended);
     }
 
     /// The names of the microphones. Looking at the list opens none of them.
@@ -261,7 +388,42 @@ impl Mic {
     }
 
     pub fn is_open(&self) -> bool {
+        self.tidy();
         crate::desk::hold(&self.open).is_some()
+    }
+
+    /// A microphone that the listener let go by itself is put away: its threads have ended or are about to.
+    fn tidy(&self) {
+        let mut open = crate::desk::hold(&self.open);
+        if open.as_ref().is_some_and(|o| o.feed.0.over.load(Relaxed)) {
+            if let Some(o) = open.take() {
+                put_away(o);
+            }
+        }
+    }
+
+    /// The page says it is there. While a microphone is open it has to, every second: see `SILENT`.
+    pub fn beat(&self) {
+        if let Some(open) = crate::desk::hold(&self.open).as_ref() {
+            let s = &open.feed.0;
+            s.beat.store(s.base.elapsed().as_millis() as u64, Relaxed);
+        }
+    }
+
+    /// Ends a running take without putting it anywhere: another project is coming in, and the take does not
+    /// belong to it. It waits in the list of takes that were not finished. The screens stop and place a take
+    /// before they open another project; this is for whatever gets past them.
+    pub fn shelve(&self) {
+        self.tidy();
+        let (answer, wait) = mpsc::channel();
+        let sent = crate::desk::hold(&self.open).as_ref().is_some_and(|open| self.recording() && open.cmds.send(Cmd::Shelve(answer)).is_ok());
+        if sent {
+            let _ = wait.recv_timeout(Duration::from_secs(5));
+        }
+    }
+
+    pub fn recording(&self) -> bool {
+        crate::desk::hold(&self.running).is_some()
     }
 
     /// Opens a microphone: the named one, or the system's own. Only ever called because the person asked.
@@ -269,11 +431,7 @@ impl Mic {
         self.close();
         let (ready, wait) = mpsc::channel();
         let (hold, held) = mpsc::channel::<()>();
-        let shared = Arc::new(Shared {
-            ring: Ring::new(1 << 18), rate: AtomicU32::new(48_000), given: AtomicU64::new(0), lost: AtomicU32::new(0), origin: AtomicI64::new(0), base: Instant::now(),
-            broken: AtomicBool::new(false), denied: AtomicBool::new(false),
-        });
-        let feed = Feed(shared.clone());
+        let feed = Feed(Shared::new(48_000, SILENT));
         let for_stream = feed.clone();
         // The stream lives and dies on one thread: some systems do not let it move.
         let keeper = std::thread::Builder::new().name("vodkadaw-mic".into()).spawn(move || match stream(name.as_deref(), for_stream) {
@@ -300,10 +458,12 @@ impl Mic {
     /// Listens to a feed that something else fills: the tests, which have no microphone and must not open one.
     pub fn open_made(&self, rate: u32) -> Feed {
         self.close();
-        let shared = Arc::new(Shared {
-            ring: Ring::new(1 << 18), rate: AtomicU32::new(rate), given: AtomicU64::new(0), lost: AtomicU32::new(0), origin: AtomicI64::new(0), base: Instant::now(), broken: AtomicBool::new(false), denied: AtomicBool::new(false),
-        });
-        let feed = Feed(shared);
+        self.open_made_for(rate, Duration::ZERO)
+    }
+    /// The same, with a page that has to say it is there at least every `patience`.
+    pub fn open_made_for(&self, rate: u32, patience: Duration) -> Feed {
+        self.close();
+        let feed = Feed(Shared::new(rate, patience));
         let open = self.listen(feed.clone(), Opened { device: "made".into(), rate, latency_ms: 0.0 }, None, None);
         *crate::desk::hold(&self.open) = Some(open);
         feed
@@ -311,28 +471,27 @@ impl Mic {
 
     fn listen(&self, feed: Feed, opened: Opened, hold: Option<mpsc::Sender<()>>, keeper: Option<std::thread::JoinHandle<()>>) -> Open {
         let (cmds, inbox) = mpsc::channel();
-        let (shared, folder, tell, place, device) = (feed.0.clone(), self.folder.clone(), self.tell.clone(), self.place.clone(), opened.device.clone());
-        let listener = std::thread::Builder::new().name("vodkadaw-listen".into()).spawn(move || listen(shared, inbox, folder, tell, place, device)).ok();
-        self.tell.tell("voice", json!({ "open": true, "device": opened.device, "rate": opened.rate }));
+        let hold: Hold = Arc::new(Mutex::new(hold));
+        let ears = Ears {
+            shared: feed.0.clone(), folder: self.folder.clone(), tell: self.tell.clone(), place: self.place.clone(), device: opened.device.clone(),
+            ended: self.ended.clone(), running: self.running.clone(), hold: hold.clone(),
+        };
+        let listener = std::thread::Builder::new().name("vodkadaw-listen".into()).spawn(move || listen(ears, inbox)).ok();
+        self.tell.tell("voice", json!({ "open": true, "device": opened.device, "rate": opened.rate, "hear": false }));
         Open { feed, cmds, listener, hold, keeper, opened }
     }
 
     /// Lets the microphone go. A take that is being recorded ends and is lost to the song, but stays on the disk.
     pub fn close(&self) {
-        let Some(mut open) = crate::desk::hold(&self.open).take() else { return };
+        self.tidy();
+        let Some(open) = crate::desk::hold(&self.open).take() else { return };
         monitor().on.store(false, Relaxed);
-        drop(open.hold.take());
-        if let Some(t) = open.keeper.take() {
-            let _ = t.join();
-        }
-        let _ = open.cmds.send(Cmd::Quit);
-        if let Some(t) = open.listener.take() {
-            let _ = t.join();
-        }
-        self.tell.tell("voice", json!({ "open": false }));
+        put_away(open);
+        self.tell.tell("voice", json!({ "open": false, "hear": false }));
     }
 
     pub fn opened(&self) -> Option<Opened> {
+        self.tidy();
         crate::desk::hold(&self.open).as_ref().map(|o| o.opened.clone())
     }
 
@@ -343,6 +502,7 @@ impl Mic {
 
     /// Starts a take. `correction_ms`: later (above 0) or earlier than the program reckons.
     pub fn record(&self, correction_ms: f64) -> Said<()> {
+        self.tidy();
         let open = crate::desk::hold(&self.open);
         let Some(open) = open.as_ref() else { return Err(not_open()) };
         if open.feed.0.broken.load(Relaxed) {
@@ -355,6 +515,7 @@ impl Mic {
     /// Ends the take and gives it back. `None` when none was being recorded or nothing was heard.
     pub fn stop(&self) -> Said<Option<Take>> {
         let (answer, wait) = mpsc::channel();
+        self.tidy();
         {
             let open = crate::desk::hold(&self.open);
             let Some(open) = open.as_ref() else { return Err(not_open()) };
@@ -363,13 +524,43 @@ impl Mic {
         wait.recv_timeout(Duration::from_secs(10)).map_err(|_| gone())
     }
 
-    /// Takes that an earlier sitting did not bring into a song: the program ended while they were recorded.
+    /// Takes that did not come into a song: the program ended while they were recorded, or the window was gone.
+    /// Not the take that is being recorded now, and not those that are in the project already and only wait for
+    /// a save (`keep_until_safe`).
     pub fn left(&self) -> Vec<Left> {
+        let running = crate::desk::hold(&self.running).clone();
+        let placed: Vec<PathBuf> = crate::desk::hold(&self.placed).iter().map(|(_, path)| path.clone()).collect();
         let mut all: Vec<Left> = std::fs::read_dir(&self.folder)
-            .map(|list| list.flatten().filter_map(|e| { let (rate, bytes) = header(&e.path())?; Some(Left { name: e.file_name().to_string_lossy().into_owned(), seconds: bytes as f64 / 4.0 / rate as f64 }) }).collect())
+            .map(|list| {
+                list.flatten()
+                    .filter(|e| running.as_ref() != Some(&e.path()) && !placed.contains(&e.path()))
+                    .filter_map(|e| {
+                        let (rate, bytes) = header(&e.path())?;
+                        Some(Left { name: e.file_name().to_string_lossy().into_owned(), seconds: bytes as f64 / 4.0 / rate as f64 })
+                    })
+                    .collect()
+            })
             .unwrap_or_default();
         all.sort_by(|a, b| a.name.cmp(&b.name));
         all
+    }
+    /// The take in this file became these sounds of the project. The file stays, unseen, until `safe` says so.
+    pub fn keep_until_safe(&self, samples: Vec<u32>, file: PathBuf) {
+        crate::desk::hold(&self.placed).push((samples, file));
+    }
+    /// Removes the files of takes whose sounds are all safe elsewhere on the disk.
+    pub fn safe(&self, is: &dyn Fn(u32) -> bool) {
+        crate::desk::hold(&self.placed).retain(|(samples, file)| {
+            let all = samples.iter().all(|id| is(*id));
+            if all {
+                let _ = std::fs::remove_file(file);
+            }
+            !all
+        });
+    }
+    /// The file of a take that waits in the list.
+    pub fn path_left(&self, name: &str) -> Said<PathBuf> {
+        self.left_path(name)
     }
     pub fn read_left(&self, name: &str) -> Said<Sound> {
         read_take(&self.left_path(name)?).ok_or_else(|| say("Esa grabación ya no se puede leer.", "That recording can no longer be read."))
@@ -382,7 +573,10 @@ impl Mic {
     fn left_path(&self, name: &str) -> Said<PathBuf> {
         // Only a plain name of a take in our own folder: never a way out of it.
         let plain = Path::new(name).file_name().is_some_and(|n| n == name) && name.ends_with(".take");
-        if plain { Ok(self.folder.join(name)) } else { Err(say("Esa grabación no existe.", "There is no such recording.")) }
+        let path = self.folder.join(name);
+        // Nor the take that is growing right now, or one that is in the project already.
+        let busy = crate::desk::hold(&self.running).as_ref() == Some(&path) || crate::desk::hold(&self.placed).iter().any(|(_, p)| *p == path);
+        if plain && !busy { Ok(path) } else { Err(say("Esa grabación no existe.", "There is no such recording.")) }
     }
 }
 
@@ -392,11 +586,23 @@ impl Drop for Mic {
     }
 }
 
+/// Ends the threads of a microphone: the one that holds the stream first, so the system shows it as free.
+fn put_away(mut open: Open) {
+    drop(crate::desk::hold(&open.hold).take());
+    if let Some(t) = open.keeper.take() {
+        let _ = t.join();
+    }
+    let _ = open.cmds.send(Cmd::Quit);
+    if let Some(t) = open.listener.take() {
+        let _ = t.join();
+    }
+}
+
 fn not_open() -> String {
     say("El micrófono está apagado. Enciéndelo primero.", "The microphone is off. Turn it on first.")
 }
 fn gone() -> String {
-    say("El micrófono se desconectó. Lo grabado hasta ahí está guardado.", "The microphone was disconnected. What was recorded until then is kept.")
+    say("El micrófono se desconectó y se apagó. Lo grabado hasta ahí está guardado.", "The microphone was disconnected and is off now. What was recorded until then is kept.")
 }
 
 /// A failure of the system, as a sentence that says what to do.
@@ -499,37 +705,98 @@ struct Recording {
     /// When its first sample was captured, in seconds since the feed's start.
     first: f64,
     correction: f64,
-    /// The largest (place - ticks a second * time) seen while the song played, and the first place seen playing.
-    playing: Option<(f64, f64)>,
-    resting: f64,
-    ticks_a_second: f64,
-    late: f64,
+    before: Before,
+    anchor: Option<Anchor>,
     flushed: Instant,
 }
+impl Recording {
+    /// Another look at where the song is.
+    fn look(&mut self, p: &Place, seen: f64) {
+        match (&mut self.anchor, &mut self.before) {
+            (Some(anchor), _) => anchor.look(p, seen),
+            (None, _) if p.playing && p.in_song => self.anchor = Some(Anchor::new(p.at, seen, p.ticks_a_second, p.late)),
+            (None, Before::Standing { line, counted }) => {
+                *counted |= p.counting;
+                // The play line while the music stands. A pattern that goes round has none.
+                if !p.playing && p.in_song {
+                    *line = Some(p.at);
+                }
+            }
+            (None, Before::Playing) => {}
+        }
+    }
+    /// The take is on the disk whole, and stays there.
+    fn shelve(mut self) -> Option<PathBuf> {
+        self.file.take().and_then(|(mut file, path)| file.flush().ok().map(|()| path))
+    }
+    /// The take as it goes into the song. `None` when nothing worth keeping was recorded: then its file goes too,
+    /// a voice that nobody will ask for must not lie on the disk.
+    fn finish(mut self, rate: u32) -> Option<Take> {
+        let path = self.file.take().and_then(|(mut file, path)| file.flush().ok().map(|()| path));
+        let landed = landing(self.first, rate, self.anchor, self.before, self.correction);
+        let kept = landed.and_then(|(at, drop)| {
+            let data: Vec<f32> = std::mem::take(&mut self.data).into_iter().skip(drop).collect();
+            (data.len() > rate as usize / 20).then(|| (at, data))
+        });
+        match kept {
+            Some((at, data)) => Some(Take { sound: Sound::new(rate, 1, data), at, file: path }),
+            None => {
+                if let Some(path) = path {
+                    let _ = std::fs::remove_file(path);
+                }
+                None
+            }
+        }
+    }
+}
 
-fn listen(shared: Arc<Shared>, inbox: mpsc::Receiver<Cmd>, folder: PathBuf, tell: Arc<dyn crate::Tell>, place: Arc<dyn Fn() -> Place + Send + Sync>, device: String) {
+/// What the listener works with.
+struct Ears {
+    shared: Arc<Shared>,
+    folder: PathBuf,
+    tell: Arc<dyn crate::Tell>,
+    place: Arc<dyn Fn() -> Place + Send + Sync>,
+    device: String,
+    ended: Arc<Mutex<Option<Ended>>>,
+    running: Arc<Mutex<Option<PathBuf>>>,
+    hold: Hold,
+}
+
+fn listen(ears: Ears, inbox: mpsc::Receiver<Cmd>) {
+    let Ears { shared, folder, tell, place, device, ended: to_song, running, hold } = ears;
     let rate = shared.rate.load(Relaxed).max(8000);
     let mut tracker = Tracker::new(rate as f32);
     let mut taken = 0u64;
     let mut take: Option<Recording> = None;
     let (mut peak, mut power, mut count, mut hz) = (0f32, 0f64, 0usize, 0f32);
     let mut told = Instant::now();
-    let mut told_lost = false;
     // The earliest any of the last looks puts the feed's first sample: a block that came late says too late.
     let mut origins = [i64::MAX; 64];
     let mut look = 0usize;
     let seconds = |at: Instant| at.saturating_duration_since(shared.base).as_secs_f64();
+    let hand_over = |take: Take, why: Why| {
+        // Without anybody to give it to, the take stays on the disk and is offered in the list.
+        let to = crate::desk::hold(&to_song).clone();
+        if let Some(to) = to {
+            to(take, why);
+        }
+    };
     loop {
         std::thread::sleep(Duration::from_millis(10));
         if shared.given.load(Relaxed) > 0 {
             origins[look % origins.len()] = shared.origin.load(Relaxed);
             look += 1;
         }
-        let mut ended: Option<mpsc::Sender<Option<Take>>> = None;
+        let limit = longest(rate).min(shared.limit.load(Relaxed));
+        let mut asked: Option<mpsc::Sender<Option<Take>>> = None;
+        let mut shelved: Option<mpsc::Sender<()>> = None;
         let mut quit = false;
         for cmd in inbox.try_iter() {
             match cmd {
                 Cmd::Record { correction } => {
+                    if take.is_some() {
+                        continue;
+                    }
                     let _ = std::fs::create_dir_all(&folder);
                     let path = folder.join(format!("{:020}.take", crate::files::recent::now_ms()));
                     let file = std::fs::File::create(&path).ok().map(std::io::BufWriter::new).and_then(|mut f| {
@@ -537,27 +804,26 @@ fn listen(shared: Arc<Shared>, inbox: mpsc::Receiver<Cmd>, folder: PathBuf, tell
                         f.write_all(&rate.to_le_bytes()).ok()?;
                         Some((f, path))
                     });
+                    *crate::desk::hold(&running) = file.as_ref().map(|(_, path)| path.clone());
                     let origin = origins.iter().copied().min().filter(|o| *o != i64::MAX).unwrap_or_else(|| shared.base.elapsed().as_nanos() as i64 - (taken as f64 / rate as f64 * 1e9) as i64);
                     let lost = shared.lost.load(Relaxed) as u64;
                     let first = origin as f64 / 1e9 + (taken + shared.ring.held() as u64 + lost) as f64 / rate as f64;
                     // What is still in the ring was heard before the button: it is not part of the take.
                     shared.ring.skip(usize::MAX);
                     let p = place();
-                    take = Some(Recording { data: Vec::new(), file, first, correction, playing: None, resting: p.at, ticks_a_second: p.ticks_a_second, late: p.late, flushed: Instant::now() });
+                    let before = if p.playing && p.in_song { Before::Playing } else { Before::Standing { line: (!p.playing && p.in_song).then_some(p.at), counted: p.counting } };
+                    let mut fresh = Recording { data: Vec::new(), file, first, correction, before, anchor: None, flushed: Instant::now() };
+                    fresh.look(&p, seconds(p.seen));
+                    take = Some(fresh);
                 }
-                Cmd::Stop(answer) => ended = Some(answer),
+                Cmd::Stop(answer) => asked = Some(answer),
+                Cmd::Shelve(answer) => shelved = Some(answer),
                 Cmd::Quit => quit = true,
             }
         }
         if let Some(t) = take.as_mut() {
             let p = place();
-            (t.ticks_a_second, t.late) = (p.ticks_a_second, p.late);
-            if p.playing {
-                let offset = p.at - p.ticks_a_second * seconds(p.seen);
-                t.playing = Some(t.playing.map_or((offset, p.at), |(most, began)| (most.max(offset), began)));
-            } else if t.playing.is_none() {
-                t.resting = p.at;
-            }
+            t.look(&p, seconds(p.seen));
         }
         while let Some(x) = shared.ring.take() {
             taken += 1;
@@ -567,15 +833,13 @@ fn listen(shared: Arc<Shared>, inbox: mpsc::Receiver<Cmd>, folder: PathBuf, tell
             if let Some(heard) = tracker.push(x) {
                 hz = heard.hz;
             }
-            if let Some(t) = take.as_mut() {
+            if let Some(t) = take.as_mut().filter(|t| t.data.len() < limit) {
                 t.data.push(x);
                 if let Some((file, _)) = t.file.as_mut() {
                     let _ = file.write_all(&x.to_le_bytes());
                 }
             }
         }
-        let broken = shared.broken.load(Relaxed);
-        let long = take.as_ref().is_some_and(|t| t.data.len() as f64 / rate as f64 > LONGEST);
         if let Some(t) = take.as_mut() {
             // Once a second what was recorded goes to the disk for good.
             if t.flushed.elapsed() > Duration::from_secs(1) {
@@ -585,38 +849,48 @@ fn listen(shared: Arc<Shared>, inbox: mpsc::Receiver<Cmd>, folder: PathBuf, tell
                 t.flushed = Instant::now();
             }
         }
-        if ended.is_some() || quit || ((broken || long) && take.is_some()) {
-            let done = take.take().map(|mut t| {
-                let path = t.file.take().and_then(|(mut file, path)| file.flush().ok().map(|()| path));
-                (t, path)
-            });
-            match (ended, done) {
-                (Some(answer), Some((t, path))) => {
-                    let (at, drop) = landing(t.first, rate, t.playing, t.resting, t.ticks_a_second, t.late, t.correction);
-                    let data: Vec<f32> = t.data.into_iter().skip(drop).collect();
-                    let _ = answer.send((data.len() > rate as usize / 20).then(|| Take { sound: Sound::new(rate, 1, data), at, file: path }));
+        let broken = shared.broken.load(Relaxed);
+        let patience = shared.patience.load(Relaxed);
+        let silent = patience > 0 && (shared.base.elapsed().as_millis() as u64).saturating_sub(shared.beat.load(Relaxed)) > patience;
+        let full = take.as_ref().is_some_and(|t| t.data.len() >= limit);
+        if asked.is_some() || shelved.is_some() || quit || broken || silent || full {
+            let done = take.take();
+            *crate::desk::hold(&running) = None;
+            if let Some(answer) = asked {
+                let _ = answer.send(done.and_then(|t| t.finish(rate)));
+            } else if quit || silent || shelved.is_some() {
+                // Nobody is there to put it into a song: it stays on the disk and is offered next time.
+                done.map(Recording::shelve);
+                if let Some(answer) = shelved {
+                    let _ = answer.send(());
                 }
-                (Some(answer), None) => {
-                    let _ = answer.send(None);
-                }
-                // The microphone went away in the middle, or the program is closing: the take stays on the disk and
-                // is offered again.
-                (None, _) => {}
+            } else if let Some(t) = done.and_then(|t| t.finish(rate)) {
+                hand_over(t, if !broken { Why::Limit } else if shared.denied.load(Relaxed) { Why::Denied } else { Why::Gone });
             }
         }
         if quit {
             return;
         }
+        if broken || silent {
+            // The microphone is let go here and now, and the screens are told: a sign that says "on" over a
+            // microphone that is gone, or an open microphone behind a window that is gone, are both wrong.
+            monitor().on.store(false, Relaxed);
+            drop(crate::desk::hold(&hold).take());
+            shared.over.store(true, Relaxed);
+            let why = if silent && !broken {
+                say("La ventana dejó de responder y el micrófono se apagó.", "The window stopped answering, so the microphone was turned off.")
+            } else if shared.denied.load(Relaxed) {
+                Why::Denied.sentence()
+            } else {
+                Why::Gone.sentence()
+            };
+            tell.tell("voice", json!({ "open": false, "hear": false, "why": why }));
+            return;
+        }
         if told.elapsed() >= Duration::from_millis(40) {
             told = Instant::now();
             let level = if count > 0 { (power / count as f64).sqrt() as f32 } else { 0.0 };
-            let mut what = json!({ "open": true, "device": device, "level": level, "peak": peak, "hz": hz, "recording": take.is_some(), "seconds": take.as_ref().map_or(0.0, |t| t.data.len() as f64 / rate as f64) });
-            if broken && !told_lost {
-                told_lost = true;
-                what["lost"] = json!(true);
-                what["why"] = json!(if shared.denied.load(Relaxed) { sentence(&cpal::Error::new(cpal::ErrorKind::PermissionDenied)) } else { gone() });
-            }
-            tell.tell("voice", what);
+            tell.tell("voice", json!({ "open": true, "device": device, "level": level, "peak": peak, "hz": hz, "hear": monitor().on(), "recording": take.is_some(), "seconds": take.as_ref().map_or(0.0, |t| t.data.len() as f64 / rate as f64) }));
             (peak, power, count) = (0.0, 0.0, 0);
         }
     }
@@ -664,17 +938,252 @@ mod tests {
         // The song plays 1920 ticks a second (120 beats a minute). At second 10 the engine had made sound up to
         // tick 5000; the speakers are 30 ms behind the engine. A sample captured at second 10.5 was sung to
         // what was audible then: 5000 + 1920 * (0.5 - 0.03).
-        let offset = 5000.0 - 1920.0 * 10.0;
-        let (at, drop) = landing(10.5, 48_000, Some((offset, 0.0)), 0.0, 1920.0, 0.03, 0.0);
-        assert!((at - (5000.0 + 1920.0 * 0.47)).abs() < 1e-6 && drop == 0, "{at} {drop}");
+        let anchor = Anchor::new(5000.0, 10.0, 1920.0, 0.03);
+        let heard = 5000.0 + 1920.0 * 0.47;
+        // The song played already when the take began: nothing is cut, not even what lies before the first place
+        // the listener saw (the engine is always a little ahead of the ear, and that was the first note's attack).
+        let (at, drop) = landing(10.5, 48_000, Some(anchor), Before::Playing, 0.0).expect("a take");
+        assert!((at.expect("a place") - heard).abs() < 1e-6 && drop == 0, "{at:?} {drop}");
         // The person's own correction moves it: 20 ms later.
-        assert!((landing(10.5, 48_000, Some((offset, 0.0)), 0.0, 1920.0, 0.03, 0.02).0 - at - 38.4).abs() < 1e-6);
-        // A take that began during the count-in loses what came before the music: here the music began at tick
-        // 5600, a quarter of a second after the take's first sample.
-        let (at, drop) = landing(10.5, 48_000, Some((offset, 5902.4 + 480.0)), 0.0, 1920.0, 0.03, 0.0);
-        assert_eq!((at, drop), (6382.4, 12_000));
+        let later = landing(10.5, 48_000, Some(anchor), Before::Playing, 0.02).expect("a take").0.expect("a place");
+        assert!((later - at.expect("a place") - 38.4).abs() < 1e-6);
+        // A take that began in the count-in loses what came before the music, and starts exactly on the play
+        // line: here the line stood at tick 6382.4, a quarter of a second after the take's first sample.
+        let (at, drop) = landing(10.5, 48_000, Some(anchor), Before::Standing { line: Some(heard + 480.0), counted: true }, 0.0).expect("a take");
+        assert_eq!((at, drop), (Some(heard + 480.0), 12_000));
+        // The music began before the first sample was sung: nothing is cut.
+        let (at, drop) = landing(10.5, 48_000, Some(anchor), Before::Standing { line: Some(heard - 100.0), counted: true }, 0.0).expect("a take");
+        assert!((at.expect("a place") - heard).abs() < 1e-6 && drop == 0, "{at:?} {drop}");
         // Nothing played: the take lies where the play line stands.
-        assert_eq!(landing(3.0, 48_000, None, 7680.0, 1920.0, 0.03, 0.0), (7680.0, 0));
+        assert_eq!(landing(3.0, 48_000, None, Before::Standing { line: Some(7680.0), counted: false }, 0.0), Some((Some(7680.0), 0)));
+        // Stopped while the count-in still ran: there is no take, only the metronome was recorded.
+        assert_eq!(landing(3.0, 48_000, None, Before::Standing { line: Some(7680.0), counted: true }, 0.0), None);
+        // A pattern went round, the song never played: nobody here knows where the take belongs.
+        assert_eq!(landing(3.0, 48_000, None, Before::Standing { line: None, counted: false }, 0.0), Some((None, 0)));
+        // A take from the very start of the song cannot begin before it.
+        let (at, drop) = landing(0.01, 48_000, Some(Anchor::new(0.0, 0.0, 1920.0, 0.03)), Before::Playing, 0.0).expect("a take");
+        assert_eq!((at, drop), (Some(0.0), 960));
+    }
+
+    fn at(playing: bool, place: f64, ticks_a_second: f64) -> Place {
+        Place { playing, at: place, seen: Instant::now(), ticks_a_second, late: 0.03, counting: false, in_song: true }
+    }
+
+    #[test]
+    fn the_anchor_is_taken_in_the_first_second_and_not_moved_by_what_comes_later() {
+        let mut anchor = Anchor::new(5000.0, 10.0, 1920.0, 0.03);
+        let first = anchor.offset;
+        // A look that came sooner after the engine made its buffer says a later place for the same moment.
+        anchor.look(&at(true, 5000.0 + 1920.0 * 0.2 + 15.0, 1920.0), 10.2);
+        assert!((anchor.offset - first - 15.0).abs() < 1e-9);
+        let held = anchor;
+        // The tempo changes: the looking ends, and nothing after it counts, not even the old tempo again.
+        anchor.look(&at(true, 5000.0 + 1920.0 * 0.3 + 40.0, 2000.0), 10.3);
+        anchor.look(&at(true, 5000.0 + 1920.0 * 0.4 + 60.0, 1920.0), 10.4);
+        assert_eq!(anchor.offset, held.offset);
+        assert_eq!(anchor.ticks_a_second, 1920.0);
+        // A jump to another place ends it as well.
+        let mut anchor = held;
+        anchor.open = true;
+        anchor.look(&at(true, 20_000.0, 1920.0), 10.5);
+        anchor.look(&at(true, 20_000.0 + 192.0 + 50.0, 1920.0), 10.6);
+        assert_eq!(anchor.offset, held.offset);
+        // And so does time: two clocks that drift apart over a long take do not pull its start along.
+        let mut anchor = Anchor::new(5000.0, 10.0, 1920.0, 0.03);
+        anchor.look(&at(true, 5000.0 + 1920.0 * 2.0 + 30.0, 1920.0), 12.0);
+        anchor.look(&at(true, 5000.0 + 1920.0 * 2.1 + 30.0, 1920.0), 12.1);
+        assert_eq!(anchor.offset, first);
+    }
+
+    /// A song that plays from the start of the test; `change` sets a new tempo and a jump from then on.
+    fn song(started: Instant, change: Arc<Mutex<Option<(Instant, f64, f64)>>>) -> Arc<dyn Fn() -> Place + Send + Sync> {
+        Arc::new(move || {
+            let now = Instant::now();
+            let (place, ticks_a_second) = match *change.lock().expect("the change") {
+                None => ((now - started).as_secs_f64() * 1920.0, 1920.0),
+                Some((when, tempo, jump)) => ((when - started).as_secs_f64() * 1920.0 + jump + (now - when).as_secs_f64() * tempo, tempo),
+            };
+            Place { playing: true, at: place, seen: now, ticks_a_second, late: 0.0, counting: false, in_song: true }
+        })
+    }
+
+    #[test]
+    fn a_tempo_change_or_a_jump_during_the_take_does_not_move_its_start() {
+        for (name, tempo, jump) in [("tempo", 2400.0, 0.0), ("jump", 1920.0, 7680.0)] {
+            let started = Instant::now();
+            let change = Arc::new(Mutex::new(None));
+            let mic = Mic::new(folder(name), quiet(), song(started, change.clone()));
+            let feed = mic.open_made(8000);
+            let clock = Instant::now();
+            let n = sing(&feed, 8000, 0.3, 0, clock);
+            mic.record(0.0).expect("recording");
+            // Before the first second of the take is over, so the looking is ended by the change itself.
+            let n = sing(&feed, 8000, 0.4, n, clock);
+            *change.lock().expect("the change") = Some((Instant::now(), tempo, jump));
+            let n = sing(&feed, 8000, 0.8, n, clock);
+            let take = mic.stop().expect("open").expect("a take");
+            let first = clock.duration_since(started).as_secs_f64() + n as f64 / 8000.0 - take.sound.seconds();
+            let wanted = first * 1920.0;
+            let landed = take.at.expect("a place");
+            assert!((landed - wanted).abs() < 20.0, "{name}: the take lands at tick {landed:.0}, it was sung from tick {wanted:.0}");
+            let _ = std::fs::remove_dir_all(folder(name));
+        }
+    }
+
+    type Events = Arc<Mutex<Vec<(String, serde_json::Value)>>>;
+    fn noting() -> (Events, Arc<dyn crate::Tell>) {
+        let events: Events = Arc::new(Mutex::new(Vec::new()));
+        let seen = events.clone();
+        (events, Arc::new(move |name: &str, what: serde_json::Value| seen.lock().expect("events").push((name.to_string(), what))))
+    }
+    fn standing(line: f64) -> Arc<dyn Fn() -> Place + Send + Sync> {
+        Arc::new(move || Place { playing: false, at: line, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.0, counting: false, in_song: true })
+    }
+    fn takes_in(folder: &Path) -> usize {
+        std::fs::read_dir(folder).map(|list| list.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "take")).count()).unwrap_or(0)
+    }
+    fn wait_for(what: impl Fn() -> bool) -> bool {
+        let until = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < until {
+            if what() {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        false
+    }
+
+    #[test]
+    fn a_take_that_reaches_the_limit_is_handed_over_and_the_microphone_stays_on() {
+        let folder = folder("limit");
+        let (events, tell) = noting();
+        let mic = Mic::new(folder.clone(), tell, standing(3840.0));
+        let got: Arc<Mutex<Vec<(f64, Option<f64>, Why, bool)>>> = Arc::new(Mutex::new(Vec::new()));
+        let to = got.clone();
+        mic.when_ended(Arc::new(move |take, why| to.lock().expect("takes").push((take.sound.seconds(), take.at, why, take.file.is_some_and(|f| f.is_file())))));
+        let feed = mic.open_made(8000);
+        feed.0.limit.store(4000, Relaxed);
+        let clock = Instant::now();
+        let n = sing(&feed, 8000, 0.05, 0, clock);
+        mic.record(0.0).expect("recording");
+        sing(&feed, 8000, 1.0, n, clock);
+        let got = got.lock().expect("takes").clone();
+        assert_eq!(got.len(), 1, "the take ended by itself once: {got:?}");
+        assert_eq!((got[0].0, got[0].1, got[0].2, got[0].3), (0.5, Some(3840.0), Why::Limit, true), "half a second, at the play line, with its file");
+        assert!(mic.is_open() && !mic.recording(), "the microphone stays on, the take is over");
+        assert!(mic.stop().expect("open").is_none(), "nothing is left to stop");
+        assert!(events.lock().expect("events").iter().all(|(_, what)| what["open"] != false), "nobody was told that the microphone went off");
+        crate::say::set_language("en");
+        assert!(Why::Limit.sentence().contains("longest"));
+        crate::say::set_language("es");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_microphone_that_is_pulled_out_ends_the_take_and_says_that_it_is_off() {
+        let folder = folder("pulled");
+        let (events, tell) = noting();
+        let mic = Mic::new(folder.clone(), tell, standing(0.0));
+        let got: Arc<Mutex<Vec<(f64, Why)>>> = Arc::new(Mutex::new(Vec::new()));
+        let to = got.clone();
+        mic.when_ended(Arc::new(move |take, why| to.lock().expect("takes").push((take.sound.seconds(), why))));
+        let feed = mic.open_made(8000);
+        let clock = Instant::now();
+        let n = sing(&feed, 8000, 0.05, 0, clock);
+        mic.record(0.0).expect("recording");
+        sing(&feed, 8000, 0.5, n, clock);
+        mic.hear(true);
+        feed.0.broken.store(true, Relaxed);
+        assert!(wait_for(|| !mic.is_open()), "the microphone is let go");
+        let got = got.lock().expect("takes").clone();
+        assert!(got.len() == 1 && got[0].0 > 0.4 && got[0].1 == Why::Gone, "what was sung until then is handed over: {got:?}");
+        let last = events.lock().expect("events").last().cloned().expect("an event");
+        assert!(last.1["open"] == false && last.1["hear"] == false && last.1["why"].as_str().is_some_and(|w| !w.is_empty()), "{last:?}");
+        assert!(!monitor().on() && !mic.recording() && mic.record(0.0).is_err());
+        // Without a take it is the same: the sign must not say "on" over a microphone that is gone.
+        let feed = mic.open_made(8000);
+        feed.0.broken.store(true, Relaxed);
+        assert!(wait_for(|| !mic.is_open()));
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_page_that_falls_silent_loses_the_microphone_and_the_take_stays_on_the_disk() {
+        let folder = folder("silent");
+        let (events, tell) = noting();
+        let mic = Mic::new(folder.clone(), tell, standing(0.0));
+        let handed = Arc::new(AtomicBool::new(false));
+        let to = handed.clone();
+        mic.when_ended(Arc::new(move |_, _| to.store(true, Relaxed)));
+        let feed = mic.open_made_for(8000, Duration::from_millis(300));
+        let clock = Instant::now();
+        let mut n = sing(&feed, 8000, 0.05, 0, clock);
+        mic.record(0.0).expect("recording");
+        // While the page says it is there, nothing happens.
+        for _ in 0..8 {
+            mic.beat();
+            n = sing(&feed, 8000, 0.1, n, clock);
+        }
+        assert!(mic.is_open() && mic.recording());
+        assert!(mic.left().is_empty(), "the take that is being recorded is not one that was left behind");
+        let running = std::fs::read_dir(&folder).expect("the folder").flatten().next().expect("its file").file_name().to_string_lossy().into_owned();
+        mic.drop_left(&running);
+        assert!(mic.read_left(&running).is_err() && takes_in(&folder) == 1, "and it can be neither taken nor deleted from the list");
+        // The page dies: no more beats.
+        sing(&feed, 8000, 0.6, n, clock);
+        assert!(wait_for(|| !mic.is_open()), "the microphone is let go");
+        let last = events.lock().expect("events").last().cloned().expect("an event");
+        assert!(last.1["open"] == false && last.1["why"].as_str().is_some_and(|w| !w.is_empty()), "{last:?}");
+        assert!(!handed.load(Relaxed), "nobody is there to put the take into a song");
+        let left = mic.left();
+        assert!(left.len() == 1 && left[0].seconds > 0.8, "it waits in the list: {left:?}");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn nothing_recorded_leaves_nothing_on_the_disk() {
+        let folder = folder("nothing");
+        // A count-in runs and the music never starts.
+        let mic = Mic::new(folder.clone(), quiet(), Arc::new(|| Place { playing: false, at: 0.0, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.0, counting: true, in_song: true }));
+        let feed = mic.open_made(8000);
+        let clock = Instant::now();
+        let n = sing(&feed, 8000, 0.05, 0, clock);
+        mic.record(0.0).expect("recording");
+        let n = sing(&feed, 8000, 0.5, n, clock);
+        assert_eq!(takes_in(&folder), 1);
+        assert!(mic.stop().expect("open").is_none(), "stopped in the count-in: no take");
+        assert_eq!(takes_in(&folder), 0, "and the ticks of the metronome do not stay on the disk");
+        // Stopped at once: too short to be anything.
+        mic.record(0.0).expect("recording");
+        sing(&feed, 8000, 0.02, n, clock);
+        let _ = mic.stop();
+        assert_eq!(takes_in(&folder), 0);
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_take_through_a_count_in_starts_on_the_play_line_with_its_first_note_whole() {
+        let folder = folder("count");
+        // One second of count-in with the play line at tick 3840, then the song plays from there, heard 50 ms late.
+        let begins = Instant::now() + Duration::from_millis(600);
+        let mic = Mic::new(folder.clone(), quiet(), Arc::new(move || {
+            let now = Instant::now();
+            let playing = now >= begins;
+            Place { playing, at: 3840.0 + if playing { (now - begins).as_secs_f64() * 1920.0 } else { 0.0 }, seen: now, ticks_a_second: 1920.0, late: 0.05, counting: !playing, in_song: true }
+        }));
+        let feed = mic.open_made(8000);
+        let clock = Instant::now();
+        let n = sing(&feed, 8000, 0.05, 0, clock);
+        mic.record(0.0).expect("recording");
+        let n = sing(&feed, 8000, 1.2, n, clock);
+        let take = mic.stop().expect("open").expect("a take");
+        assert_eq!(take.at, Some(3840.0), "it starts on the play line");
+        // Its first sample is the one captured when the first sound of the song reached the ear: 50 ms after the
+        // engine began. Not later: the old way cut up to the first place the listener saw, and with it the attack.
+        let first = n as f64 / 8000.0 - take.sound.seconds();
+        let heard = (begins + Duration::from_millis(50)).duration_since(clock).as_secs_f64();
+        assert!((first - heard).abs() < 0.012, "the take begins {first:.3} s into the feed, the music was heard from {heard:.3} s");
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]
@@ -682,7 +1191,7 @@ mod tests {
         let folder = folder("take");
         let started = Instant::now();
         // A song that has played since the test began, at 1920 ticks a second, heard 20 ms late.
-        let place: Arc<dyn Fn() -> Place + Send + Sync> = Arc::new(move || Place { playing: true, at: started.elapsed().as_secs_f64() * 1920.0, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.02 });
+        let place: Arc<dyn Fn() -> Place + Send + Sync> = Arc::new(move || Place { playing: true, at: started.elapsed().as_secs_f64() * 1920.0, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.02, counting: false, in_song: true });
         let events = Arc::new(Mutex::new(Vec::new()));
         let seen = events.clone();
         let mic = Mic::new(folder.clone(), Arc::new(move |name: &str, what: serde_json::Value| seen.lock().expect("events").push((name.to_string(), what))), place);
@@ -693,9 +1202,8 @@ mod tests {
         mic.record(0.0).expect("recording");
         let n = sing(&feed, 48_000, 1.3, n, clock);
         // While it is recorded it is on the disk already, to within a second.
-        let left = mic.left();
-        assert_eq!(left.len(), 1, "{left:?}");
-        assert!(left[0].seconds > 0.1 && left[0].seconds < 1.4, "{left:?}");
+        let growing = std::fs::read_dir(&folder).expect("the folder").flatten().filter_map(|e| header(&e.path())).map(|(rate, bytes)| bytes as f64 / 4.0 / f64::from(rate)).collect::<Vec<_>>();
+        assert!(growing.len() == 1 && growing[0] > 0.1 && growing[0] < 1.4, "{growing:?}");
         let n = sing(&feed, 48_000, 0.2, n, clock);
         let take = mic.stop().expect("the microphone is open").expect("a take");
         let seconds = take.sound.seconds();
@@ -709,7 +1217,8 @@ mod tests {
         // 10 ticks are 5 ms.
         let first = clock.duration_since(started).as_secs_f64() + n as f64 / 48_000.0 - seconds;
         let wanted = (first - 0.02) * 1920.0;
-        assert!((take.at - wanted).abs() < 10.0, "the take lands at tick {}, it was sung from tick {wanted}", take.at);
+        let landed = take.at.expect("a place");
+        assert!((landed - wanted).abs() < 10.0, "the take lands at tick {landed}, it was sung from tick {wanted}");
         // On the disk is the same take; the session removes it when it is safe in the project.
         let file = take.file.expect("its file");
         let kept = read_take(&file).expect("readable");
@@ -725,7 +1234,7 @@ mod tests {
         sing(&feed, 48_000, 1.4, n, clock);
         mic.close();
         assert!(told_closed(&events), "the screens are told that the microphone is off");
-        let again = Mic::new(folder.clone(), quiet(), Arc::new(move || Place { playing: false, at: 0.0, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.0 }));
+        let again = Mic::new(folder.clone(), quiet(), standing(0.0));
         let left = again.left();
         assert_eq!(left.len(), 2, "{left:?}");
         let back = again.read_left(&left[1].name).expect("the take of the crash");

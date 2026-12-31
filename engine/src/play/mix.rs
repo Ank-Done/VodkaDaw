@@ -148,6 +148,9 @@ impl Engine {
                 if let Some(key) = key {
                     c[..n].copy_from_slice(&strips[key].l[..n]);
                     d[..n].copy_from_slice(&strips[key].r[..n]);
+                    if let Some(line) = &mut strips[si].slots[slot_at].key {
+                        line.run(&mut c[..n], &mut d[..n]);
+                    }
                 }
                 let StripState { l, r, slots, .. } = &mut strips[si];
                 let slot = &mut slots[slot_at];

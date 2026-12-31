@@ -21,6 +21,10 @@ pub struct Desk {
 }
 
 impl Desk {
+    /// The song, or one pattern round and round.
+    pub fn mode(&self) -> Mode {
+        self.mode
+    }
     pub fn transport(&mut self, t: Transport) {
         match t {
             Transport::Mode(mode) => self.mode = mode,

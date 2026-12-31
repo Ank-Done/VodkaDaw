@@ -78,7 +78,7 @@ the recording, where it starts and how long it is now, the tone it was sung at a
 much of its own movement it keeps, its level). It is left out of the file when empty, so old files are as they
 were. `compile` asks the bank for the recording with these notes worked in (`Bank::tuned`, by sound and notes,
 the last three kept; the pitch of a recording is measured once) and plays the result like any file: live and
-export are the same sound, and a fitted or pitched clip is fitted after the tuning.
+export are the same sound, and a fitted or pitched clip is fitted after the tuning. Notes from a project file are data from anywhere: one that lies outside the recording, is to be less than half or more than twice as long as it was sung, is more than two octaves away, or lies over the note before it, is left out (`psola::sane`; the page drops the same ones in `check.ts`). Each moved note is made once and kept without its level (`psola::piece`), so a drag makes one note again and not the whole recording; the lock over what is kept is held only to look up and to put in, never while a pitch is measured or a note is made. Kept: 96 MB of notes and 96 MB of whole forms that no plan plays any more; a form that a plan plays is never dropped.
 
 The work is `dsp::psola::retune`. Where the voice sings, each period has one burst (the loudest moment, followed
 from period to period); a grain of two periods is cut around each burst and laid down again at the distance the
@@ -129,7 +129,7 @@ judged by ear.
 - Every channel plays into one strip; a strip plays into its `out` (the master, strip 0, if nothing else is said) and into its sends. Strips are worked in an order in which every strip comes after all that play into it.
 - **A loop is refused**: `compile` takes away the way that would close it (a send is dropped, an output goes to the master) and names it in `Plan.notes`.
 - **Solo** on a strip keeps that strip, all that play into it and all it plays into.
-- **Everything arrives together.** An effect that holds the sound back (the limiter: 2.5 ms) makes its strip late. `compile` adds the same delay on every other way, so two ways never smear, and `Plan.latency` says how late the master is; `render` cuts that off. A side-chain key is not delayed to match (it would be early by at most the limiter's 2.5 ms).
+- **Everything arrives together.** An effect that holds the sound back (the limiter: 2.5 ms) makes its strip late. `compile` adds the same delay on every other way, so two ways never smear, and `Plan.latency` says how late the master is; `render` cuts that off. An effect that listens to another strip (`listens`) hears it in step with the sound it works on: the key waits in a line of its own for the effects before the listener (`SlotPlan::key_delay`), and when the key is the later one, everything that comes into the listening strip waits for it. A song in which no late effect lies before a listening effect or on its key (all the demos: their limiters are on the master) plays sample for sample as before.
 - **Meters**: `Remote::state` gives the highest level of every channel and every strip (left and right) since its last call, in the project's order.
 - **The master's guard**: after everything, a gain that falls at once and comes back in 80 ms keeps every sample at or under 0.9886 (−0.1 dB). It is a safety net, not a limiter: it reacts to samples, and it can be heard when it has to work hard. A number that is no number silences the output for that block and clears every unit. For loudness, put a `limiter` on the master.
 
@@ -231,7 +231,7 @@ What the parts cost alone (`bench units`, four notes struck twice a second, shar
 - The hats are thinner than the games' own: fewer overtones in the top band. The other drums compare well in the pictures.
 - The sampler does not filter before reading a file far above its pitch.
 - The master's guard is not a limiter (see above). A new project should carry a `limiter` on its master.
-- The organ ignores a note's own pan. The side-chain key is not delayed to match a late strip.
+- The organ ignores a note's own pan.
 - An effect's tail is lost when its strip is removed while it rings (it fades in 5 ms).
 - FLAC files are a few percent larger than from a specialised encoder.
 - Speed: 44 % of one core for the song of the goal, not the third that was asked. It was measured on one machine with other work running beside it.

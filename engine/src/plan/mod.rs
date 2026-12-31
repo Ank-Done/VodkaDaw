@@ -51,6 +51,8 @@ pub(crate) struct SlotPlan {
     pub mix: f32,
     pub listens: Option<usize>,
     pub latency: usize,
+    /// How long the sound it listens to waits, so that it arrives together with the sound it works on.
+    pub key_delay: usize,
 }
 
 #[derive(Debug, Clone, PartialEq)]

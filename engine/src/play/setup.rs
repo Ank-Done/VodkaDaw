@@ -89,6 +89,8 @@ pub(crate) struct SlotState {
     pub wet: f32,
     pub leaving: bool,
     pub listens: Option<usize>,
+    /// Makes the sound it listens to wait until the sound it works on has come as far.
+    pub key: Option<Line>,
     /// Makes the untouched sound wait as long as the effect needs, so both can be mixed.
     pub dry: Option<Line>,
     /// True once the effect has been cleared after falling silent.
@@ -215,7 +217,7 @@ impl Setup {
                         SlotState { fx, vals: slot.params.clone(), on: slot.on, mix: slot.mix, // On a strip that is new itself the effect is there from the first frame; on a strip that already
                         // sounds it comes in over a few milliseconds.
                         wet: if from.is_none() && slot.on { slot.mix } else { 0.0 },
-                        leaving: false, listens: slot.listens, dry: Line::new(slot.latency), idle: true }
+                        leaving: false, listens: slot.listens, key: Line::new(slot.key_delay), dry: Line::new(slot.latency), idle: true }
                     })
                     .collect(),
                 sends: s.sends.iter().map(|x| SendState { to: x.to, db: x.db, gain: fader(x.db), line: Line::new(x.delay) }).collect(),
@@ -259,7 +261,7 @@ impl Setup {
             if ways(&plan, new) != ways(prev, old) || ears(&plan, new) != ears(prev, old) {
                 fade_strips.push(j);
             }
-            let waits = |s: &crate::plan::StripPlan| (s.in_delay, s.out_delay, s.sends.iter().map(|x| x.delay).collect::<Vec<_>>());
+            let waits = |s: &crate::plan::StripPlan| (s.in_delay, s.out_delay, s.sends.iter().map(|x| x.delay).collect::<Vec<_>>(), s.slots.iter().map(|x| x.key_delay).collect::<Vec<_>>());
             dip |= waits(new) != waits(old);
             for k in 0..old.slots.len() {
                 if !slot_keep[i].get(k).copied().unwrap_or(false) {

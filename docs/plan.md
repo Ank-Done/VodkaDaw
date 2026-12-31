@@ -85,12 +85,13 @@ Names of the Tauri commands, all lower case with underscores. Every failure is a
 | `voice_inputs` | | the names of the microphones; opens none |
 | `voice_open` | device or null | `{ device, rate, latencyMs }`. Only ever called from the button that says so |
 | `voice_close`, `voice_hear` | nothing, on | nothing. `voice_hear`: the microphone is played back with the song (off at start) |
+| `voice_beat` | | nothing. The page says it is there, every second while the microphone is open; after 3 s without it the program lets the microphone go (a take that runs stays on the disk). The page also closes the microphone when it starts |
 | `voice_record` | correctionMs | nothing; the take runs until `voice_stop` |
-| `voice_stop` | | `{ sample, peaks, at }`: the take as a sample of the project and the tick it belongs at, or null |
-| `voice_left`, `voice_take_back`, `voice_drop` | name | takes a crash left on the disk: list them, bring one in as a sample, delete one |
+| `voice_stop` | | `{ sample, peaks, at }`: the take as a sample of the project and the tick it belongs at (`at` null: the song did not play and its play line is not known), or null when nothing was recorded (then nothing stays on the disk) |
+| `voice_left`, `voice_take_back`, `voice_drop` | name | takes that were not finished (a crash, a window that died): list them, bring one in as a sample (`more`: the rest of one that is too long for a single sample), delete one. Never the take that is being recorded, nor one that is in the project already: its file stays, unseen, until a save or a recovery copy holds its sound |
 | `voice_notes` | sample | `{ rate, frames, hop, hz, level, notes: [{ s, e, midi }] }`: the pitch of a sound a hundred times a second (base64 of f32) and the sung notes found in it |
 
-One event stream, `engine`, 60 times a second while something moves: `{ at, playing, load, voices, strips: [[l, r], ..], channels: [level, ..] }`. Others: `export { share, done?, error? }`, `midi { note, velocity }`, `sound { lost?, device? }`, `voice { open, device?, level?, peak?, hz?, recording?, seconds?, lost?, why? }` about 25 times a second while the microphone is open.
+One event stream, `engine`, 60 times a second while something moves: `{ at, playing, load, voices, strips: [[l, r], ..], channels: [level, ..] }`. Others: `export { share, done?, error? }`, `midi { note, velocity }`, `sound { lost?, device? }`, `voice { open, device?, level?, peak?, hz?, hear?, recording?, seconds? }` about 25 times a second while the microphone is open; `voice { open: false, hear: false, why }` when the program lets it go by itself (pulled out, permission taken away, the page silent); `voice { ended: { sample?, peaks?, at?, why, failed? } }` when a take ended without Stop (14 minutes, or what fits a sound file at 24 bits; the microphone gone; the window closing) and is a sample of the project already.
 
 The screens reach all of it through `app/ui/src/bridge.ts`. Beside the real bridge stands one that works in a plain browser with a clock and no sound, so that screens can be built and photographed without the program.
 

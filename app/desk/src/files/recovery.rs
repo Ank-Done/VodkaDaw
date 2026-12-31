@@ -73,6 +73,11 @@ impl Recovery {
         done
     }
 
+    /// True when this sound is on the disk for the copies of this sitting.
+    pub fn holds(&self, id: u32) -> bool {
+        self.written.contains(&id)
+    }
+
     fn sound_file(&self, id: u32) -> PathBuf {
         self.folder.join("samples").join(format!("{id}.bin"))
     }

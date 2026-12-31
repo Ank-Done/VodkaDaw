@@ -152,22 +152,46 @@ struct Grain {
     gain: f32,
 }
 
-/// The recording with these notes moved to their new tone, place, length and level. Everything else in it, and
-/// every note that is as it was sung, comes back sample for sample. As long as the recording, at its rate.
-/// Slow work, never for the sound thread; `track` is the pitch of this same recording.
-pub fn retune(src: &Sound, track: &Track, notes: &[TuneNote]) -> Sound {
+/// What makes no sense is left out: a note outside the recording, one that is to be less than half or more than
+/// twice as long as it was sung, one that lies over the note before it. A project file is data from anywhere, and
+/// a note of an hour or a thousand notes on one spot must cost nothing. In the order of where they lie now.
+pub fn sane(notes: &[TuneNote], frames: usize) -> Vec<TuneNote> {
+    let mut all: Vec<TuneNote> = notes
+        .iter()
+        .filter(|n| {
+            let own = n.e.saturating_sub(n.s) as u64;
+            let fits = n.e > n.s && n.e as usize <= frames && n.at as u64 + n.len as u64 <= frames as u64;
+            let long = n.len as u64 * 2 + 2 >= own && n.len as u64 <= own * 2 + 2 && n.len > 0;
+            fits && long && n.was.is_finite() && n.pitch.is_finite() && n.keep.is_finite() && n.gain_db.is_finite() && (n.pitch - n.was).abs() <= 24.0
+        })
+        .copied()
+        .collect();
+    all.sort_by_key(|n| (n.at, n.s));
+    let mut out: Vec<TuneNote> = Vec::with_capacity(all.len());
+    let (mut end, mut sung) = (0u64, 0u32);
+    for n in all {
+        // Two notes share neither a place in the song nor a piece of the recording.
+        if (n.at as u64) < end || (!out.is_empty() && n.s < sung) {
+            continue;
+        }
+        (end, sung) = (n.at as u64 + n.len as u64, n.e);
+        out.push(n);
+    }
+    out
+}
+
+/// The notes that are worked on: those that make sense and are not as they were sung.
+pub fn moved(notes: &[TuneNote], frames: usize) -> Vec<TuneNote> {
+    sane(notes, frames).into_iter().filter(|n| !untouched(n)).collect()
+}
+
+/// One moved note as it sounds now: the frames from `at` to `at + len`, all channels side by side, before its
+/// level and before it is joined to what lies around it. The slow part of the work; it depends on nothing but the
+/// recording and this one note, so it can be kept while other notes move.
+pub fn piece(src: &Sound, track: &Track, n: &TuneNote) -> Vec<f32> {
     let frames = src.frames();
     let ch = src.channels.max(1) as usize;
     let rate = src.rate as f32;
-    let moved: Vec<TuneNote> = notes
-        .iter()
-        .filter(|n| n.e > n.s && n.len > 0 && (n.e as usize) <= frames && (n.at as usize) < frames && !untouched(n))
-        .copied()
-        .collect();
-    // A note that reaches past the end of the recording belongs to another recording: it is left alone.
-    if moved.is_empty() || track.hop == 0 {
-        return src.clone();
-    }
     let mixed;
     let mono: &[f32] = if ch == 1 {
         &src.data
@@ -175,98 +199,119 @@ pub fn retune(src: &Sound, track: &Track, notes: &[TuneNote]) -> Sound {
         mixed = src.mono().data;
         &mixed
     };
+    let pad = (rate / LOW) as i64 * 2 + 8;
+    let read = |c: usize, i: i64| if i >= 0 && (i as usize) < frames { src.data[i as usize * ch + c] } else { 0.0 };
+    let mut grains: Vec<Grain> = Vec::new();
+    let mut made: Vec<f32> = Vec::new();
+    let mut out = vec![0f32; (n.len as usize).min(frames.saturating_sub(n.at as usize)) * ch];
+    let (at, len) = (n.at as i64, n.len as i64);
+    let bursts = marks(mono, track, n.s as i64 - pad, n.e as i64 + pad);
+    let map = pieces(track, n);
+    let place = |to: f64| {
+        if to < at as f64 {
+            n.s as f64 - (at as f64 - to)
+        } else if to >= (at + len) as f64 {
+            n.e as f64 + (to - (at + len) as f64)
+        } else {
+            let p = &map[map.partition_point(|p| p.out <= to).saturating_sub(1)];
+            p.src + (to - p.out) * p.step
+        }
+    };
+    grains.clear();
+    let mut to = (at - pad / 2) as f64;
+    // Where nothing is sung the grains are as long as the last period was, so the two kinds meet evenly.
+    let mut plain = (rate * 0.005).round() as f64;
+    while to < (at + len + pad / 2) as f64 {
+        let from = place(to);
+        let hz = track.at(from);
+        if hz > 0.0 {
+            let period = (rate / hz) as f64;
+            let tone = hz_midi(hz);
+            let wanted = n.pitch + n.keep.clamp(0.0, 1.0) * (tone - n.was);
+            let ratio = 2f64.powf(((wanted - tone) / 12.0) as f64).clamp(0.25, 4.0);
+            let k = bursts.partition_point(|m| *m < from);
+            let near = [k.checked_sub(1), Some(k)].into_iter().flatten().filter_map(|i| bursts.get(i)).copied().min_by(|a, b| (a - from).abs().total_cmp(&(b - from).abs()));
+            let burst = near.filter(|m| (m - from).abs() <= period).unwrap_or(from.round());
+            // More bursts in a second carry more power: the level is brought back to what it was.
+            grains.push(Grain { to, from: burst, half: period, gain: (1.0 / ratio).sqrt() as f32 });
+            to += period / ratio;
+            plain = period.round().clamp((rate * 0.002) as f64, (rate * 0.01) as f64);
+        } else {
+            // On whole frames, a whole number of frames apart: these grains add up to exactly what was there.
+            let centre = to.round();
+            grains.push(Grain { to: centre, from: place(centre).round(), half: plain, gain: 1.0 });
+            to = centre + plain;
+        }
+    }
+    let first = at - pad;
+    let width = (len + 2 * pad) as usize;
+    let (from, until) = (at as usize, ((at + len) as usize).min(frames));
+    for c in 0..ch {
+        made.clear();
+        made.resize(width, 0.0);
+        for g in &grains {
+            let (a, b) = ((g.to - g.half).ceil() as i64, (g.to + g.half).floor() as i64);
+            for i in a.max(first)..=b.min(first + width as i64 - 1) {
+                let d = i as f64 - g.to;
+                let weight = 0.5 + 0.5 * (std::f64::consts::PI * d / g.half).cos();
+                let pos = g.from + d;
+                let whole = pos.floor();
+                let (j, t) = (whole as i64, (pos - whole) as f32);
+                let v = if t == 0.0 { read(c, j) } else { between(read(c, j - 1), read(c, j), read(c, j + 1), read(c, j + 2), t) };
+                made[(i - first) as usize] += g.gain * weight as f32 * v;
+            }
+        }
+        for i in from..until {
+            out[(i - from) * ch + c] = made[(i as i64 - first) as usize];
+        }
+    }
+    out
+}
+
+/// The recording with these notes in it. `notes` as `moved` gives them, `pieces` as `piece` made them, one each.
+pub fn lay(src: &Sound, notes: &[TuneNote], pieces: &[&[f32]]) -> Sound {
+    let frames = src.frames();
+    let ch = src.channels.max(1) as usize;
+    let rate = src.rate as f32;
     // Three milliseconds in which the recording gives way to the moved note and takes over again.
     let edge = ((rate * 0.003) as usize).max(8) as f32;
     let share = |n: usize, from: usize, to: usize| {
         let d = (n - from).min(to - 1 - n) as f32;
         if d < edge { 0.5 - 0.5 * (std::f32::consts::PI * (d + 0.5) / edge).cos() } else { 1.0 }
     };
-    // What stays of the recording: nothing where a moved note was, and nothing where one lies now.
-    let mut stays = vec![1f32; frames];
-    for n in &moved {
-        for (from, to) in [(n.s as usize, n.e as usize), (n.at as usize, (n.at as usize + n.len as usize).min(frames))] {
-            for i in from..to {
-                stays[i] = stays[i].min(1.0 - share(i, from, to));
-            }
-        }
-    }
     let mut out = src.data.clone();
-    for (i, frame) in out.chunks_exact_mut(ch).enumerate() {
-        if stays[i] < 1.0 {
-            frame.iter_mut().for_each(|v| *v *= stays[i]);
+    // What stays of the recording: nothing where a moved note was, and nothing where one lies now.
+    for n in notes {
+        for (from, to) in [(n.s as usize, (n.e as usize).min(frames)), (n.at as usize, (n.at as usize + n.len as usize).min(frames))] {
+            for i in from..to {
+                let stays = 1.0 - share(i, from, to);
+                out[i * ch..(i + 1) * ch].iter_mut().for_each(|v| *v *= stays);
+            }
         }
     }
-    drop(stays);
-
-    let pad = (rate / LOW) as i64 * 2 + 8;
-    let read = |c: usize, i: i64| if i >= 0 && (i as usize) < frames { src.data[i as usize * ch + c] } else { 0.0 };
-    let mut grains: Vec<Grain> = Vec::new();
-    let mut made: Vec<f32> = Vec::new();
-    for n in &moved {
-        let (at, len) = (n.at as i64, n.len as i64);
-        let bursts = marks(mono, track, n.s as i64 - pad, n.e as i64 + pad);
-        let map = pieces(track, n);
-        let place = |to: f64| {
-            if to < at as f64 {
-                n.s as f64 - (at as f64 - to)
-            } else if to >= (at + len) as f64 {
-                n.e as f64 + (to - (at + len) as f64)
-            } else {
-                let p = &map[map.partition_point(|p| p.out <= to).saturating_sub(1)];
-                p.src + (to - p.out) * p.step
-            }
-        };
-        grains.clear();
-        let mut to = (at - pad / 2) as f64;
-        // Where nothing is sung the grains are as long as the last period was, so the two kinds meet evenly.
-        let mut plain = (rate * 0.005).round() as f64;
-        while to < (at + len + pad / 2) as f64 {
-            let from = place(to);
-            let hz = track.at(from);
-            if hz > 0.0 {
-                let period = (rate / hz) as f64;
-                let tone = hz_midi(hz);
-                let wanted = n.pitch + n.keep.clamp(0.0, 1.0) * (tone - n.was);
-                let ratio = 2f64.powf(((wanted - tone) / 12.0) as f64).clamp(0.25, 4.0);
-                let k = bursts.partition_point(|m| *m < from);
-                let near = [k.checked_sub(1), Some(k)].into_iter().flatten().filter_map(|i| bursts.get(i)).copied().min_by(|a, b| (a - from).abs().total_cmp(&(b - from).abs()));
-                let burst = near.filter(|m| (m - from).abs() <= period).unwrap_or(from.round());
-                // More bursts in a second carry more power: the level is brought back to what it was.
-                grains.push(Grain { to, from: burst, half: period, gain: (1.0 / ratio).sqrt() as f32 });
-                to += period / ratio;
-                plain = period.round().clamp((rate * 0.002) as f64, (rate * 0.01) as f64);
-            } else {
-                // On whole frames, a whole number of frames apart: these grains add up to exactly what was there.
-                let centre = to.round();
-                grains.push(Grain { to: centre, from: place(centre).round(), half: plain, gain: 1.0 });
-                to = centre + plain;
-            }
-        }
-        let first = at - pad;
-        let width = (len + 2 * pad) as usize;
+    for (n, piece) in notes.iter().zip(pieces) {
         let level = crate::dsp::db_gain(n.gain_db.clamp(-60.0, 24.0));
-        let (from, until) = (at as usize, ((at + len) as usize).min(frames));
-        for c in 0..ch {
-            made.clear();
-            made.resize(width, 0.0);
-            for g in &grains {
-                let (a, b) = ((g.to - g.half).ceil() as i64, (g.to + g.half).floor() as i64);
-                for i in a.max(first)..=b.min(first + width as i64 - 1) {
-                    let d = i as f64 - g.to;
-                    let weight = 0.5 + 0.5 * (std::f64::consts::PI * d / g.half).cos();
-                    let pos = g.from + d;
-                    let whole = pos.floor();
-                    let (j, t) = (whole as i64, (pos - whole) as f32);
-                    let v = if t == 0.0 { read(c, j) } else { between(read(c, j - 1), read(c, j), read(c, j + 1), read(c, j + 2), t) };
-                    made[(i - first) as usize] += g.gain * weight as f32 * v;
-                }
-            }
-            for i in from..until {
-                out[i * ch + c] += made[(i as i64 - first) as usize] * share(i, from, until) * level;
+        let (from, until) = (n.at as usize, (n.at as usize + n.len as usize).min(frames));
+        for i in from..until.min(from + piece.len() / ch) {
+            let k = share(i, from, until) * level;
+            for c in 0..ch {
+                out[i * ch + c] += piece[(i - from) * ch + c] * k;
             }
         }
     }
     Sound { rate: src.rate, channels: src.channels, data: out }
+}
+
+/// The recording with these notes moved to their new tone, place, length and level. Everything else in it, and
+/// every note that is as it was sung, comes back sample for sample. As long as the recording, at its rate.
+/// Slow work, never for the sound thread; `track` is the pitch of this same recording.
+pub fn retune(src: &Sound, track: &Track, notes: &[TuneNote]) -> Sound {
+    let notes = moved(notes, src.frames());
+    if notes.is_empty() || track.hop == 0 {
+        return src.clone();
+    }
+    let pieces: Vec<Vec<f32>> = notes.iter().map(|n| piece(src, track, n)).collect();
+    lay(src, &notes, &pieces.iter().map(|p| p.as_slice()).collect::<Vec<_>>())
 }
 
 /// Another pitch for a sound that arrives sample by sample, in stereo. Both sides are cut at the same places.

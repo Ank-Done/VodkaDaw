@@ -15,7 +15,7 @@ use symphonia::core::meta::MetadataOptions;
 pub const KINDS: [&str; 5] = ["wav", "mp3", "flac", "ogg", "m4a"];
 /// A sample is a hit, a loop or at most a whole song to cut up: 200 MB of file, fifteen minutes of sound.
 pub const MAX_FILE_BYTES: u64 = 200 * 1024 * 1024;
-const MAX_SECONDS: f64 = 15.0 * 60.0;
+pub const MAX_SECONDS: f64 = 15.0 * 60.0;
 
 pub fn is_sound(path: &Path) -> bool {
     ending(path).is_some_and(|e| KINDS.contains(&e.as_str()))

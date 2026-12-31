@@ -2,6 +2,7 @@
 // operation here must leave alone what it was not asked to change, and must say "nothing" when nothing was done.
 import { describe, expect, it } from 'vitest'
 import type { Key, TuneNote } from '../../model'
+import { typedNumber } from '../../look/typed'
 import { checkTune } from '../../model/check'
 import { type Found, asSung, centreOf, centsOff, fixAll, join, midiOf, moveTime, moveTone, nearest, notesOf, placed, reset, setEnd, setGain, setKeep, setStart, shown, split, toKeep, toKey, untouched } from './ops'
 
@@ -150,8 +151,62 @@ describe('reading a tone', () => {
     expect(centreOf(hz, 480, 0, 900)).toBeNull()
   })
   it('a list from a file is read with care: a broken note is dropped, the rest stays', () => {
-    const read = checkTune([asSung(found[0]!), { s: 5, e: 5, at: 0, len: 10, was: 60, pitch: 60 }, { s: 0, e: 10, at: 0, len: 10, was: 'x', pitch: 60 }, { s: 10.4, e: 99.6, at: 3, len: 80, was: 60, pitch: 300 }, { s: 0, e: 10, at: 0, len: 10, was: 60, pitch: 61, keep: 7, gainDb: -99 }])
-    expect(read).toEqual([asSung(found[0]!), { s: 0, e: 10, at: 0, len: 10, was: 60, pitch: 61, gainDb: -24 }])
+    const read = checkTune([asSung(found[0]!), { s: 5, e: 5, at: 0, len: 10, was: 60, pitch: 60 }, { s: 0, e: 10, at: 0, len: 10, was: 'x', pitch: 60 }, { s: 10.4, e: 99.6, at: 3, len: 80, was: 60, pitch: 300 }, { s: 30_000, e: 30_010, at: 30_000, len: 10, was: 60, pitch: 61, keep: 7, gainDb: -99 }])
+    expect(read).toEqual([asSung(found[0]!), { s: 30_000, e: 30_010, at: 30_000, len: 10, was: 60, pitch: 61, gainDb: -24 }])
     expect(checkTune('no list')).toEqual([])
+  })
+})
+
+describe('notes from a file that make no sense', () => {
+  const good: TuneNote = { s: 48_000, e: 96_000, at: 48_000, len: 48_000, was: 57, pitch: 58 }
+  it('one that would cost the engine hours is dropped, the good one beside it stays', () => {
+    const bad = [
+      // Ten minutes long, a whole day long: more than twice what was sung
+      { s: 0, e: 24_000, at: 0, len: 28_800_000, was: 57, pitch: 58 },
+      { s: 0, e: 24_000, at: 0, len: 4_000_000_000, was: 57, pitch: 58 },
+      // Less than half
+      { s: 0, e: 24_000, at: 0, len: 6000, was: 57, pitch: 58 },
+      // More than two octaves away
+      { s: 0, e: 24_000, at: 0, len: 24_000, was: 40, pitch: 90 },
+    ]
+    for (const one of bad) expect(checkTune([one, good], 192_000)).toEqual([good])
+  })
+  it('one outside the recording is dropped when the length of the recording is known', () => {
+    const past = { s: 100_000, e: 400_000, at: 100_000, len: 300_000, was: 57, pitch: 58 }
+    const moved = { s: 120_000, e: 144_000, at: 190_000, len: 24_000, was: 57, pitch: 58 }
+    expect(checkTune([past, good, moved], 192_000)).toEqual([good])
+    expect(checkTune([good, moved])).toEqual([good, moved])
+  })
+  it('of two that share a place in the song or a piece of the recording the first stays', () => {
+    const over = { s: 100_000, e: 130_000, at: 70_000, len: 30_000, was: 57, pitch: 58 }
+    const same = { s: 60_000, e: 120_000, at: 100_000, len: 60_000, was: 57, pitch: 58 }
+    expect(checkTune([good, over, same], 192_000)).toEqual([good])
+    expect(checkTune(Array.from({ length: 1000 }, () => good), 192_000)).toEqual([good])
+    // What the editor makes is never touched: notes side by side, cut and stretched within its own limits
+    const made = toKeep(setEnd(moveTone(notesOf(undefined, found), new Set([1]), 2), 2, 150_000, 200_000), found)!
+    expect(checkTune(JSON.parse(JSON.stringify(made)), 200_000)).toEqual(made)
+  })
+})
+
+describe('a number that was typed', () => {
+  it('a field that goes below zero takes a negative number and zero', () => {
+    expect(typedNumber('-20', -300, 300)).toBe(-20)
+    expect(typedNumber(' \u221235 ', -300, 300)).toBe(-35)
+    expect(typedNumber('0', -300, 300)).toBe(0)
+    expect(typedNumber('-6,5', -24, 12)).toBe(-6.5)
+    expect(typedNumber('-999', -24, 12)).toBe(-24)
+    expect(typedNumber('99', -24, 12)).toBe(12)
+  })
+  it('nothing typed, or no number, changes nothing', () => {
+    expect(typedNumber('', -300, 300)).toBeNull()
+    expect(typedNumber('  ', -300, 300)).toBeNull()
+    expect(typedNumber('fast', -300, 300)).toBeNull()
+    expect(typedNumber('-', -300, 300)).toBeNull()
+  })
+  it('a field that has no zero in it (a tempo) still refuses zero and below', () => {
+    expect(typedNumber('0', 40, 300)).toBeNull()
+    expect(typedNumber('-120', 40, 300)).toBeNull()
+    expect(typedNumber('128,5', 40, 300)).toBe(128.5)
+    expect(typedNumber('20', 40, 300)).toBe(40)
   })
 })

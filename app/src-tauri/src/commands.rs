@@ -122,6 +122,12 @@ pub fn voice_close(p: P<'_>) {
     p.session.voice_close();
 }
 
+/// The page is there. While the microphone is open it says so every second.
+#[tauri::command]
+pub fn voice_beat(p: P<'_>) {
+    p.session.voice_beat();
+}
+
 #[tauri::command]
 pub fn voice_hear(p: P<'_>, on: bool) {
     p.session.voice_hear(on);

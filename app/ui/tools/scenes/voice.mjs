@@ -5,6 +5,8 @@ export default async t => {
   await setUi({ split: 1, panes: ['voice', 'steps'], inspector: false, browser: false })
   await sleep(300)
   check('nothing listens before the button is pressed', (await calls('voice_open')).length === 0 && (await page.locator('.mic-badge').count()) === 0)
+  check('a page that starts closes a microphone an earlier page may have left open', (await calls('voice_close')).length >= 1)
+  check('the screen says where takes that were not finished are kept', (await page.locator('.voice-side').innerText()).includes('kept on this computer'))
   await shot('1-off')
 
   // A microphone that is not there says so in a sentence, and nothing is open.
@@ -20,7 +22,21 @@ export default async t => {
   await sleep(4200)
   check('the button opened the microphone, once', (await calls('voice_open')).length === 2)
   check('the screen says that the microphone is open', (await page.locator('.mic-badge').count()) === 1)
+  // The sign stands in the top bar between its parts: over nothing, and nothing is pushed out of the window.
+  const parts = await page.locator('header.top > *').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { name: e.className, left: r.left, right: r.right, shown: r.width > 0 } }).filter(x => x.shown))
+  const over = parts.filter((a, i) => parts.some((b, j) => j > i && a.right > b.left + 0.5 && b.right > a.left + 0.5))
+  const wide = await page.evaluate(() => window.innerWidth)
+  check('the sign lies over nothing in the top bar', parts.some(x => x.name.includes('mic-badge')) && over.length === 0 && parts.every(x => x.left >= 0 && x.right <= wide + 0.5), JSON.stringify({ over, wide, last: parts.at(-1) }))
   await shot('3-live')
+
+  // A take that lands late is moved earlier: a number below zero, typed.
+  const correction = page.locator('.voice-side .numdrag').first()
+  await correction.dblclick(); await sleep(80)
+  await page.keyboard.type('-20'); await page.keyboard.press('Enter'); await sleep(120)
+  check('a timing correction below zero can be typed', (await correction.innerText()).trim() === '-20', await correction.innerText())
+  await correction.dblclick(); await sleep(80)
+  await page.keyboard.type('0'); await page.keyboard.press('Enter'); await sleep(120)
+  check('and zero too', (await page.locator('.voice-side .numdrag').first().innerText()).trim() === '0')
 
   await page.locator('.voice-check input').check(); await sleep(150)
   check('hearing oneself warns of howling', (await page.locator('.voice-text.warn').count()) === 1 && (await calls('voice_hear')).at(-1).args[0] === true)
@@ -64,6 +80,14 @@ export default async t => {
   await page.mouse.move(first.x + 3, first.y - 2 * g.rowH); await sleep(200)
   await shot('7-moved')
 
+  // Softer, typed: six decibels down for the chosen note.
+  await page.mouse.click(second.x, second.y); await sleep(150)
+  const level = page.locator('.numdrag[data-hint^="Louder or softer"]')
+  await level.dblclick(); await sleep(80)
+  await page.keyboard.type('-6'); await page.keyboard.press('Enter'); await sleep(150)
+  check('a level below zero can be typed', (await tune())[1].gainDb === -6, JSON.stringify((await tune())[1]))
+  await page.keyboard.press('Control+z'); await sleep(100)
+
   await page.mouse.click(second.x, second.y, { button: 'right' }); await sleep(200)
   await shot('8-menu')
   await page.locator('.menu .menu-item').filter({ hasText: 'Split here' }).click(); await sleep(150)
@@ -93,7 +117,8 @@ export default async t => {
 
   // From the song: the menu of a sound clip leads here.
   check('the microphone was open all the while', (await page.locator('.mic-badge').count()) === 1)
+  const closed = (await calls('voice_close')).length
   await setUi({ panes: ['song', 'steps'] }); await sleep(400)
-  check('leaving the view turns the microphone off', (await calls('voice_close')).length >= 1 && (await page.locator('.mic-badge').count()) === 0)
+  check('leaving the view turns the microphone off', (await calls('voice_close')).length > closed && (await page.locator('.mic-badge').count()) === 0)
   await shot('11-left')
 }

@@ -5,6 +5,7 @@ import { type JSX, type PointerEvent, useEffect, useRef, useState } from 'react'
 import { bridge } from '../../bridge'
 import { useT } from '../../i18n'
 import { at as pointIn, useCanvas } from '../../look/canvas'
+import { Icon } from '../../look/icons'
 import { openMenu } from '../../look/Menu'
 import { NumberDrag, Pick } from '../../look/parts'
 import { PPQ, type Project, type Sample, type TuneNote } from '../../model'
@@ -15,7 +16,7 @@ import { seek, setMode } from '../../store/transport'
 import { useUi } from '../../store/ui'
 import { type ClipData, KEYS_W, RULER_H, type VoiceView, drawClip, drawLive, drawWords, hit, secondsAt, xOf, yOf } from './draw'
 import { centreOf, centsOff, join, midiOf, moveTime, moveTone, notesOf, reset, setEnd, setGain, setKeep, setStart, split, toKey } from './ops'
-import { type SoundClip, TRAIL_SECONDS, closeMic, dropLeft, heard, lookAround, notesFor, openMic, setHear, setVoice, startTake, stopTake, takeBack, takeVoice, useVoice, voice, withTune } from './state'
+import { type SoundClip, TRAIL_SECONDS, closeMic, dropLeft, heard, lookAround, notesFor, openMic, setHear, setVoice, startTake, startVoice, stopTake, takeBack, takeVoice, useVoice, voice, withTune } from './state'
 import './voice.css'
 
 const signed = (n: number, digits = 0): string => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(digits)}`
@@ -135,6 +136,7 @@ function MicSide(): JSX.Element {
           ))}
         </div>
       )}
+      <p className="voice-text dim">{t('voice.leftText')}</p>
     </aside>
   )
 }
@@ -429,10 +431,15 @@ export function MicBadge(): JSX.Element | null {
   const recording = useVoice(s => s.recording)
   const panes = useUi(s => s.panes)
   useEffect(() => {
-    return bridge().on('voice', takeVoice)
+    const off = bridge().on('voice', takeVoice)
+    startVoice()
+    return off
   }, [])
   // The microphone belongs to the voice view: when that view is on neither pane, it is closed.
   useEffect(() => { if (open && !panes.includes('voice')) void closeMic() }, [open, panes])
   if (!open) return null
-  return <div className={`mic-badge${recording ? ' rec' : ''}`} role="status" data-hint={t('voice.badgeHint')}><span className="mic-dot" />{t(recording ? 'voice.badgeRec' : 'voice.badge')}</div>
+  // In the bar itself, between its parts: it takes its own room and never lies over a button. Where the bar is
+  // too narrow for the words, the dot and the microphone stay and the words are in the hint.
+  const words = t(recording ? 'voice.badgeRec' : 'voice.badge')
+  return <div className={`mic-badge${recording ? ' rec' : ''}`} role="status" aria-label={words} data-hint={`${words}. ${t('voice.badgeHint')}`}><span className="mic-dot" /><Icon name="mic" size={13} /><span className="mic-words">{words}</span></div>
 }

@@ -16,6 +16,7 @@ import { pause, play, setMetronome, setMode, stop, toggleRecord } from '../store
 import { SNAPS, setUi, toast, useUi } from '../store/ui'
 import { patternMenu } from './commands'
 import { chooseMidi } from './midi'
+import { MicBadge } from '../views/voice/Voice'
 
 /** Taps on the tempo button: the last few gaps between them are the tempo. */
 const taps: number[] = []
@@ -132,6 +133,7 @@ export function TopBar(): JSX.Element {
       <Pick className="quiet" hint={t('top.snapHint')} label={<><span className="dim">{t('top.snap')}</span> {t(`snap.${snap}`)}</>}
         items={() => SNAPS.map(s => ({ label: t(`snap.${s}`), checked: s === snap, run: () => setUi({ snap: s }) }))} />
       <span className="grow" />
+      <MicBadge />
       <span className="load" data-hint={t('top.loadHint')}>{load} %</span>
       <MasterMeter />
       {/* A panel that is closed has a button with a body: in a small window the right one starts closed, and has to be found. */}

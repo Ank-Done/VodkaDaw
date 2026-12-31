@@ -9,8 +9,16 @@ import { flush } from './sync'
 import { sendMode, stop } from './transport'
 import { ask, setUi, toast, ui } from './ui'
 
+const first: (() => Promise<void>)[] = []
+/**
+ * Something to finish before another project comes in: a take that is being recorded is stopped and put into this
+ * song first. It belongs here, and only then is it known whether there is unsaved work to ask about.
+ */
+export function beforeLeaving(fn: () => Promise<void>): void { first.push(fn) }
+
 /** Asks what to do with unsaved work. False means: stay here. */
 async function mayLeave(): Promise<boolean> {
+  for (const fn of first) await fn()
   if (!isDirty()) return true
   const a = await ask({ title: t('ask.unsaved.title'), text: t('ask.unsaved.text', { name: nameOf(useDoc.getState()) || t('file.untitled') }), yes: t('ask.unsaved.save'), no: t('ask.unsaved.drop'), other: t('ask.cancel') })
   if (a === 'yes') return save()

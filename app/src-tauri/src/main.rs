@@ -147,6 +147,7 @@ fn main() {
             commands::voice_inputs,
             commands::voice_open,
             commands::voice_close,
+            commands::voice_beat,
             commands::voice_hear,
             commands::voice_record,
             commands::voice_stop,

@@ -2,12 +2,13 @@
 // recording is on the table, and what the program found in it. What the microphone hears changes 25 times a
 // second, so it is kept outside React, as the meters are; the few things a panel shows are in a small store.
 import { create } from 'zustand'
-import { type VoiceNotes, type VoiceNow, bridge } from '../../bridge'
+import { type VoiceNotes, type VoiceNow, bridge, f32FromBase64 } from '../../bridge'
 import { t } from '../../i18n'
 import type { Clip, Project, Sample, TuneNote } from '../../model'
 import { addAudioClip } from '../../store/actions/samples'
 import { mapWhere } from '../../store/actions/util'
 import { edit, project } from '../../store/doc'
+import { beforeLeaving } from '../../store/files'
 import { live } from '../../store/live'
 import { keepPeaks } from '../../store/peaks'
 import { flush } from '../../store/sync'
@@ -67,10 +68,14 @@ useVoice.subscribe((s, old) => {
 /** What the program tells about the microphone. Called for every `voice` event. */
 export function takeVoice(e: VoiceNow): void {
   const s = voice()
-  if (e.lost) toast(e.why || t('voice.lost'), 'error')
+  if (e.ended) { takeEnded(e.ended); return }
   if (!e.open) {
     heard.level = heard.peak = heard.hz = 0
-    if (s.open || s.recording) setVoice({ open: false, recording: false, hear: false })
+    // The program let the microphone go by itself and says why: it was pulled out, or Windows took it away.
+    if (e.why) toast(e.why, 'error')
+    if (s.open || s.opening || s.recording || s.hear) setVoice({ open: false, opening: false, recording: false, hear: false })
+    // A take that was running then is on the disk: the list of takes that were not finished shows it at once.
+    if (e.why) void lookAround()
     return
   }
   heard.level = e.level ?? 0
@@ -87,7 +92,38 @@ export function takeVoice(e: VoiceNow): void {
   const slide = midi > 0 && before > 0 && Math.abs(midi - before) < 5
   for (let k = 0; k < steps; k++) { heard.trail[heard.head] = slide ? before + ((midi - before) * (k + 1)) / steps : midi; heard.head = (heard.head + 1) % TRAIL }
   heard.last = now
-  if (!s.open || s.device !== (e.device ?? s.device) || s.recording !== !!e.recording) setVoice({ open: true, opening: false, device: e.device ?? s.device, recording: !!e.recording })
+  // Whether the person hears themselves is the program's word: a page that was loaded again must not show "off"
+  // over a microphone that plays through the speakers.
+  const hear = e.hear ?? s.hear
+  if (!s.open || s.device !== (e.device ?? s.device) || s.recording !== !!e.recording || s.hear !== hear) setVoice({ open: true, opening: false, device: e.device ?? s.device, recording: !!e.recording, hear })
+}
+
+/** A take ended without a press on Stop. It lies in the song as one that was stopped, and the person reads why. */
+function takeEnded(e: NonNullable<VoiceNow['ended']>): void {
+  setVoice({ recording: false })
+  pause()
+  if (e.sample && e.peaks) putTake(e.sample, Array.from(f32FromBase64(e.peaks)), e.at ?? endOfSong(), t('undo.voiceTake'), true)
+  toast(e.failed ? `${e.why} ${e.failed}` : e.why, 'error')
+  void lookAround()
+}
+
+let beat: ReturnType<typeof setInterval> | null = null
+let started = false
+/**
+ * Called when the top bar comes up. The first time is the start of the page: a page that was loaded again finds
+ * the microphone as the old page left it, maybe open. It is closed, and opens again only by the button; a take
+ * that was running stays on the disk. Later calls (the bar is drawn anew) must not close a microphone in use.
+ */
+export function startVoice(): void {
+  // While the microphone is open the page says every second that it is there. A page that hangs, dies or is
+  // loaded again stops saying so, and the program lets the microphone go: nobody is listened to behind a dead window.
+  if (beat !== null) clearInterval(beat)
+  beat = setInterval(() => { if (voice().open || voice().opening) bridge().voiceBeat() }, 1000)
+  if (started) return
+  started = true
+  bridge().voiceClose()
+  // Another song is about to come in: a take that runs belongs to this one, and is put into it first.
+  beforeLeaving(async () => { if (voice().recording) await stopTake() })
 }
 /** The tone the trail holds `back` steps ago: 0 is the newest. */
 export const trailAt = (back: number): number => heard.trail[(((heard.head - 1 - back) % TRAIL) + TRAIL) % TRAIL]!
@@ -106,7 +142,8 @@ export async function openMic(): Promise<void> {
   heard.last = 0
   try {
     const now = await bridge().voiceOpen(voice().wanted || null)
-    setVoice({ open: true, opening: false, device: now.device })
+    bridge().voiceBeat()
+    setVoice({ open: true, opening: false, device: now.device, hear: false })
   } catch (e) {
     setVoice({ open: false, opening: false, why: String(e instanceof Error ? e.message : e) })
   }
@@ -130,15 +167,36 @@ export function setHear(on: boolean): void {
  */
 export async function startTake(): Promise<void> {
   const s = voice()
-  if (!s.open || s.recording) return
-  try { await bridge().voiceRecord(s.correction) } catch (e) { toast(String(e instanceof Error ? e.message : e), 'error'); return }
-  setVoice({ recording: true })
-  if (live.playing) return
-  // A take lies in the song, so the song is what plays.
-  setMode('song')
-  flush()
-  sendMode()
-  bridge().transport(ui().countIn > 0 ? { countIn: ui().countIn } : 'play')
+  if (!s.open || s.recording || starting) return
+  starting = true
+  try {
+    // A take lies in the song, so the song is what plays. A pattern that goes round is stopped first: its place
+    // says nothing about where in the song the voice belongs.
+    const rolling = live.playing && ui().mode === 'song'
+    if (!rolling) {
+      if (live.playing) { pause(); await until(() => !live.playing, 600) }
+      setMode('song')
+      flush()
+      sendMode()
+    }
+    try { await bridge().voiceRecord(s.correction) } catch (e) { toast(String(e instanceof Error ? e.message : e), 'error'); return }
+    setVoice({ recording: true })
+    if (!rolling) bridge().transport(ui().countIn > 0 ? { countIn: ui().countIn } : 'play')
+  } finally { starting = false }
+}
+let starting = false
+/** Waits until something is so, looking every few milliseconds, and no longer than `ms`. */
+function until(is: () => boolean, ms: number): Promise<void> {
+  return new Promise(done => {
+    const from = performance.now()
+    const look = () => { if (is() || performance.now() - from >= ms) done(); else setTimeout(look, 15) }
+    look()
+  })
+}
+/** The first bar line after everything that is in the song. */
+function endOfSong(): number {
+  const p = project(), bar = p.beatsPerBar * 960
+  return Math.ceil(p.playlist.clips.reduce((m, c) => Math.max(m, c.at + c.len), 0) / bar) * bar
 }
 /** The take ends and lies in the song as a clip of its own, on the strip that was chosen. One step of undo. */
 export async function stopTake(): Promise<void> {
@@ -148,25 +206,32 @@ export async function stopTake(): Promise<void> {
   try {
     const take = await bridge().voiceStop()
     if (!take) { toast(t('voice.nothing')); return }
-    putTake(take.sample, take.peaks, take.at ?? live.at, t('undo.voiceTake'))
+    // No place: the song never played during the take, and the program does not know where its play line stood.
+    if (take.at === null || take.at === undefined) toast(t('voice.atEnd'))
+    putTake(take.sample, take.peaks, take.at ?? endOfSong(), t('undo.voiceTake'), take.at === null || take.at === undefined)
   } catch (e) { toast(String(e instanceof Error ? e.message : e), 'error') }
 }
-function putTake(sample: Sample, peaks: number[], at: number, label: string): void {
+function putTake(sample: Sample, peaks: number[], at: number, label: string, quiet = false): void {
   keepPeaks(sample.id, peaks)
   const before = new Set(project().playlist.clips.map(c => c.id))
   const strip = project().mixer.some(m => m.id === voice().strip) ? voice().strip : 0
   if (!edit(label, p => addAudioClip(p, sample, Math.max(0, Math.round(at)), strip))) return
   const made = project().playlist.clips.find(c => !before.has(c.id))
   if (made) setVoice({ clip: made.id, sel: new Set() })
-  toast(t('voice.taken', { name: sample.name }))
+  if (!quiet) toast(t('voice.taken', { name: sample.name }))
 }
 /** A take that a crash left on the disk comes into the song, at its end: where it was sung is not known any more. */
 export async function takeBack(name: string): Promise<void> {
   try {
     const take = await bridge().voiceTakeBack(name)
-    const p = project(), bar = p.beatsPerBar * 960
-    const end = p.playlist.clips.reduce((m, c) => Math.max(m, c.at + c.len), 0)
-    putTake(take.sample, take.peaks, Math.ceil(end / bar) * bar, t('undo.voiceBack'))
+    const parts = [{ sample: take.sample, peaks: take.peaks }, ...(take.more ?? [])]
+    // A take that was too long for one sound comes as several, one right after the other.
+    let at = endOfSong()
+    for (const part of parts) {
+      putTake(part.sample, part.peaks, at, t('undo.voiceBack'), parts.length > 1)
+      at += Math.round((part.sample.frames / Math.max(1, part.sample.rate)) * (project().bpm / 60) * 960)
+    }
+    if (parts.length > 1) toast(t('voice.backParts', { n: parts.length }))
   } catch (e) { toast(String(e instanceof Error ? e.message : e), 'error') }
   void lookAround()
 }

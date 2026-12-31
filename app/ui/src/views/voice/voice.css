@@ -28,7 +28,9 @@
 
 /* In the top bar for as long as the microphone is open. */
 /* It lies in the free stretch of the top bar, left of the load meter: over nothing that is read or pressed. */
-.mic-badge { position: fixed; top: 9px; right: 196px; z-index: 40; display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 12px; border-radius: 13px; background: var(--bg4); border: 1px solid var(--line2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.mic-badge { flex: none; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; margin-right: 4px; border-radius: 13px; background: var(--bg4); border: 1px solid var(--line2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+/* A narrow window has no room for the words beside the bar's own buttons: the dot and the microphone say it. */
+@media (max-width: 1239px) { .mic-badge .mic-words { display: none; } .mic-badge { padding: 0 8px; } }
 .mic-badge.rec { border-color: var(--rec); }
 .mic-dot { width: 8px; height: 8px; border-radius: 50%; background: #6fc3d6; }
 .mic-badge.rec .mic-dot { background: var(--rec); animation: mic-beat 1s ease-in-out infinite; }

@@ -120,51 +120,123 @@ impl Bank {
     }
 }
 
-/// What was worked out about a recording, kept for as long as the recording itself is: its pitch, and the last
-/// few forms with moved notes. For the whole program and not for one bank: every change of a project makes a
-/// new bank, and a hand that drags a note must not wait for the pitch of three minutes of singing each time.
+/// What was worked out about a recording, kept for as long as the recording itself is: its pitch, the moved
+/// notes that were made from it, and the last forms with moved notes. For the whole program and not for one
+/// bank: every change of a project makes a new bank, and a hand that drags a note must not wait for the pitch of
+/// three minutes of singing each time.
 struct Heard {
     of: std::sync::Weak<Sound>,
     track: Arc<crate::dsp::pitch::Track>,
-    tuned: Vec<(Vec<crate::model::TuneNote>, Arc<Sound>)>,
+    /// Each moved note as it sounds, by the note without its level: the level is laid on afterwards.
+    pieces: Vec<(crate::model::TuneNote, Arc<Vec<f32>>, u64)>,
+    tuned: Vec<(Vec<crate::model::TuneNote>, Arc<Sound>, u64)>,
 }
+/// Held only to look something up or to put something in, never while a recording is measured or a note is made:
+/// the pitch view of one recording must not wait for the retune of another.
 static HEARD: Mutex<Vec<Heard>> = Mutex::new(Vec::new());
-/// Forms with moved notes kept for each recording: the newest, and the ones an undo goes back to.
-const TUNED: usize = 3;
+/// Counts the uses, so that what was used longest ago goes first.
+static USED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+/// How many notes were made in all: for whoever checks that only what changed is made again.
+pub static PIECES_MADE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// Samples of moved notes, and of whole forms that no plan holds any more, that are kept for all recordings
+/// together (4 bytes each). A form that a plan still plays is never dropped and does not count: it is in memory
+/// anyway.
+const KEPT_PIECES: usize = 24_000_000;
+const KEPT_TUNED: usize = 24_000_000;
 
-fn heard<T>(of: &Arc<Sound>, with: impl FnOnce(&mut Heard) -> T) -> T {
+fn used() -> u64 {
+    USED.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Looks at what is known about a recording, if anything is. The lock is held for `with` only.
+fn known<T>(of: &Arc<Sound>, with: impl FnOnce(&mut Heard) -> T) -> Option<T> {
     let mut all = HEARD.lock().unwrap_or_else(|e| e.into_inner());
     // A recording that nobody holds any more takes what was known about it along.
     all.retain(|h| h.of.strong_count() > 0);
-    let at = match all.iter().position(|h| std::ptr::eq(h.of.as_ptr(), Arc::as_ptr(of))) {
-        Some(at) => at,
-        None => {
-            let mono = if of.channels == 1 { None } else { Some(of.mono()) };
-            let track = crate::dsp::pitch::track(mono.as_ref().map_or(&of.data, |m| &m.data), of.rate);
-            all.push(Heard { of: Arc::downgrade(of), track: Arc::new(track), tuned: Vec::new() });
-            all.len() - 1
-        }
-    };
-    with(&mut all[at])
+    all.iter_mut().find(|h| std::ptr::eq(h.of.as_ptr(), Arc::as_ptr(of))).map(with)
 }
 
 /// The pitch of a recording, measured once.
 pub fn pitch_of(sound: &Arc<Sound>) -> Arc<crate::dsp::pitch::Track> {
-    heard(sound, |h| h.track.clone())
+    if let Some(track) = known(sound, |h| h.track.clone()) {
+        return track;
+    }
+    // Measured with no lock held. Two that ask at the same moment both measure; the first to finish is kept.
+    let mono = if sound.channels == 1 { None } else { Some(sound.mono()) };
+    let track = Arc::new(crate::dsp::pitch::track(mono.as_ref().map_or(&sound.data, |m| &m.data), sound.rate));
+    if let Some(first) = known(sound, |h| h.track.clone()) {
+        return first;
+    }
+    let mut all = HEARD.lock().unwrap_or_else(|e| e.into_inner());
+    all.push(Heard { of: Arc::downgrade(sound), track: track.clone(), pieces: Vec::new(), tuned: Vec::new() });
+    track
+}
+
+/// Drops what was used longest ago until what is kept fits.
+fn trim(all: &mut [Heard]) {
+    loop {
+        let size: usize = all.iter().flat_map(|h| &h.pieces).map(|p| p.1.len()).sum();
+        let Some((h, i)) = (size > KEPT_PIECES).then(|| all.iter().enumerate().flat_map(|(h, x)| x.pieces.iter().enumerate().map(move |(i, p)| (p.2, h, i))).min()).flatten().map(|(_, h, i)| (h, i)) else { break };
+        all[h].pieces.remove(i);
+    }
+    loop {
+        // Only forms that nothing else holds: a plan that plays one keeps it alive whatever is done here.
+        let free = |t: &(Vec<crate::model::TuneNote>, Arc<Sound>, u64)| Arc::strong_count(&t.1) == 1;
+        let size: usize = all.iter().flat_map(|h| &h.tuned).filter(|t| free(t)).map(|t| t.1.data.len()).sum();
+        let Some((h, i)) = (size > KEPT_TUNED).then(|| all.iter().enumerate().flat_map(|(h, x)| x.tuned.iter().enumerate().filter(|(_, t)| free(t)).map(move |(i, t)| (t.2, h, i))).min()).flatten().map(|(_, h, i)| (h, i)) else { break };
+        all[h].tuned.remove(i);
+    }
 }
 
 fn tuned(from: &Arc<Sound>, notes: &[crate::model::TuneNote]) -> Arc<Sound> {
-    heard(from, |h| {
-        if let Some(i) = h.tuned.iter().position(|(n, _)| n == notes) {
-            let found = h.tuned.remove(i);
-            let sound = found.1.clone();
-            h.tuned.push(found);
-            return sound;
+    use crate::dsp::psola;
+    let notes = psola::moved(notes, from.frames());
+    if notes.is_empty() {
+        return from.clone();
+    }
+    let track = pitch_of(from);
+    if track.hop == 0 {
+        return from.clone();
+    }
+    let found = known(from, |h| {
+        h.tuned.iter_mut().find(|t| t.0 == notes).map(|t| {
+            t.2 = used();
+            t.1.clone()
+        })
+    });
+    if let Some(sound) = found.flatten() {
+        return sound;
+    }
+    // The notes that were made before come from the store; only a note that changed is made, with no lock held.
+    let keys: Vec<crate::model::TuneNote> = notes.iter().map(|n| crate::model::TuneNote { gain_db: 0.0, ..*n }).collect();
+    let have = known(from, |h| {
+        keys.iter()
+            .map(|k| {
+                h.pieces.iter_mut().find(|p| p.0 == *k).map(|p| {
+                    p.2 = used();
+                    p.1.clone()
+                })
+            })
+            .collect::<Vec<_>>()
+    });
+    let mut pieces = have.unwrap_or_else(|| vec![None; keys.len()]);
+    let mut fresh = Vec::new();
+    for (i, piece) in pieces.iter_mut().enumerate() {
+        if piece.is_none() {
+            *piece = Some(Arc::new(psola::piece(from, &track, &notes[i])));
+            PIECES_MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            fresh.push(i);
         }
-        let sound = Arc::new(crate::dsp::psola::retune(from, &h.track, notes));
-        h.tuned.push((notes.to_vec(), sound.clone()));
-        let extra = h.tuned.len().saturating_sub(TUNED);
-        h.tuned.drain(..extra);
-        sound
-    })
+    }
+    let pieces: Vec<Arc<Vec<f32>>> = pieces.into_iter().flatten().collect();
+    let sound = Arc::new(psola::lay(from, &notes, &pieces.iter().map(|p| p.as_slice()).collect::<Vec<_>>()));
+    let mut all = HEARD.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(h) = all.iter_mut().find(|h| std::ptr::eq(h.of.as_ptr(), Arc::as_ptr(from))) {
+        for i in fresh {
+            h.pieces.push((keys[i], pieces[i].clone(), used()));
+        }
+        h.tuned.push((notes, sound.clone(), used()));
+    }
+    trim(&mut all);
+    sound
 }

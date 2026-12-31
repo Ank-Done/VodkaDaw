@@ -119,10 +119,11 @@ export function devBridge(): DevBridge {
   let mic: ReturnType<typeof setInterval> | null = null
   let micSince = 0
   let take: number | null = null
+  let hearing = false
   const micNow = (): Events['voice'] => {
     const sec = (performance.now() - micSince) / 1000
     const hz = madeHz(sec)
-    return { open: true, device: 'Micrófono de ensayo / Rehearsal microphone', rate: 48_000, level: hz ? 0.22 + 0.05 * Math.sin(sec * 9) : 0.004, peak: hz ? 0.5 : 0.01, hz, recording: take !== null, seconds: take === null ? 0 : (performance.now() - take) / 1000 }
+    return { open: true, device: 'Micrófono de ensayo / Rehearsal microphone', rate: 48_000, level: hz ? 0.22 + 0.05 * Math.sin(sec * 9) : 0.004, peak: hz ? 0.5 : 0.01, hz, hear: hearing, recording: take !== null, seconds: take === null ? 0 : (performance.now() - take) / 1000 }
   }
 
   const recentList = (): FileEntry[] => { try { return JSON.parse(store()?.getItem(RECENT) ?? '[]') as FileEntry[] } catch { return [] } }
@@ -231,8 +232,9 @@ export function devBridge(): DevBridge {
       mic = setInterval(() => emit('voice', micNow()), 40)
       return { device: micNow().device!, rate: 48_000, latencyMs: 0 }
     },
-    voiceClose() { log('voice_close'); if (mic) clearInterval(mic); mic = null; take = null; emit('voice', { open: false }) },
-    voiceHear(on) { log('voice_hear', on) },
+    voiceClose() { log('voice_close'); if (mic) clearInterval(mic); mic = null; take = null; hearing = false; emit('voice', { open: false, hear: false }) },
+    voiceBeat() {},
+    voiceHear(on) { log('voice_hear', on); hearing = on && mic !== null },
     async voiceRecord(correctionMs) { log('voice_record', correctionMs); if (!mic) throw new Error('The microphone is off. Turn it on first.'); take = performance.now() },
     async voiceStop() {
       log('voice_stop')

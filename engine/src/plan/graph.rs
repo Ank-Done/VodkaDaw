@@ -49,6 +49,7 @@ pub(super) fn strips(p: &Project, rate: f32, notes: &mut Vec<String>) -> (Vec<St
                     mix: fin(slot.mix, 0.0, 1.0, 1.0),
                     listens: None,
                     latency: crate::units::latency(unit.kind, rate),
+                    key_delay: 0,
                 });
             }
             StripPlan { id: s.id, volume_db: fin(s.volume_db, -60.0, 12.0, 0.0), pan: fin(s.pan, -1.0, 1.0, 0.0), width: fin(s.width, 0.0, 2.0, 1.0), mute: s.mute, slots, sends: Vec::new(), out: None, out_delay: 0, in_delay: 0 }
@@ -161,7 +162,24 @@ pub(super) fn delays(strips: &mut [StripPlan], order: &[usize]) -> usize {
     let n = strips.len();
     let (mut late_in, mut late_out) = (vec![0usize; n], vec![0usize; n]);
     for &s in order {
-        late_out[s] = late_in[s] + strips[s].slots.iter().map(|x| x.latency).sum::<usize>();
+        // An effect that listens to another strip hears it as late as that strip's own effects made it, and
+        // works on sound that is as late as the effects before it made that. The earlier of the two waits: the
+        // key in a line of its own, or, when the key is the later one, everything that comes into this strip.
+        let mut before = 0;
+        for k in 0..strips[s].slots.len() {
+            if let Some(key) = strips[s].slots[k].listens {
+                late_in[s] = late_in[s].max(late_out[key].saturating_sub(before));
+            }
+            before += strips[s].slots[k].latency;
+        }
+        let mut before = 0;
+        for k in 0..strips[s].slots.len() {
+            if let Some(key) = strips[s].slots[k].listens {
+                strips[s].slots[k].key_delay = late_in[s] + before - late_out[key];
+            }
+            before += strips[s].slots[k].latency;
+        }
+        late_out[s] = late_in[s] + before;
         for to in strips[s].out.iter().copied().chain(strips[s].sends.iter().map(|x| x.to)) {
             late_in[to] = late_in[to].max(late_out[s]);
         }

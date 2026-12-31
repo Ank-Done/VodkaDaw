@@ -132,6 +132,13 @@ impl Session {
             let late = f64::from(state.latency) / rate + f64::from(meter.filter_us.load(Relaxed)) / 1e6;
             to_page.tell("engine", json!({ "at": state.at, "playing": state.playing, "load": state.load, "voices": state.voices, "strips": state.strips, "channels": state.channels, "count": state.count, "latency": late }));
         });
+        // A take that ends by itself comes into the song as one that was stopped by hand.
+        let to_song = Arc::downgrade(&session);
+        session.mic.when_ended(Arc::new(move |take, why| {
+            if let Some(session) = to_song.upgrade() {
+                session.take_ended(take, why);
+            }
+        }));
         let keeper = session.clone();
         std::thread::Builder::new().name("vodkadaw-keeper".into()).spawn(move || keeper.keep(keyboard, start.copy_every))?;
         Ok(session)
@@ -167,6 +174,11 @@ impl Session {
         let path = hold(&self.work).path.clone();
         let done = hold(&self.recovery).keep(&project, path.as_deref(), &hold(&self.studio.store));
         hold(&self.work).copied();
+        if done {
+            // The takes whose sounds the copy holds need their own files no longer.
+            let recovery = hold(&self.recovery);
+            self.mic.safe(&|id| recovery.holds(id));
+        }
         done
     }
 
@@ -188,6 +200,8 @@ impl Session {
         // A window closed while it still asks about the work of a crash has not answered: it asks again next time.
         if !hold(&self.work).offer_open {
             hold(&self.recovery).end();
+            // The same for the takes that are in this song: saved, or left behind on purpose.
+            self.mic.safe(&|_| true);
         }
     }
 
