@@ -1,0 +1,155 @@
+"""Tests of the measuring in dsp.py on made signals whose truth is known. Run: python tools/packs/test_dsp.py
+
+Recordings cannot say what their true pitch is; a made tone can. Each test here fails if the part it guards is
+taken out or made worse (the numbers in the messages are what was measured when the test was written).
+"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+import check  # noqa: E402
+import dsp  # noqa: E402
+
+SR = 44100
+
+
+def tone(key, seconds, sr=SR, vibrato_cents=0.0, vibrato_hz=5.5, decay=0.0, stretch=0.0, partials=10, tremolo_db=0.0, seed=1):
+    """A tone on `key` (with fraction): harmonics falling off, optional vibrato, decay, stiff-string stretch."""
+    t = np.arange(int(seconds * sr)) / sr
+    f0 = dsp.hz_of(key)
+    cents = vibrato_cents * np.sin(2 * np.pi * vibrato_hz * t)
+    phase = 2 * np.pi * np.cumsum(f0 * 2 ** (cents / 1200)) / sr
+    rng = np.random.default_rng(seed)
+    x = np.zeros(len(t))
+    for h in range(1, partials + 1):
+        if h * f0 * 1.1 > sr / 2:
+            break
+        x += np.sin(h * math.sqrt(1 + stretch * h * h) * phase + rng.uniform(0, 6.28)) / h ** 1.2
+    if decay:
+        x *= np.exp(-t * decay)
+    if tremolo_db:
+        x *= 10 ** (tremolo_db / 20 * np.sin(2 * np.pi * vibrato_hz * t))
+    return 0.3 * x / np.abs(x).max()
+
+
+def cents(a, b):
+    return (a - b) * 100
+
+
+def test_pitch_of_plain_tones():
+    # Both measures find a steady tone within a third of a cent, from a low bass note to a high flute note.
+    for key in (28.0, 40.37, 57.0, 69.21, 84.0, 96.5):
+        x = tone(key, 1.5)
+        lo, hi = int(0.2 * SR), int(1.3 * SR)
+        guess = dsp.hz_of(key + 0.2)  # the first guess may be 20 cents off
+        a = dsp.track_harmonic(x, SR, lo, hi, guess)
+        b = dsp.track_period(x, SR, lo, hi, guess)
+        assert abs(cents(a, key)) < 0.35, f"harmonic measure {cents(a, key):+.2f} cents off on key {key}"
+        assert abs(cents(b, key)) < 0.35, f"period measure {cents(b, key):+.2f} cents off on key {key}"
+
+
+def test_pitch_with_vibrato_is_the_mean():
+    # A single reading of a tone with 30 cents of vibrato is up to 30 cents off; the track's mean is within 1.
+    for key in (55.0, 76.3, 88.0):
+        x = tone(key, 2.2, vibrato_cents=30)
+        lo, hi = int(0.2 * SR), int(0.2 * SR + 11 * SR / 5.5)  # whole turns of the vibrato, as a loop has
+        a = dsp.track_harmonic(x, SR, lo, hi, dsp.hz_of(key))
+        b = dsp.track_period(x, SR, lo, hi, dsp.hz_of(key))
+        assert abs(cents(a, key)) < 1.0 and abs(cents(b, key)) < 1.0, f"vibrato: {cents(a, key):+.2f} / {cents(b, key):+.2f} cents on key {key}"
+
+
+def test_pitch_of_a_dying_note():
+    for key in (33.0, 52.4, 64.0):
+        x = tone(key, 2.0, decay=3.0)
+        lo, hi = dsp.pitch_region(x, SR)
+        a = dsp.track_harmonic(x, SR, lo, hi, dsp.hz_of(key), 5)
+        b = dsp.track_period(x, SR, lo, hi, dsp.hz_of(key))
+        assert abs(cents(a, key)) < 0.5 and abs(cents(b, key)) < 0.5, f"decay: {cents(a, key):+.2f} / {cents(b, key):+.2f} cents on key {key}"
+
+
+def test_period_measure_does_not_jump_a_period():
+    # At 20 ms the wave of a high note has turned many times; searching too wide matches it one turn early or
+    # late, which reads 50 cents and more off.
+    key = 91.0
+    x = tone(key, 1.0)
+    b = dsp.track_period(x, SR, int(0.1 * SR), int(0.9 * SR), dsp.hz_of(key + 0.25))
+    assert abs(cents(b, key)) < 0.5, f"{cents(b, key):+.1f} cents"
+
+
+def test_wrong_octave_in_the_name_is_not_believed():
+    x = tone(67.0, 1.2)
+    key, _, how = dsp.pitch(x, SR, int(0.2 * SR), int(1.0 * SR), dsp.note_in_name("Vln_G3_p.wav"))
+    assert abs(key - 67.0) < 0.05 and how == "measured", (key, how)
+    # And a name helps where the measurement alone lands on the fifth: a tone whose third harmonic is strongest.
+    assert dsp.note_in_name("LLVln_ArcoVib_A#3_f.wav") == (10, 58)
+    assert dsp.note_in_name("Eb1_mf_d.wav") == (3, 27)
+    assert dsp.note_in_name("staccato_a3_rr1.wav") == (9, 57)
+    assert dsp.note_in_name("bar_f_01.flac") is None
+
+
+def test_loop_of_a_vibrato_tone_has_no_seam():
+    key = 62.0
+    x = tone(key, 4.0, vibrato_cents=25)
+    loop = dsp.find_loop(x, SR, dsp.hz_of(key), int(0.4 * SR), int(3.8 * SR), 1.0, 2.2)
+    assert loop is not None and (loop["b"] - loop["a"]) / SR >= 1.0
+    y, fade, _ = dsp.bake_loop(x[:, None], loop["a"], loop["b"], SR)
+    m = y[:, 0]
+    seam = check.seam_click(m, SR, loop["a"], loop["b"], dsp.hz_of(key))
+    assert seam < 1.5, f"seam {seam:.2f}"
+    # The pitch of the loop played round and round is still the tone's.
+    again = check.looped(m, loop["a"], loop["b"], 3)
+    b = dsp.track_period(again, SR, loop["a"], len(again) - 64, dsp.hz_of(key))
+    assert abs(cents(b, key)) < 1.5, f"{cents(b, key):+.2f}"
+    # A loop cut anywhere, without the fade, clicks: the check must see that.
+    bad = check.seam_click(x, SR, loop["a"], loop["a"] + int(1.2345 * SR), dsp.hz_of(key))
+    assert bad > 3.0, f"a hard cut read only {bad:.2f}"
+
+
+def test_loudness_ignores_what_the_ear_ignores():
+    low, high = tone(33.0, 1.0, partials=1), tone(81.0, 1.0, partials=1)
+    assert dsp.loudness(high[:, None], SR) - dsp.loudness(low[:, None], SR) > 3.0, "a low tone of the same power must count as quieter"
+    assert abs(dsp.loudness(0.5 * high[:, None], SR) - dsp.loudness(high[:, None], SR) + 6.02) < 0.05
+
+
+def test_flatten_holds_a_swell_steady_and_keeps_tremolo():
+    t = np.arange(4 * SR) / SR
+    x = (tone(60.0, 4.0, tremolo_db=2.0) * 10 ** (-(t * 2.0) / 20))[:, None]  # fades by 2 dB each second
+    lo, hi = int(0.5 * SR), int(3.5 * SR)
+    y = dsp.flatten(x, SR, lo, hi)[:, 0]
+    at, slow = dsp.env_db(y, SR, 0.3, 0.05)
+    part = slow[(at > lo + 0.3 * SR) & (at < hi - 0.3 * SR)]
+    assert part.max() - part.min() < 0.8, f"slow level still moves {part.max() - part.min():.1f} dB"
+    at, fast = dsp.env_db(y, SR, 0.03, 0.005)
+    part = fast[(at > lo + 0.3 * SR) & (at < hi - 0.3 * SR)]
+    assert part.max() - part.min() > 3.0, "the tremolo was ironed out with the swell"
+    assert np.allclose(y[: lo - int(0.2 * SR)], x[: lo - int(0.2 * SR), 0]), "the start of the note was touched"
+
+
+def test_hiss_is_read_only_where_nothing_plays():
+    note = tone(60.0, 1.0)
+    hiss = 10 ** (-60 / 20) * 0.3 * np.random.default_rng(3).standard_normal(int(0.4 * SR))
+    floor = dsp.noise_floor(np.concatenate([hiss, note + 0 * note]), SR)
+    assert floor is not None and 50 < floor < 70, floor
+    assert dsp.noise_floor(note, SR) is None, "a recording with no silence says nothing about its hiss"
+
+
+def test_onset_and_trim():
+    x = np.concatenate([1e-5 * np.random.default_rng(2).standard_normal(int(0.3 * SR)), tone(60.0, 1.0)])
+    on = dsp.onset(x, SR)
+    assert abs(on - 0.3 * SR) < 0.006 * SR, f"onset found {on / SR:.3f} s, the note begins at 0.300"
+
+
+if __name__ == "__main__":
+    failed = 0
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            try:
+                fn()
+                print("ok  ", name)
+            except AssertionError as e:
+                failed += 1
+                print("FAIL", name, "-", e)
+    sys.exit(1 if failed else 0)

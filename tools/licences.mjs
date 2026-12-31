@@ -86,6 +86,9 @@ ${sorted.map(([licence, libs]) => `| ${licence} | ${libs.length} |`).join('\n')}
 for (const [licence, libs] of sorted) {
   text += `### ${licence}\n\n${libs.sort((a, b) => a.name.localeCompare(b.name)).map(l => `${l.name} ${l.version}${l.from === 'JavaScript' ? ' (js)' : ''}`).join(', ')}\n\n`
 }
+// The recordings the instrument packs are cut from are no libraries; their list is kept by tools/packs/build.py.
+const recordings = join(root, 'docs', 'recordings.md')
+if (existsSync(recordings)) text += readFileSync(recordings, 'utf8')
 writeFileSync(join(root, 'docs', 'licences.md'), text)
 console.log(`docs/licences.md: ${all.size} libraries, ${sorted.length} kinds of licence`)
 for (const [licence, libs] of sorted) if (!/MIT|Apache|BSD|ISC|Zlib|Unicode|CC0|Unlicense|BSL|0BSD/.test(licence)) console.log(`  look at: ${licence}: ${libs.map(l => l.name).join(', ')}`)
