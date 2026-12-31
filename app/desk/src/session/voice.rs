@@ -196,7 +196,7 @@ mod tests {
         let strip = Strip { id: 0, name: "Master".into(), color: String::new(), volume_db: 0.0, pan: 0.0, width: 1.0, mute: false, solo: false, slots: Vec::new(), sends: Vec::new(), out: 0 };
         let blank = Project {
             format: 1, name: name.into(), by: String::new(), bpm: 120.0, beats_per_bar: 4, swing: 0.0, key: None, channels: Vec::new(), patterns: Vec::new(), playlist: Playlist::default(),
-            automations: Vec::new(), mixer: vec![strip], markers: Vec::new(), samples: Vec::new(), game: GameInfo::default(),
+            automations: Vec::new(), mixer: vec![strip], markers: Vec::new(), samples: Vec::new(), sung: Vec::new(), game: GameInfo::default(),
         };
         let mut value = serde_json::to_value(blank).expect("a project");
         value["samples"] = Value::Array(samples.to_vec());
