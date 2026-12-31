@@ -136,10 +136,70 @@ def test_hiss_is_read_only_where_nothing_plays():
     assert dsp.noise_floor(note, SR) is None, "a recording with no silence says nothing about its hiss"
 
 
+def test_the_players_pitch_measure_is_ported_right():
+    # A tone 30 cents sharp of what is claimed must read +30, as packcheck.rs would read it.
+    for key in (36.0, 60.0, 84.0):
+        x = tone(key + 0.30, 0.6)
+        c = dsp.cents_player(x[int(0.08 * SR): int(0.43 * SR)], SR, dsp.hz_of(key))
+        assert c is not None and abs(c - 30.0) < 1.0, f"read {c} on key {key}"
+    assert dsp.cents_player(np.random.default_rng(4).standard_normal(SR // 2), SR, 440.0) is None, "noise has no pitch"
+
+
+def test_a_click_in_a_held_note_is_found():
+    x = tone(45.0, 3.0)
+    quiet, _ = dsp.corner(x, SR)
+    assert quiet < 2.0, f"a clean tone read {quiet:.1f}"
+    x[int(1.703 * SR)] += 0.2
+    loud, when = dsp.corner(x, SR)
+    assert loud > 4.0 and abs(when - 1.7) < 0.02, (loud, when)
+
+
+def test_where_a_note_speaks():
+    t = np.arange(SR) / SR
+    x = tone(60.0, 1.0) * np.clip(t / 0.3, 0, 1)  # rises for 0.3 s
+    assert abs(dsp.speaks(x) / SR - 0.1) < 0.02, dsp.speaks(x) / SR
+    # Two notes of the same level after the stroke read the same, however hard the stroke was.
+    hit = tone(60.0, 1.0) * (1 + 3 * np.exp(-t * 60))
+    assert abs(dsp.body_db(hit, SR, 0) - dsp.body_db(tone(60.0, 1.0), SR, 0)) < 0.2
+
+
 def test_onset_and_trim():
     x = np.concatenate([1e-5 * np.random.default_rng(2).standard_normal(int(0.3 * SR)), tone(60.0, 1.0)])
     on = dsp.onset(x, SR)
     assert abs(on - 0.3 * SR) < 0.006 * SR, f"onset found {on / SR:.3f} s, the note begins at 0.300"
+
+
+def _pack(zones):
+    """A made pack in a folder of its own: zones = [(root, seconds of sound, gainDb)]. Returns the folder."""
+    import json
+    import tempfile
+    import soundfile as sf
+    folder = Path(tempfile.mkdtemp(prefix="packtest-"))
+    out = []
+    for root, seconds, gain in zones:
+        name = f"k{root}.flac"
+        sf.write(str(folder / name), 0.2 * tone(root, seconds), SR, format="FLAC", subtype="PCM_16")
+        out.append(dict(file=name, root=root, fine=0.0, **({"gainDb": gain} if gain else {})))
+    (folder / "pack.json").write_text(json.dumps(dict(format=1, id="made", zones=out)), "utf-8")
+    return folder
+
+
+def test_a_recording_turned_down_alone_shows_as_a_step():
+    even = dsp.worst_step(dsp.as_played(_pack([(60, 1.0, 0), (62, 1.0, 0), (64, 1.0, 0)]), 100))[0]
+    assert even < 1.0, f"three equal notes read {even:.1f} dB apart"
+    step = dsp.worst_step(dsp.as_played(_pack([(60, 1.0, 0), (62, 1.0, -6.0), (64, 1.0, 0)]), 100))[0]
+    assert 5.0 < step < 7.0, f"a note turned down 6 dB reads as a step of {step:.1f} dB"
+
+
+def test_a_key_far_from_any_recording_shows_as_a_step():
+    # A note of 0.2 s played an octave up is over after 0.1 s: nothing is left where the player listens.
+    step, (below, above) = dsp.worst_step(dsp.as_played(_pack([(60, 0.2, 0), (84, 0.2, 0)]), 100))
+    assert step > 20.0, f"the hole between the two recordings reads as only {step:.1f} dB"
+
+
+def test_a_stretch_shorter_than_one_window_has_a_level():
+    at, db = dsp.env_db(0.1 * np.ones(40), SR, 0.004, 0.001)
+    assert len(db) == 1 and np.isfinite(db[0])
 
 
 if __name__ == "__main__":

@@ -5,9 +5,11 @@
     python tools/packs/build.py violin cello     only these
     python tools/packs/check.py                  measures the finished packs again and draws pictures
 
-For every recording it finds the true pitch (file names are wrong in places), cuts the silence before the note,
-makes neighbouring notes equally loud, finds a stretch that can repeat for held notes, and writes FLAC files with
-a `pack.json` that the instrument `multi` plays (docs/packs.md). `CREDITS.md` names every source.
+For every recording it finds the true pitch (file names are wrong in places), cuts the silence before the note
+and begins slow notes later so that all speak at once, makes neighbouring notes equally loud, finds a stretch
+that can repeat for held notes, and writes FLAC files with a `pack.json` that the instrument `multi` plays
+(docs/packs.md). `CREDITS.md` names every source. The measures are those of the real player's own check
+(`packcheck` in app/desk/examples), read the same way; `trims.py` sets each pack's level from that check.
 Needs numpy, scipy and soundfile (py7zr for fetch.py), in a Python environment of their own:
     uv venv --python 3.12 out/packs-venv && uv pip install --python out/packs-venv/Scripts/python.exe numpy scipy soundfile matplotlib py7zr
 """
@@ -35,10 +37,12 @@ RANK = {"pp": 0, "p": 1, "mp": 2, "m": 2, "mf": 3, "f": 4, "ff": 5}
 NAMES = ["c", "cs", "d", "ds", "e", "f", "fs", "g", "gs", "a", "as", "b"]
 # Where the soft recordings end and the loud ones begin, as keyboard strengths.
 SPLIT = 80
+NUDGE = 3.0   # dB a short note may move from "equal as a whole" towards "equal after the stroke"
+SHARP = 6.0   # dB a recording's stroke may stand above the usual of its pack before it is left out
+ALONE = 2.0   # dB one recording may be turned down alone for its peak, before the whole pack comes down
 # How loud the loud recordings of every pack are made, so that changing the instrument does not change the mix.
-TARGET = {"long": -24.0, "short": -20.0, "pluck": -20.0}
-# Notes that are played once are compared by their loudest 0.2 seconds.
-WINDOW = 0.2
+TARGET = {"long": -22.0, "short": -24.0, "pluck": -24.0}
+PEAK = -5.0
 
 
 def key_name(key):
@@ -119,6 +123,18 @@ def cut(job):
         return None, dict(key=None, key1=None, key2=None, error=f"{type(e).__name__}: {e}")
 
 
+# How long after the start of its file a note may take to reach a third of its top. A player who presses a key
+# wants the note then: a recording that takes its time is begun later, with a short fade in.
+LEAD = {"long": 0.035, "short": 0.012, "pluck": 0.012}
+
+
+def held(y, loop, sr, seconds=8.0):
+    """The note as it sounds when the key stays down: the loop played round until `seconds` are full."""
+    a, b = loop
+    turns = int(math.ceil((seconds * sr - b) / (b - a))) + 1
+    return np.concatenate([y[:b]] + [y[a:b]] * max(1, turns))[: int(seconds * sr)]
+
+
 def cut_one(job):
     pack, path, key_guess = job
     kind, sr = pack["kind"], pack["rate"]
@@ -131,18 +147,12 @@ def cut_one(job):
     m = dsp.mono(x)
     on = dsp.onset(m, sr)
     end = dsp.tail(m, sr, on)
-    start = max(0, on - int(0.003 * sr))
-    info_swell = False
-    if pack.get("maxrise"):
-        # A section that swells for a second cannot play a rhythm: begin where the swell is 30 dB under the note.
-        at0, db0 = dsp.env_db(m, sr, 0.02, 0.005)
-        full = int(np.argmax(db0 > db0.max() - 6.0))
-        if (at0[full] - on) / sr > pack["maxrise"]:
-            late = np.nonzero(db0[:full] < db0.max() - 30.0)[0]
-            if len(late) and at0[late[-1]] > start:
-                start = int(at0[late[-1]])
-                info_swell = True
     info = dict(source=str(path.relative_to(SRC)).replace("\\", "/"), kind=kind, noise_db=dsp.noise_floor(m, sr))
+    # Where it speaks, and so where the file begins: just before the note, or, when the note takes its time,
+    # LEAD before it reaches a third of its top.
+    said = on + dsp.speaks(m[on:end])
+    start = max(0, on - int(0.003 * sr), said - int(LEAD[kind] * sr))
+    late = start > on + int(0.002 * sr)
     f0 = dsp.hz_of(key_guess)
     loop = None
     if kind == "long":
@@ -151,43 +161,66 @@ def cut_one(job):
         steady = np.median(body) if len(body) else db.max()
         alive = at[(db > steady - 4.0) & (at > on)]
         s1 = int(alive[-1] - 0.08 * sr) if len(alive) else end
-        s0 = max(on, start) + int(0.3 * sr)
+        s0 = said + int(0.3 * sr)
         if s1 - s0 > 0.5 * sr:
-            x = dsp.flatten(x, sr, s0, s1)
+            # The loop is held at the level of the note's first half second, so a held note neither sinks nor grows.
+            x = dsp.flatten(x, sr, s0, s1, ref_db=dsp.body_db(m, sr, said, 0.10, 0.40))
             m = dsp.mono(x)
             loop = dsp.find_loop(m, sr, f0, s0, s1, *pack["loop"])
-        if loop is None and end - on > 0.7 * sr:
+        if loop is None and end - said > 0.7 * sr:
             # A short note: look closer to its beginning and accept a shorter loop.
-            loop = dsp.find_loop(m, sr, f0, on + int(0.12 * sr), max(s1, on + int(0.6 * sr)), 0.3, pack["loop"][1])
+            loop = dsp.find_loop(m, sr, f0, said + int(0.12 * sr), max(s1, said + int(0.6 * sr)), 0.3, pack["loop"][1])
     if loop is not None:
         y, fade, r = dsp.bake_loop(x, loop["a"], loop["b"], sr)
         y = y[start:]
         a, b = loop["a"] - start, loop["b"] - start
         info.update(loop=[a, b], loop_seconds=(b - a) / sr, loop_match=loop["match"], fade_seconds=fade / sr, fade_agree=r)
-        level = dsp.loudness(y[a:b], sr)
     else:
         longest = pack["maxlen"] or (1.0 if kind == "short" else 3.5)
         stop = min(end, start + int(longest * sr))
         y = x[start:stop].copy()
+        # A crack late in a note that is dying (a chair, a bow lifted) is cut away with what follows it.
+        c, when = max(dsp.corner(dsp.mono(y), sr), dsp.corner(dsp.mono(y), sr, 0.6))
+        if c > 1.8 and when > max(0.3, 0.5 * len(y) / sr):
+            y = y[: int((when - 0.03) * sr)]
+            stop = start + len(y)
+            info["tail_cut"] = round(when, 3)
         clipped = stop < end
         y = dsp.fade_out(y, int(min(0.35 * len(y), 0.9 * sr)) if clipped else int(0.02 * sr), 2.0 if clipped else 1.0)
-        level = dsp.loudness(y, sr, WINDOW)
         if kind == "long":
             info["no_loop"] = True
     # How loud the very first 2 ms are against the loudest moment (a note that begins with a bang cannot be far
-    # below), and how loud the loudest thing was that the trim took away before it (must be next to nothing).
+    # below), and how loud the loudest thing was that the trim took away before it.
     head = dsp.mono(y)
     _, head_env = dsp.env_db(head, sr, 0.004, 0.001)
     n2 = max(8, int(0.002 * sr))
     info["head_db"] = float(10 * np.log10(np.mean(head[:n2] ** 2) + 1e-14) - head_env.max())
     info["cut_seconds"] = start / sr
-    info["swell_cut"] = info_swell
+    info["swell_cut"] = bool(late)
     if start > n2:
         _, gone = dsp.env_db(m[:start], sr, 0.004, 0.001)
         info["cut_db"] = float(gone.max() - head_env.max()) if len(gone) else None
-    y = dsp.fade_in(y, int((0.02 if info_swell else 0.001) * sr))
+    if late:
+        # Begun inside the note's rise: it comes in from nothing along a smooth curve, so nothing clicks.
+        n = int(0.7 * LEAD[kind] * sr)
+        y[:n] *= (0.5 - 0.5 * np.cos(np.pi * np.arange(n) / n))[:, None]
+    else:
+        y = dsp.fade_in(y, int(0.001 * sr))
+    return finish(pack, y, info, (a, b) if loop is not None else None, key_guess)
+
+
+def finish(pack, y, info, loop, key_guess):
+    """Measures a cut recording: where it speaks, its pitch, its level, its clicks."""
+    kind, sr = pack["kind"], pack["rate"]
+    f0 = dsp.hz_of(key_guess)
+    a, b = loop if loop is not None else (0, 0)
     my = dsp.mono(y)
-    lo, hi = dsp.pitch_region(my, sr, info.get("loop"))
+    spoke = dsp.speaks(my)
+    info["speaks_ms"] = spoke / sr * 1000
+    # The pitch a listener goes by is that of the first half second; the player's check reads it there too.
+    lo, hi = spoke + int(0.08 * sr), min(len(my) - int(0.01 * sr), spoke + int(0.45 * sr))
+    if hi - lo < 0.1 * sr:
+        lo, hi = dsp.pitch_region(my, sr)
     most = 5 if kind == "pluck" else 8
     key = dsp.track_harmonic(my, sr, lo, hi, f0, most)
     if key is not None and abs(key - key_guess) > 0.3:
@@ -195,7 +228,34 @@ def cut_one(job):
     key2 = dsp.track_period(my, sr, lo, hi, dsp.hz_of(key)) if key is not None else None
     # What is written down is the middle of the two measures: each is then at most 3 cents from it, or the
     # recording is left out.
-    info.update(key=None if key is None or key2 is None else (key + key2) / 2, key1=key, key2=key2, level=level, frames=len(y), region=[int(lo), int(hi)])
+    stored = None if key is None or key2 is None else (key + key2) / 2
+    if stored is not None and loop is None and not info.get("bend_cut"):
+        # A note played once that leaves its pitch as it dies (reeds and brass end sharp or flat as the breath
+        # stops). 30 dB down nobody hears which pitch it has. At least 10 dB down and a tenth of a second in, the
+        # part that is off is faded away and the rest measured again. Louder or earlier than that, it is not used.
+        bend = dsp.bends_at(my, sr, spoke + int(0.05 * sr), dsp.hz_of(stored))
+        if bend is not None:
+            still = np.abs(my[bend: bend + int(0.04 * sr)]).max() / (np.abs(my).max() + 1e-12)
+            if still >= 0.32 or (still >= 0.03 and bend < spoke + int(0.10 * sr)):
+                info["bends_loud"] = round(bend / sr, 3)
+            elif still >= 0.03:
+                return finish(pack, dsp.fade_out(y[: bend + int(0.02 * sr)].copy(), int(0.06 * sr)), dict(info, bend_cut=round(bend / sr, 3)), None, key_guess)
+    info.update(key=stored, key1=key, key2=key2, frames=len(y), region=[int(lo), int(hi)])
+    if stored is not None:
+        info["player_cents"] = dsp.player_worst(my, sr, spoke, dsp.hz_of(stored))
+        if loop is not None:
+            # The loop goes on sounding after that half second: it must be the same note, not one that drifted.
+            k = dsp.track_period(my, sr, a, b, dsp.hz_of(stored))
+            info["loop_cents"] = None if k is None else (k - stored) * 100
+            info["corner"], info["corner_at"] = dsp.corner(held(my, (a, b), sr), sr)
+        else:
+            info["corner"], info["corner_at"] = max(dsp.corner(my, sr), dsp.corner(my, sr, 0.6))
+    info["level_head"] = dsp.body_db(my, sr, spoke, 0.0, 0.12)
+    info["level_body"] = dsp.body_db(my, sr, spoke, 0.12, 0.40)
+    # Held and ringing notes are made equally loud by what follows the stroke, which is what the player's check
+    # compares. A short note is over by then: it is judged whole, stroke and all, or its silence would be compared.
+    info["level_whole"] = dsp.body_db(my, sr, spoke, 0.0, 0.40)
+    info["level"] = info["level_whole"] if pack["bodyweight"] == "whole" else info["level_body"]
     return y, info
 
 
@@ -213,6 +273,16 @@ def unfit(pack, f, info):
         return "another note after the cut than before"
     if pack["kind"] == "long" and info.get("no_loop"):
         return "no stretch that can repeat"
+    if info.get("player_cents") is not None and abs(info["player_cents"]) > 15.0:
+        return f"its first half second bends: the player reads it {info['player_cents']:+.0f} cents off"
+    if info.get("loop_cents") is not None and abs(info["loop_cents"]) > 12.0:
+        return f"the held part drifts {info['loop_cents']:+.0f} cents from the start of the note"
+    if info.get("bends_loud") is not None:
+        return f"leaves its pitch at {info['bends_loud']:.2f} s while still loud"
+    if info.get("corner", 0.0) > 3.5:
+        return f"a click at {info['corner_at']:.2f} s ({info['corner']:.0f} times its surroundings)"
+    if info.get("speaks_ms", 0.0) > LEAD[pack["kind"]] * 1000 + 15:
+        return f"speaks only after {info['speaks_ms']:.0f} ms"
     return None
 
 
@@ -280,6 +350,37 @@ def build(pack, pool):
         rejected += [dict(file=k.name, why=v) for k, v in out.items()]
         found = [f for f in found if f["file"] not in out]
     picked = [f for f in picked if not unfit(pack, f, cache[f["file"]][1])]
+    if pack["bodyweight"] == "whole":
+        # Of two takes of one note, one that rings much longer or shorter than the pack's notes do is left out:
+        # played in turn with the other it would sound like another instrument.
+        ring = {f["file"]: cache[f["file"]][1]["level_body"] - cache[f["file"]][1]["level_whole"] for f in picked}
+        for layer in {f["layer"] for f in picked}:
+            mid = float(np.median([ring[f["file"]] for f in picked if f["layer"] == layer]))
+            odd = [f for f in picked if f["layer"] == layer and abs(ring[f["file"]] - mid) > 2 * NUDGE]
+            for f in sorted(odd, key=lambda f: -abs(ring[f["file"]] - mid)):
+                root = round(cache[f["file"]][1]["key"])
+                if any(g is not f and g["layer"] == layer and round(cache[g["file"]][1]["key"]) == root for g in picked):
+                    picked = [g for g in picked if g is not f]
+                    rejected.append(dict(file=Path(f["file"]).name, why=f"rings {ring[f['file']] - mid:+.0f} dB against the pack's other notes; its other take is used"))
+    # One recording whose stroke stands far above the others' (often the highest note, which hardly rings: made
+    # as loud as the rest after the stroke, its stroke towers) would hold the whole pack down by as much. Where a
+    # recording of the same strength lies within 4 keys, it is left out, and its neighbour is played instead.
+    for _ in range(max(1, len(picked) // 6)):
+        over = {}
+        for layer in {f["layer"] for f in picked}:
+            part = [f for f in picked if f["layer"] == layer]
+            crest = {f["file"]: 20 * math.log10(float(np.abs(cache[f["file"]][0]).max()) + 1e-12) - cache[f["file"]][1]["level"] for f in part}
+            usual = float(np.percentile(list(crest.values()), 75))
+            for f in part:
+                root = cache[f["file"]][1]["key"]
+                near = any(g["layer"] == layer and 0.5 < abs(cache[g["file"]][1]["key"] - root) <= 4.5 for g in part)
+                if crest[f["file"]] - usual > SHARP and near:
+                    over[f["file"]] = crest[f["file"]] - usual
+        if not over:
+            break
+        worst = max(over, key=over.get)
+        picked = [f for f in picked if f["file"] != worst]
+        rejected.append(dict(file=Path(worst).name, why=f"its stroke stands {over[worst]:.0f} dB above the others'; it would hold the whole pack down"))
     if not any(f["layer"] == "loud" for f in picked):
         print(f"{pack['id']}: nothing usable ({len(rejected)} recordings left out)", flush=True)
         return None
@@ -289,12 +390,24 @@ def build(pack, pool):
     for f, (_, info) in zip(picked, done):
         by_layer.setdefault(f["layer"], []).append(info["level"])
     loud_now = float(np.median(by_layer["loud"]))
-    target = {"loud": TARGET[pack["kind"]]}
+    target = {"loud": TARGET[pack["kind"]] + pack.get("trim", 0.0)}
     if "soft" in by_layer:
         target["soft"] = target["loud"] - float(np.clip(loud_now - np.median(by_layer["soft"]), 3.0, 7.0))
     gains = [target[f["layer"]] - info["level"] for f, (_, info) in zip(picked, done)]
-    peak = max(float(np.abs(y).max()) * 10 ** (g / 20) for (y, _), g in zip(done, gains))
-    down = min(0.0, -1.0 - 20 * math.log10(peak))
+    if pack["bodyweight"] == "whole":
+        # Notes that are soon over are made equally loud as a whole, stroke and all. Then each moves up to 3 dB
+        # towards being equal in what follows the stroke too, which is what the player's check compares.
+        for layer in by_layer:
+            idx = [i for i, f in enumerate(picked) if f["layer"] == layer]
+            after = [done[i][1]["level_body"] + gains[i] for i in idx]
+            for i, a in zip(idx, after):
+                gains[i] += float(np.clip(np.median(after) - a, -NUDGE, NUDGE))
+    # No recording peaks above -5 dBFS: with the fader where a new channel has it, a single note then stays
+    # under the room the mixer keeps for it. The whole pack comes down for that, so that neighbours stay equal;
+    # one recording with a sharper stroke than the rest may come down 2 dB alone.
+    peaks = [20 * math.log10(float(np.abs(y).max()) + 1e-12) + g for (y, _), g in zip(done, gains)]
+    down = min(0.0, PEAK + ALONE - max(peaks))
+    gains = [g - float(np.clip(pk + down - PEAK, 0.0, ALONE)) for g, pk in zip(gains, peaks)]
     folder = OUT / pack["family"] / pack["id"]
     if folder.exists():
         shutil.rmtree(folder)
@@ -306,6 +419,10 @@ def build(pack, pool):
         y = y * 10 ** (g / 20)
         root = int(round(info["key"]))
         name = key_name(root) + (f"-{f['layer']}" if many_layers else "") + (f"-{f['take_no']}" if pack["takes"] > 1 else "") + ".flac"
+        # A little noise of the size of the smallest step (dither): without it a note that fades to nothing ends
+        # in steps of that size, which read, and can sound, like faint ticks.
+        rng = np.random.default_rng(sum(name.encode()) + root)
+        y = y + (rng.random(y.shape) - rng.random(y.shape)) / 32768.0
         sf.write(str(folder / name), np.clip(y, -1.0, 1.0), pack["rate"], format="FLAC", subtype="PCM_16", compression_level=1.0)
         size += (folder / name).stat().st_size
         zone = dict(file=name, root=root, fine=round((info["key"] - root) * 100, 1))
@@ -316,6 +433,21 @@ def build(pack, pool):
         zones.append(zone)
         rows.append(dict(info, file=name, layer=f["layer"], take=f["take_no"], gain_db=round(g, 2), named=f["named"], first_how=f["how"], unsure=f["unsure"],
                          level_out=round(info["level"] + g, 2)))
+    lent = []
+    if many_layers:
+        # A strength with no recording within 3 keys of a note borrows the other strength's recording of that
+        # note, turned down or up by the difference between the two. Without it the player would stretch a
+        # recording from far away over the gap: a short note played two octaves up is over at once.
+        apart = target["loud"] - target["soft"]
+        ranges = dict(soft=(1, SPLIT), loud=(SPLIT + 1, 127))
+        have = {layer: sorted({z["root"] for z, r in zip(zones, rows) if r["layer"] == layer}) for layer in ranges}
+        for z, r in list(zip(zones, rows)):
+            other = "soft" if r["layer"] == "loud" else "loud"
+            if min(abs(z["root"] - k) for k in have[other]) > 3:
+                lo, hi = ranges[other]
+                zones.append(dict(z, velLow=lo, velHigh=hi, gainDb=round(-apart if other == "soft" else min(apart, 4.0), 1)))
+                rows.append(dict(r, layer=other, lent_from=r["layer"]))
+                lent.append(z["file"])
     order = sorted(range(len(zones)), key=lambda i: (zones[i].get("velLow", 1), zones[i]["root"], zones[i]["file"]))
     zones, rows = [zones[i] for i in order], [rows[i] for i in order]
     sources = sorted({k for _, k, _ in files})
@@ -329,7 +461,7 @@ def build(pack, pool):
     )
     (folder / "pack.json").write_text(json.dumps(info, ensure_ascii=False, indent=1) + "\n", "utf-8")
     report = dict(id=pack["id"], family=pack["family"], kind=pack["kind"], rate=pack["rate"], stereo=pack["stereo"], bytes=size,
-                  sources=sources, pack_gain_down=round(down, 2), surveyed=len(files), unreadable=bad, left_out=rejected,
+                  sources=sources, pack_gain_down=round(down, 2), lent=lent, surveyed=len(files), unreadable=bad, left_out=rejected,
                   name_differs=[dict(file=Path(f["path"]).name, named=f["named"], key=round(f["key"], 2), how=f["how"]) for f in found
                                 if f["named"] is not None and abs(f["key"] - f["named"]) > 0.6],
                   zones=rows)
@@ -363,9 +495,11 @@ def credits(reports):
         "Every pack here was made from recordings that their makers gave to the public. This file names each source,",
         "its author, its licence, where it lies, and what was changed. The licence texts are in `licences/`.", "",
         "What was changed, for every recording: turned to one channel (the string sections stay in two), resampled to the",
-        "pack's rate, the silence before the note cut, made as loud as its neighbours, cut short after a few seconds,",
-        "and for held notes a stretch chosen that repeats (its end is faded into the sound before its beginning).",
-        "The true pitch was measured and written into `pack.json`; the sound itself was not retuned. Stored as 16-bit FLAC.", "",
+        "pack's rate, the silence before the note cut, and a note that takes its time begun later with a short fade in,",
+        "so that every note speaks at once. Made as loud as its neighbours, cut short after a few seconds, and for held",
+        "notes a stretch chosen that repeats (held at one level, its end faded into the sound before its beginning).",
+        "The true pitch was measured and written into `pack.json`; the sound itself was not retuned. Stored as 16-bit",
+        "FLAC with dither. Recordings that bend off their pitch, crack or click were left out.", "",
         "## Credit that must be shown", "",
         "The saxophones (soprano, alto, tenor, baritone) come from **MTG Solo Saxophones**, licence **CC BY 4.0**:",
         "recordings by the Music Technology Group of Universitat Pompeu Fabra (Freesound user MTG), trimmed, looped and",

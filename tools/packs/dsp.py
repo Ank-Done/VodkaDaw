@@ -49,6 +49,8 @@ def note_in_name(name):
 def env_db(x, sr, win=0.02, hop=0.005):
     """Level over time in dB: the root mean square of `win` seconds, every `hop` seconds."""
     w, h = max(8, int(win * sr)), max(1, int(hop * sr))
+    if len(x) < w:  # a stretch shorter than one window is read as one window, the rest silence
+        x = np.pad(x, (0, w - len(x)))
     sq = np.concatenate([[0.0], np.cumsum(x * x)])
     starts = np.arange(0, max(1, len(x) - w), h)
     ms = (sq[starts + w] - sq[starts]) / w
@@ -122,22 +124,159 @@ def noise_floor(m, sr):
     return None if best is None else float(top - best)
 
 
-def flatten(x, sr, lo, hi, limit=6.0):
-    """Holds the slow level of [lo, hi) steady (at its median): a swell or a fading bow inside a loop would be
-    heard as pumping each time it comes round. Only the slow level is touched (0.3 s and slower), so vibrato and
-    tremolo stay as played; at most `limit` dB either way, eased in over the 0.2 s before `lo`."""
+def flatten(x, sr, lo, hi, limit=6.0, ref_db=None):
+    """Holds the slow level of [lo, hi) steady: a swell or a fading bow inside a loop would be heard as pumping
+    each time it comes round. Steady at `ref_db` (the level of a 0.3 s stretch) or, without it, at the median.
+    Only the slow level is touched (0.3 s and slower), so vibrato and tremolo stay as played; at most `limit` dB
+    either way, eased in over the 0.2 s before `lo`."""
     m = mono(x)
     at, db = env_db(m, sr, 0.3, 0.01)
     inside = (at >= lo) & (at <= hi)
     if inside.sum() < 4:
         return x
-    ref = np.median(db[inside])
+    ref = np.median(db[inside]) if ref_db is None else ref_db
     gain = np.clip(ref - db, -limit, limit)
     t = np.arange(len(m))
     g = np.interp(t, at, gain)
     ease = int(0.2 * sr)
     g *= np.clip((t - (lo - ease)) / ease, 0.0, 1.0)
     return x * (10 ** (g / 20))[:, None]
+
+
+def speaks(m):
+    """The frame at which a recording first reaches a third of its top: where the player's check says it speaks."""
+    a = np.abs(m)
+    return int(np.argmax(a >= a.max() / 3.0)) if len(a) else 0
+
+
+def body_db(m, sr, at, a=0.12, b=0.40):
+    """Plain level in dB of the stretch from `a` to `b` seconds after the note speaks: what the player's check
+    compares between neighbouring notes. Where the note is over before `b`, the rest counts as silence, as it
+    does in the player: a short note reads lower than a long one that is as loud."""
+    lo, hi = at + int(a * sr), at + int(b * sr)
+    seg = m[lo:hi]
+    return float(10 * np.log10(np.sum(seg * seg) / max(1, hi - lo) + 1e-14))
+
+
+def as_played(folder, strength, a=0.12, b=0.40):
+    """The player's scale test, done on the files: for every second key from the lowest to the highest root, the
+    recording the player would take (nearest root of that strength, takes in turn), at the speed it would be played,
+    and the level of `a`..`b` seconds of it. Returns [(key, file, dB)]. It shows what no look at single files can:
+    a key far from any recording, and a recording turned down alone."""
+    import json
+    from pathlib import Path
+    folder = Path(folder)
+    pack = json.loads((folder / "pack.json").read_text("utf-8"))
+    zones = [z for z in pack["zones"] if z.get("velLow", 1) <= strength <= z.get("velHigh", 127)]
+    roots = sorted({z["root"] for z in zones})
+    keys = [z["root"] for z in pack["zones"]]
+    out, turn, loaded = [], 0, {}
+    for key in range(min(keys), max(keys) + 1, 2):
+        r = min(roots, key=lambda x: (abs(x - key), x))
+        takes = [z for z in zones if z["root"] == r]
+        z = takes[turn % len(takes)]
+        turn += 1
+        if z["file"] not in loaded:
+            x, sr = load(folder / z["file"])
+            loaded[z["file"]] = (mono(x), sr)
+        m, sr = loaded[z["file"]]
+        speed = 2 ** ((key - z["root"] - z.get("fine", 0.0) / 100) / 12)
+        lo, hi = int(a * sr * speed), int(b * sr * speed)
+        seg = m[lo:hi]
+        db = 10 * np.log10(np.sum(seg * seg) / max(1, hi - lo) + 1e-14) + z.get("gainDb", 0.0)
+        out.append((key, z["file"], float(db)))
+    return out
+
+
+def worst_step(played):
+    """The largest difference in dB between two neighbouring notes of `as_played`, and the two notes."""
+    if len(played) < 2:
+        return 0.0, None
+    i = max(range(len(played) - 1), key=lambda i: abs(played[i + 1][2] - played[i][2]))
+    return abs(played[i + 1][2] - played[i][2]), (played[i], played[i + 1])
+
+
+def cents_player(x, rate, should_hz):
+    """The player's own check of pitch (app/desk/examples/packcheck.rs, `cents_off`), line for line: the stretch
+    is laid over itself a few waves later, then many waves later; the shift that fits best says how long a wave
+    is. Cents off `should_hz`, or None when the stretch does not repeat."""
+    x = np.asarray(x, dtype=np.float64)
+    wave = rate / should_hz
+
+    def best(middle, spread):
+        a, b = int(math.floor(middle * (1 - spread))), int(math.ceil(middle * (1 + spread))) + 1
+        n = min(len(x) - (b + 2), 8192)
+        if n < 256:
+            return None
+        first = max(a, 2) - 1
+        lags = np.arange(first, b + 2)
+        head = x[:n]
+        aa = float(np.dot(head, head)) + 1e-12
+        fits = np.array([np.dot(head, x[lag: lag + n]) / math.sqrt(aa * (float(np.dot(x[lag: lag + n], x[lag: lag + n])) + 1e-12)) for lag in lags])
+        if len(fits) < 3:
+            return None
+        k = 1 + int(np.argmax(fits[1:-1]))
+        l, mid, r = fits[k - 1], fits[k], fits[k + 1]
+        den = l - 2 * mid + r
+        fine = 0.5 * (l - r) / den if abs(den) > 1e-9 else 0.0
+        return first + k + max(-1.0, min(1.0, fine)), mid
+
+    few = max(1.0, math.ceil(48.0 / wave))
+    got = best(few * wave, 0.06)
+    if got is None:
+        return None
+    found = got[0] / few
+    many = max(few, math.ceil(700.0 / found))
+    got = best(many * found, min(0.45 / many, 0.06))
+    if got is None or got[1] <= 0.5:
+        return None
+    return float(-1200.0 * math.log2(got[0] / many / wave))
+
+
+def player_worst(m, sr, spoke, hz):
+    """The player's pitch reading taken from five moments around where its check takes it. On a note that bends
+    or cracks as it starts, the reading jumps with a few milliseconds; the worst of them (cents) is what counts."""
+    worst = None
+    for off in (0.06, 0.08, 0.10, 0.12, 0.14):
+        c = cents_player(m[spoke + int(off * sr): spoke + int((off + 0.35) * sr)], sr, hz)
+        if c is not None and (worst is None or abs(c) > abs(worst)):
+            worst = c
+    return worst
+
+
+def bends_at(m, sr, start, hz, limit=20.0):
+    """The frame from which a note that is played once is no longer on its pitch (two readings of 40 ms in a
+    row more than `limit` cents off), or None. Short notes of reeds and brass often end sharp or flat as the
+    breath stops; that end is better faded away than kept."""
+    w, hop = int(0.04 * sr), int(0.02 * sr)
+    off = 0
+    for p in range(start, len(m) - w, hop):
+        k = track_period(m, sr, p, p + w, hz)
+        if k is not None and abs(k - midi_of(hz)) * 100 > limit:
+            off += 1
+            if off == 2:
+                return p - hop
+        else:
+            off = 0
+    return None
+
+
+def corner(x, sr, skip=0.3):
+    """The player's check for clicks (`corner_at`): how many times harder the sharpest 10 ms bends than the 10 ms
+    stretches around it, and when (seconds). A click reads above 4; what lies 50 dB under the loudest is not heard."""
+    x = np.asarray(x[int(skip * sr):], dtype=np.float64)
+    if len(x) < sr // 10:
+        return 0.0, 0.0
+    bend = np.abs(x[2:] - 2 * x[1:-1] + x[:-2])
+    n = max(8, sr // 100)
+    tops = np.array([bend[i: i + n].max() for i in range(0, len(bend), n)])
+    if len(tops) < 5:
+        return 0.0, 0.0
+    loudest = tops.max()
+    around = np.maximum.reduce([tops[:-4], tops[1:-3], tops[3:-1], tops[4:], np.full(len(tops) - 4, max(loudest * 0.003, 1e-7))])
+    ratio = tops[2:-2] / around
+    k = int(np.argmax(ratio))
+    return float(ratio[k]), skip + (k + 2) * n / sr
 
 
 def rise_time(m, sr, drop=6.0):

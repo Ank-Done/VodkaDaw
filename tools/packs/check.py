@@ -9,9 +9,15 @@ FLAC files (and, for two numbers that cannot be seen in the result, the build's 
             says. More than 5 cents apart fails.
   loop      the loop is played three times; a click at the seam shows as a burst of high frequencies there, a
             beating level as a change of loudness along the loop.
-  loudness  the step between neighbouring notes of one strength, in the measure the build evened (must be under
-            2 dB) and in plain power (a second opinion: dark and bright notes differ here by nature).
-  attack    the first 2 ms must lie far below the loudest moment, or the start of the note was cut.
+  loudness  the step between neighbouring notes of one strength, after the stroke (0.12 to 0.4 s; must be under
+            3 dB) and of the stroke itself.
+  attack    nothing loud may have been trimmed away before the note, and the note must speak at once.
+  player    what the real player's check reads (packcheck.rs), read here the same way from the files: the time
+            until a note reaches a third of its top (30 ms, held notes 60), the pitch of its first half second
+            (20 cents; the worst of five readings a few ms apart, since a bending start reads differently each
+            time), whether the held part drifts from that pitch, and the sharpest corner of the note held for
+            eight seconds (a click reads above 4). The first build passed the older checks and failed these in
+            the player: they measured the loop, not the first half second.
   noise     how far the hiss lies below the note: between the harmonics of the held part, and in the quietest
             moment of the source recording.
 Writes out/packs/_check/<id>.png, out/packs/_check/summary.json and prints one line per pack.
@@ -98,18 +104,34 @@ def check_pack(folder):
             row["loop_seconds"] = (b - a) / sr
             row["seam"] = seam_click(m, sr, a, b, f0)
             row["swing_db"], row["fade_db"] = loop_level(m, sr, a, b)
-            row["loudness"] = dsp.loudness(x[a:b], sr)
             row["power_db"] = float(10 * np.log10(np.mean(m[a:b] ** 2) + 1e-14))
             row["hnr_db"] = harmonic_to_noise(m, sr, a, b, f0)
         else:
             lo, hi = dsp.pitch_region(m, sr)
-            row["loudness"] = dsp.loudness(x, sr, 0.2)
             n = int(0.2 * sr)
             sq = np.concatenate([[0.0], np.cumsum(m * m)])
             row["power_db"] = float(10 * np.log10(((sq[n:] - sq[:-n]) / n).max() + 1e-14)) if len(m) > n else float(10 * np.log10(np.mean(m * m) + 1e-14))
             row["hnr_db"] = harmonic_to_noise(m, sr, lo, hi, f0)
             row["tail_db"] = float(10 * np.log10(np.mean(m[-int(0.005 * sr):] ** 2) + 1e-14) - 10 * np.log10(np.mean(m * m) + 1e-14))
         row["rise_s"] = dsp.rise_time(m, sr)
+        # What the real player's check (app/desk/examples/packcheck.rs) reads, read here the same way, so that a
+        # pack that passes here passes there: when the note speaks, its pitch in the first half second, the
+        # level of that stretch, and the sharpest corner of the note held for eight seconds.
+        spoke = dsp.speaks(m)
+        row["speaks_ms"] = spoke / sr * 1000
+        row["player_cents"] = dsp.player_worst(m, sr, spoke, f0)
+        row["body_db"] = dsp.body_db(m, sr, spoke) + z.get("gainDb", 0.0)
+        row["head_level_db"] = dsp.body_db(m, sr, spoke, 0.0, 0.12) + z.get("gainDb", 0.0)
+        if "loopStart" in z:
+            turns = int(math.ceil((8.0 * sr - b) / (b - a))) + 1
+            row["corner"], row["corner_at"] = dsp.corner(np.concatenate([m[:b]] + [m[a:b]] * turns)[: 8 * sr], sr)
+            k = dsp.track_period(m, sr, a, b, f0)
+            row["loop_cents"] = None if k is None else float((k - claimed) * 100)
+            lo, hi = spoke + int(0.08 * sr), spoke + int(0.45 * sr)
+        else:
+            row["corner"], row["corner_at"] = max(dsp.corner(m, sr), dsp.corner(m, sr, 0.6))
+            if min(len(m) - int(0.01 * sr), spoke + int(0.45 * sr)) - (spoke + int(0.08 * sr)) >= 0.1 * sr:
+                lo, hi = spoke + int(0.08 * sr), min(len(m) - int(0.01 * sr), spoke + int(0.45 * sr))
         second = dsp.track_period(m, sr, lo, hi, f0)
         row["pitch_cents"] = None if second is None else float((second - claimed) * 100)
         # The build's notes hold what cannot be read off the result: how the note began before the fade, and the
@@ -132,8 +154,10 @@ def check_pack(folder):
             for r in by_root[root]:
                 if i:
                     prev = by_root[roots[i - 1]]
-                    r["step_db"] = float(r["loudness"] - np.mean([p["loudness"] for p in prev]))
-                    r["step_power_db"] = float(r["power_db"] - np.mean([p["power_db"] for p in prev]))
+                    r["step_db"] = float(r["body_db"] - np.mean([p["body_db"] for p in prev]))
+                    r["step_power_db"] = float(r["head_level_db"] - np.mean([p["head_level_db"] for p in prev]))
+    # The scale as the player plays it, for a soft and a hard touch (the two its own check uses).
+    info["_played"] = {v: dsp.as_played(folder, v) for v in (57, 121)}
     return info, rows, sounds
 
 
@@ -141,6 +165,10 @@ def judge(info, rows):
     """What fails and what is only weak, as text lines."""
     fails, weak = [], []
     tremolo = "tremolo" in info["id"]
+    for strength, played in info.get("_played", {}).items():
+        for (k1, f1, d1), (k2, f2, d2) in zip(played, played[1:]):
+            if abs(d2 - d1) > 3.0:
+                fails.append(f"{info['id']}: as played, key {k2} ({f2}) is {d2 - d1:+.1f} dB after the stroke against key {k1} ({f1}), touch {strength}")
     for r in rows:
         name = f"{info['id']}/{r['file']}"
         c = r["pitch_cents"]
@@ -157,19 +185,25 @@ def judge(info, rows):
                 weak.append(f"{name}: level {r['fade_db']:+.1f} dB where the loop closes")
             if r["loop_seconds"] < 0.6:
                 weak.append(f"{name}: short loop, {r['loop_seconds']:.2f} s")
-        if abs(r.get("step_db", 0.0)) > 2.0:
-            fails.append(f"{name}: {r['step_db']:+.1f} dB louder than the note below")
+        if abs(r.get("step_db", 0.0)) > 3.0:
+            weak.append(f"{name}: after the stroke {r['step_db']:+.1f} dB from the recording below")
         if abs(r.get("step_power_db", 0.0)) > 6.0:
-            weak.append(f"{name}: plain power {r['step_power_db']:+.1f} dB from the note below")
-        if "seam" in r and r["rise_s"] > 0.4:
-            weak.append(f"{name}: slow to speak, {r['rise_s']:.2f} s to full level")
+            weak.append(f"{name}: the stroke itself {r['step_power_db']:+.1f} dB from the note below")
+        if r["speaks_ms"] > (60.0 if "seam" in r else 30.0):
+            fails.append(f"{name}: speaks only after {r['speaks_ms']:.0f} ms")
+        if r["player_cents"] is not None and abs(r["player_cents"]) > 20.0:
+            fails.append(f"{name}: its first half second reads {r['player_cents']:+.0f} cents off in the player's measure")
+        if r.get("loop_cents") is not None and abs(r["loop_cents"]) > 15.0:
+            fails.append(f"{name}: the held part is {r['loop_cents']:+.0f} cents from the start of the note")
+        if r["corner"] > 4.0:
+            fails.append(f"{name}: a click at {r['corner_at']:.2f} s ({r['corner']:.0f} times its surroundings)")
         if r.get("swell_cut"):
             weak.append(f"{name}: the slow swell at the start was shortened on purpose (it began {-(r.get('cut_db') or 0):.0f} dB under the loudest moment)")
         elif r.get("cut_db") is not None and r["cut_db"] > -30.0:
             fails.append(f"{name}: the trim took away sound only {-r['cut_db']:.0f} dB under the loudest moment")
         if r["head_db"] is not None and r["head_db"] > -12.0:
             weak.append(f"{name}: the source itself begins at full level ({r['head_db']:.0f} dB)")
-        if r["peak_db"] > -0.3:
+        if r["peak_db"] > -4.5:
             fails.append(f"{name}: peak {r['peak_db']:.1f} dBFS")
         if r["source_noise_db"] is not None and r["source_noise_db"] < 50.0:
             weak.append(f"{name}: source hiss only {r['source_noise_db']:.0f} dB under the note")
@@ -264,14 +298,19 @@ def main(ids):
         line = dict(family=folder.parent.name, zones=len(rows), mb=round(size / 1e6, 2), pitch_max_cents=round(max(cents), 2) if cents else None,
                     pitch_unmeasured=sum(1 for r in rows if r["pitch_cents"] is None), loops=len(seams), seam_max=round(max(seams), 2) if seams else None,
                     swing_max_db=round(max((r["swing_db"] for r in rows if "seam" in r), default=0.0), 1),
-                    step_max_db=round(max(steps), 2) if steps else 0.0, step_power_max_db=round(max(psteps), 1) if psteps else 0.0,
+                    step_max_db=round(max(steps), 2) if steps else 0.0,
+                    played_step_max_db=round(max(dsp.worst_step(p)[0] for p in info["_played"].values()), 1), step_power_max_db=round(max(psteps), 1) if psteps else 0.0,
+                    speaks_max_ms=round(max(r["speaks_ms"] for r in rows), 0), speaks_median_ms=round(float(np.median([r["speaks_ms"] for r in rows])), 0),
+                    player_cents_max=round(max((abs(r["player_cents"]) for r in rows if r["player_cents"] is not None), default=0.0), 1),
+                    corner_max=round(max(r["corner"] for r in rows), 1), peak_max_db=round(max(r["peak_db"] for r in rows), 1),
                     head_worst_db=round(max(heads), 1) if heads else None, hnr_median_db=round(float(np.median(hnr)), 1) if hnr else None,
                     source_noise_worst_db=round(min(noise), 0) if noise else None, source_noise_unknown=len(rows) - len(noise),
                     rise_max_s=round(max(r["rise_s"] for r in rows), 2), fails=fails, weak=weak)
         summary[info["id"]] = dict(line, rows=rows)
         print(f"{info['id']:28s} {line['zones']:3d} z {line['mb']:5.2f} MB  pitch≤{line['pitch_max_cents']} ct  seam≤{line['seam_max']}  swing≤{line['swing_max_db']} dB  "
-              f"step≤{line['step_max_db']} dB (power {line['step_power_max_db']})  trimmed-away≤{line['head_worst_db']} dB  hnr {line['hnr_median_db']}  "
-              f"hiss≥{line['source_noise_worst_db']} dB ({line['source_noise_unknown']} unknown)  rise≤{line['rise_max_s']} s  "
+              f"as-played step≤{line['played_step_max_db']} dB (stroke {line['step_power_max_db']})  trimmed-away≤{line['head_worst_db']} dB  hnr {line['hnr_median_db']}  "
+              f"hiss≥{line['source_noise_worst_db']} dB ({line['source_noise_unknown']} unknown)  speaks≤{line['speaks_max_ms']:.0f} ms  "
+              f"player-cents≤{line['player_cents_max']}  corner≤{line['corner_max']}  peak≤{line['peak_max_db']}  "
               f"FAIL {len(fails)} weak {len(weak)}", flush=True)
         for f in fails:
             print("    FAIL", f)
