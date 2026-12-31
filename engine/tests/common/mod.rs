@@ -19,7 +19,7 @@ pub fn slot(kind: &str, params: &[(&str, f32)]) -> Slot {
 pub fn project() -> Project {
     Project {
         format: 1, name: "test".into(), by: String::new(), bpm: 120.0, beats_per_bar: 4, swing: 0.0, key: None, channels: Vec::new(), patterns: Vec::new(), playlist: Playlist::default(),
-        automations: Vec::new(), mixer: vec![strip(0)], markers: Vec::new(), samples: Vec::new(), game: GameInfo::default(),
+        automations: Vec::new(), mixer: vec![strip(0)], markers: Vec::new(), samples: Vec::new(), game: GameInfo::default(), sung: Vec::new(),
     }
 }
 pub fn channel(id: u32, kind: &str, params: &[(&str, f32)]) -> Channel {

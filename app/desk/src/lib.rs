@@ -12,6 +12,7 @@ pub mod midi;
 pub mod pump;
 pub mod say;
 pub mod session;
+pub mod sing;
 pub mod sound;
 pub mod work;
 

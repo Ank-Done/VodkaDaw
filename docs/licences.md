@@ -20,6 +20,10 @@ below. None of them forbids giving the program away or selling it, and none asks
 - **BSL-1.0** (Boost): free to use; the text goes along with copies of the source.
 - **WebView2** (the browser part of the window) is not in the installer's source: it is a part of Windows 11, and
   on Windows 10 the installer fetches Microsoft's own runtime, under Microsoft's terms.
+- **The singing program** (OpenUtau in the Chiaki build, MIT) and **its voice** (CHiAKi, under its maker's own
+  terms; vocoder Apache-2.0) are not in the installer and not in this repository. A person downloads them from their
+  maker with a button that names size, source and terms, or points at their own copy. VodkaDaw only starts the
+  program. `docs/singer.md` has the terms in short and what was checked.
 
 A release should carry this file. Before one, run `node tools/licences.mjs` again and read the groups at the end
 of the list: a licence that is new here (a copyleft one above all) is a decision for a person, not for a script.

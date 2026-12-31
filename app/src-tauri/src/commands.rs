@@ -281,6 +281,53 @@ pub async fn ask_save(app: AppHandle, kind: String, name: Option<String>) -> Sai
     .await
 }
 
+// ---- the singing voice (vodkadaw_desk::sing) ----
+
+#[tauri::command(async)]
+pub fn singer_status(p: P<'_>) -> Value {
+    p.session.singer_status()
+}
+
+/// Asks the person for the folder of the singing program. Null when they close the question; a sentence when
+/// the program is not in the folder they chose.
+#[tauri::command]
+pub async fn singer_choose(app: AppHandle) -> Said<Option<Value>> {
+    aside(move || {
+        let session = app.state::<Program>().session.clone();
+        let chosen = if session.home.contained {
+            rehearsal_answer(&session.home)
+        } else {
+            question(&app).set_title(say("Carpeta del programa de canto", "Folder of the singing program")).blocking_pick_folder().and_then(|c| c.into_path().ok())
+        };
+        let Some(path) = chosen else { return Ok(None) };
+        session.singer_chosen(&path).map(Some)
+    })
+    .await
+}
+
+/// Sings a line. It answers when the sound is in the project; how far it is comes as `singer` events.
+#[tauri::command]
+pub async fn sing(app: AppHandle, job: vodkadaw_desk::sing::score::Job) -> Said<Value> {
+    aside(move || app.state::<Program>().session.sing(job)).await
+}
+
+#[tauri::command]
+pub fn sing_stop(p: P<'_>) {
+    p.session.sing_stop();
+}
+
+/// Starts the download of the singing program. The page calls this only from the button that names its size,
+/// its source and the terms of the voice.
+#[tauri::command(async)]
+pub fn singer_fetch(p: P<'_>) -> Said<()> {
+    p.session.singer_fetch()
+}
+
+#[tauri::command]
+pub fn singer_fetch_stop(p: P<'_>) {
+    p.session.singer_fetch_stop();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

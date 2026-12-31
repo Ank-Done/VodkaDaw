@@ -74,6 +74,7 @@ fn one_note(kind: &str, preset: &str, params: &std::collections::BTreeMap<String
         markers: Vec::new(),
         samples: Vec::new(),
         game: Default::default(),
+        sung: Vec::new(),
     }
 }
 

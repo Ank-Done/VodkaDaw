@@ -3,7 +3,7 @@
 // fields missing; they get their defaults here, the same ones that model.rs names.
 import {
   type Automation, type Channel, type Clip, type ClipWhat, type Key, type Note, type Pattern, type Project, type Sample,
-  type Slot, type Strip, type Target, SCALES, PPQ, clamp, colorAt,
+  type Slot, type Strip, type Sung, type SungNote, type Target, SCALES, SUNG_LANGS, PPQ, clamp, colorAt,
 } from '../model'
 
 export const LIMITS = {
@@ -178,6 +178,28 @@ export function checkProject(raw: unknown): Checked {
     samples,
     game: { previewBar: int(isObj(raw.game) ? raw.game.previewBar : 0, 0, 100_000, 0) },
   }
+  // Lines for the singing voice: words are short, a line is one voice, and its clip must be a sound that is there.
+  const sungIds = new Set<number>()
+  const sung: Sung[] = []
+  for (const s of cut(list(raw.sung), 200)) {
+    if (!isObj(s)) { fixed++; continue }
+    const id = seen(sungIds, s.id)
+    if (id === null) continue
+    const notes: SungNote[] = []
+    for (const n of cut(list(s.notes), 2000)) {
+      if (!isObj(n)) { fixed++; continue }
+      const note = { t: int(n.t, 0, LIMITS.ticks, 0), d: int(n.d, 1, LIMITS.ticks, PPQ), n: int(n.n, 0, 127, 60), w: text(n.w).trim().slice(0, 40) }
+      if (notes.length && note.t < notes[notes.length - 1]!.t + notes[notes.length - 1]!.d) { fixed++; continue }
+      notes.push(note)
+    }
+    const clip = clips.find(c => c.id === s.clip && c.what.kind === 'audio')?.id
+    sung.push({
+      id, name: text(s.name), lang: SUNG_LANGS.find(l => l === s.lang) ?? 'es', voice: text(s.voice), at: int(s.at, 0, LIMITS.ticks, 0),
+      words: typeof s.words === 'string' ? s.words.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').slice(0, 20_000) : '',
+      notes, breath: num(s.breath, -1, 1, 0), power: num(s.power, -1, 1, 0), vibrato: num(s.vibrato, -1, 1, 0), ...(clip !== undefined ? { clip } : {}), ...(clip !== undefined && typeof s.sungBpm === 'number' && s.sungBpm >= 20 && s.sungBpm <= 400 ? { sungBpm: s.sungBpm } : {}),
+    })
+  }
+  if (sung.length) project.sung = sung
   return { ok: true, project, fixed }
 }
 

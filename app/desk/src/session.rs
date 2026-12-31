@@ -21,6 +21,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 mod files;
+mod singer;
 
 const PEAKS: usize = 1024;
 
@@ -50,6 +51,8 @@ pub struct Session {
     offered: Mutex<Option<Copy>>,
     to_open: Mutex<Option<String>>,
     pub exports: Exports,
+    /// The singing voice: one line or one download at a time.
+    pub singer: Arc<crate::sing::Singer>,
     midi: Midi,
     /// The channel of the project a MIDI keyboard plays.
     midi_channel: Arc<AtomicU32>,
@@ -107,6 +110,7 @@ impl Session {
             offered: Mutex::new(offered),
             to_open: Mutex::new(started_with),
             exports: Exports::default(),
+            singer: Arc::default(),
             midi: Midi::default(),
             midi_channel: Arc::new(AtomicU32::new(0)),
             audition: AtomicU64::new(0),
@@ -173,6 +177,8 @@ impl Session {
     pub fn close(&self) {
         self.quit.store(true, Relaxed);
         self.exports.stop();
+        self.singer.stop();
+        self.singer.stop_fetch();
         self.midi.close();
         self.sound.stop();
         self.studio.quit();
