@@ -3,7 +3,7 @@
 // installing. What somebody is editing at the same moment can never slip into it.
 //   node tools/installer.mjs "<who>" [--without-packs]
 // The recorded instruments (packs/, too big for the repository) are laid in from out/packs first. Without them the
-// build stops, unless --without-packs says that an installer without violins and saxophones is wanted.
+// build stops. --without-packs leaves them out, also when they are there: for an installer without violins and saxophones.
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -47,7 +47,7 @@ console.log(`VodkaDaw ${version} from ${commit.slice(0, 7)}`)
 // The recorded instruments: into packs/ of this project (the program beside the README finds them there), and from
 // there into the clean copy, where the bundle takes them as it takes the demos.
 const packs = join(root, 'packs')
-const laid = spawnSync(process.execPath, [join(root, 'tools', 'packs.mjs'), ...(existsSync(join(root, 'out', 'packs')) ? [] : ['--check'])], { cwd: root, stdio: 'inherit' })
+const laid = withoutPacks ? { status: 1 } : spawnSync(process.execPath, [join(root, 'tools', 'packs.mjs'), ...(existsSync(join(root, 'out', 'packs')) ? [] : ['--check'])], { cwd: root, stdio: 'inherit' })
 for (const e of readdirSync(join(tree, 'packs'))) if (e !== 'README.md') rmSync(join(tree, 'packs', e), { recursive: true, force: true })
 if (laid.status === 0) {
   for (const e of readdirSync(packs)) if (e !== 'README.md') cpSync(join(packs, e), join(tree, 'packs', e), { recursive: true })
