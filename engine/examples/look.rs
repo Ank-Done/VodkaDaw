@@ -12,13 +12,13 @@ fn strip(id: u32) -> Strip {
 fn project() -> Project {
     Project {
         format: 1, name: "Look".into(), by: String::new(), bpm: 120.0, beats_per_bar: 4, swing: 0.0, key: None, channels: Vec::new(), patterns: Vec::new(), playlist: Playlist::default(),
-        automations: Vec::new(), mixer: vec![strip(0)], markers: Vec::new(), samples: Vec::new(), game: GameInfo::default(),
+        automations: Vec::new(), mixer: vec![strip(0)], markers: Vec::new(), samples: Vec::new(), game: GameInfo::default(), sung: Vec::new(),
     }
 }
 fn channel(id: u32, kind: &str, params: &[(&str, f32)]) -> Channel {
     Channel {
         id, name: format!("{kind} {id}"), color: String::new(),
-        instrument: Instrument { kind: kind.into(), params: params.iter().map(|(k, v)| (k.to_string(), *v)).collect(), sample: None, preset: None },
+        instrument: Instrument { kind: kind.into(), params: params.iter().map(|(k, v)| (k.to_string(), *v)).collect(), sample: None, preset: None, pack: None },
         volume_db: 0.0, pan: 0.0, mute: false, solo: false, strip: 0, root: 60, choke: 0, hole: false,
     }
 }

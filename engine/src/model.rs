@@ -43,6 +43,9 @@ pub struct Project {
     pub samples: Vec<Sample>,
     #[serde(default)]
     pub game: GameInfo,
+    /// Lines for the singing voice (see `Sung`). The engine plays none of it: it plays the clip a line was sung into.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sung: Vec<Sung>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -114,6 +117,9 @@ pub struct Instrument {
     /// Which preset it started from, for the display.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preset: Option<String>,
+    /// The pack of recordings `multi` plays, by its id. A project file without it reads as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pack: Option<String>,
 }
 
 /// A piece of music for any number of channels. It is as long as `len`, whatever stands in it.
@@ -196,8 +202,36 @@ pub enum ClipWhat {
         /// The pitch in semitones, -24 to 24, without changing the length.
         #[serde(default, skip_serializing_if = "is_zero")]
         semitones: f32,
+        /// The sung notes of the recording that were moved by hand. The recording itself is never changed: these
+        /// are worked into the sound when the project is played or exported. Left out when there are none.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        tune: Vec<TuneNote>,
     },
     Automation { automation: u32 },
+}
+
+/// One sung note of a recording and what was done to it by hand. A note whose place, length and tone are as
+/// they were sung plays sample for sample as it was recorded.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TuneNote {
+    /// Where it lies in the recording: its first frame and the frame after its last, at the recording's rate.
+    pub s: u32,
+    pub e: u32,
+    /// Where it starts now and how long it is now, in the same frames.
+    pub at: u32,
+    pub len: u32,
+    /// The tone it was sung at and the tone it is to have, as MIDI numbers with a fraction.
+    pub was: f32,
+    pub pitch: f32,
+    /// How much of its own movement around that tone it keeps: 1 all of the vibrato, 0 a straight line.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub keep: f32,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub gain_db: f32,
+}
+fn is_one(v: &f32) -> bool {
+    *v == 1.0
 }
 
 /// A value that moves. It acts where a clip of it lies in the playlist.
@@ -311,4 +345,63 @@ pub struct GameInfo {
     /// The bar from which the map list plays the song.
     #[serde(default)]
     pub preview_bar: u32,
+}
+
+/// A line to be sung: notes with words on them. A singing program outside (docs/singer.md) turns it into a sound,
+/// which lies in the song as an ordinary audio clip. Kept here so that the words can be changed and sung again.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Sung {
+    pub id: u32,
+    #[serde(default)]
+    pub name: String,
+    /// How the words are said: "es" (Spanish as sung in Latin America), "es-ES" (as in Spain), "en" or "ja".
+    #[serde(default = "spanish")]
+    pub lang: String,
+    /// The name of the voice's folder in the singing program. Empty: the first one found.
+    #[serde(default)]
+    pub voice: String,
+    /// Where in the song the line starts.
+    #[serde(default)]
+    pub at: Ticks,
+    /// The words as they were typed, before they were spread over the notes.
+    #[serde(default)]
+    pub words: String,
+    /// One voice: sorted by t, never two at once.
+    #[serde(default)]
+    pub notes: Vec<SungNote>,
+    /// -1 to 1 each; 0 is the voice as it is. Air in the voice, how hard it pushes, how much it wavers on long notes.
+    #[serde(default)]
+    pub breath: f32,
+    #[serde(default)]
+    pub power: f32,
+    #[serde(default)]
+    pub vibrato: f32,
+    /// The clip of the playlist this line was last sung into. It counts only while it plays `sample`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip: Option<u32>,
+    /// The sound of the last take, among the project's samples. Every clip that plays it is this line's voice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample: Option<u32>,
+    /// The tempo of the song when that was done. The clip is a recording: at another tempo it no longer fits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sung_bpm: Option<f64>,
+    /// Where the line started then: the clip that still lies as it was put is told by it from one that was arranged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sung_at: Option<Ticks>,
+}
+fn spanish() -> String {
+    "es".to_string()
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SungNote {
+    pub t: Ticks,
+    pub d: Ticks,
+    /// MIDI number.
+    pub n: u8,
+    /// The syllable. It ends in "-" when its word goes on with the next note; "-" alone holds the syllable before
+    /// it; empty is sung as "la".
+    #[serde(default)]
+    pub w: String,
 }

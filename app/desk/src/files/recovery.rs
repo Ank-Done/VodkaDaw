@@ -23,8 +23,11 @@ pub struct Copy {
 
 pub struct Recovery {
     folder: PathBuf,
-    /// Sounds already written for this session, so each goes to the disk once.
-    written: std::collections::HashSet<u32>,
+    /// Sounds already written for this session, so each goes to the disk once: by number, and which sound it
+    /// was. The number alone says too little, because another project that is opened counts its sounds from 1
+    /// again. A weak hold: it keeps no sound of a project that is gone in memory, and it can never be taken for a
+    /// newer sound that happens to lie at the same address.
+    written: std::collections::HashMap<u32, std::sync::Weak<Vec<u8>>>,
 }
 
 /// Opens the folder of copies. The second value is what an earlier session left behind without ending in order,
@@ -58,9 +61,9 @@ impl Recovery {
         // The sounds first: a copy must never name a sound that is not there.
         for sample in project["samples"].as_array().map(Vec::as_slice).unwrap_or_default() {
             let Some(id) = sample["id"].as_u64().and_then(|id| u32::try_from(id).ok()) else { continue };
-            let Some(kept) = store.get(id).filter(|_| !self.written.contains(&id)) else { continue };
+            let Some(kept) = store.get(id).filter(|_| !self.holds(id, store)) else { continue };
             if write_whole(&self.sound_file(id), &kept.bytes) {
-                self.written.insert(id);
+                self.written.insert(id, std::sync::Arc::downgrade(&kept.bytes));
             }
         }
         let copy = Copy { at: now_ms(), path: path.map(str::to_string), project: project.clone() };
@@ -71,6 +74,21 @@ impl Recovery {
             let _ = std::fs::remove_file(old);
         }
         done
+    }
+
+    /// True when the sound the project has under this number now is on the disk for the copies of this sitting.
+    pub fn holds(&self, id: u32, store: &Store) -> bool {
+        match (self.written.get(&id), store.get(id)) {
+            (Some(written), Some(kept)) => std::sync::Weak::ptr_eq(written, &std::sync::Arc::downgrade(&kept.bytes)),
+            _ => false,
+        }
+    }
+
+    /// Another project came in: its sounds have the numbers of the old ones. The copies of the old project go,
+    /// because the files of their sounds are about to be written over, and nothing counts as written.
+    pub fn replaced(&mut self) {
+        self.forget();
+        self.written.clear();
     }
 
     fn sound_file(&self, id: u32) -> PathBuf {
@@ -84,7 +102,9 @@ impl Recovery {
             let (Some(id), Some(file)) = (sample["id"].as_u64().and_then(|id| u32::try_from(id).ok()), sample["file"].as_str()) else { continue };
             let Ok(bytes) = std::fs::read(self.sound_file(id)) else { continue };
             if bytes.len() as u64 <= super::decode::MAX_FILE_BYTES && store.put(id, sample["name"].as_str().unwrap_or(file), file, bytes).is_ok() {
-                self.written.insert(id);
+                if let Some(kept) = store.get(id) {
+                    self.written.insert(id, std::sync::Arc::downgrade(&kept.bytes));
+                }
             }
         }
     }
@@ -168,6 +188,40 @@ mod tests {
         assert!(second.keep(&serde_json::json!({ "name": "Changed again" }), None, &store));
         drop(second);
         assert_eq!(open(&home).1.expect("unsaved work").project["name"], "Changed again");
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn a_sound_of_another_project_with_the_same_number_is_written_anew() {
+        let data = std::env::temp_dir().join(format!("vodkadaw-recovery-numbers-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&data);
+        std::fs::create_dir_all(&data).expect("folder");
+        let home = Home { data: data.clone(), music: None, documents: None, demos: None, games: Vec::new(), contained: true };
+        let (mut recovery, _) = open(&home);
+        let voice = |hz: f32| vodkadaw_engine::Sound::new(48_000, 1, (0..4800).map(|i| (i as f32 * hz / 48_000.0 * std::f32::consts::TAU).sin() * 0.5).collect());
+
+        // A take in the first song is sound 1, and a copy holds it.
+        let mut first = Store::default();
+        let one = first.add_sound("Voice 1", &voice(220.0)).expect("sound");
+        assert!(!recovery.holds(one.sample.id, &first));
+        assert!(recovery.keep(&serde_json::json!({ "samples": [one.sample] }), None, &first));
+        assert!(recovery.holds(one.sample.id, &first));
+
+        // Another project is opened: it counts its sounds from 1 again. A take in it is sound 1 too.
+        let mut second = Store::default();
+        let other = second.add_sound("Voice 1", &voice(330.0)).expect("sound");
+        assert_eq!(other.sample.id, one.sample.id);
+        assert_ne!(other.bytes, one.bytes);
+        assert!(!recovery.holds(other.sample.id, &second), "this voice is on no disk yet: its own file must stay");
+        assert!(recovery.keep(&serde_json::json!({ "samples": [other.sample] }), None, &second));
+        assert!(recovery.holds(other.sample.id, &second));
+        let on_disk = std::fs::read(recovery.sound_file(other.sample.id)).expect("the sound of the copy");
+        assert!(on_disk == *other.bytes, "the copy holds the voice of the song it is a copy of");
+
+        // With the store the copies of the old project go, and nothing counts as written.
+        recovery.replaced();
+        assert!(recovery.count() == 0 && !recovery.holds(other.sample.id, &second));
+        recovery.end();
         let _ = std::fs::remove_dir_all(&data);
     }
 }

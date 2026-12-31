@@ -5,6 +5,8 @@ pub mod delay;
 pub mod env;
 pub mod half;
 pub mod osc;
+pub mod pitch;
+pub mod psola;
 pub mod stretch;
 pub mod svf;
 
@@ -112,9 +114,11 @@ pub struct Ctx {
     /// Where the song stands at the start of this block, in quarter notes.
     pub beat: f64,
     pub playing: bool,
+    /// The notes of the song's key, one bit for each of the twelve (bit 0 is C). All twelve when it has none.
+    pub key: u16,
 }
 impl Ctx {
     pub fn new(rate: f32) -> Self {
-        Ctx { rate, bpm: 120.0, beats_per_bar: 4, beat: 0.0, playing: false }
+        Ctx { rate, bpm: 120.0, beats_per_bar: 4, beat: 0.0, playing: false, key: 0xFFF }
     }
 }

@@ -144,7 +144,10 @@ pub fn open(app: &AppHandle, stay_back: bool, web_data: Option<std::path::PathBu
         let app = watched.app_handle();
         let program = app.state::<Program>();
         remember(&watched, &memory);
-        if program.leaving.load(Relaxed) || !program.session.unsaved() {
+        // A take that is being recorded comes into its song before anything else: after that the song has
+        // unsaved work in it whatever the page has said so far, and the question below is asked about it.
+        let took = !program.leaving.load(Relaxed) && program.session.take_before_leaving();
+        if program.leaving.load(Relaxed) || (!took && !program.session.unsaved()) {
             return;
         }
         api.prevent_close();

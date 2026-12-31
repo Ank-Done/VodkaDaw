@@ -206,7 +206,7 @@ function Start(): JSX.Element {
 /** First steps: a few lines and the ten keys one needs. */
 function Help(): JSX.Element {
   const t = useT()
-  const lines = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'] as const
+  const lines = ['1', '2', '3', '4', '5', '6', '7', '8', 'lines', '9', '10', '11'] as const
   const keys = [['Space', 'space'], ['F5', 'f5'], ['F6', 'f6'], ['F7', 'f7'], ['F9', 'f9'], ['Ctrl+Z', 'undo'], ['Ctrl+B', 'repeat'], ['Ctrl+P', 'newPattern'], ['Ctrl+S', 'save'], ['Ctrl+E', 'export']] as const
   return (
     <Frame wide title={t('help.title')} foot={<><button className="btn" onClick={() => setUi({ dialog: 'keys' })}>{t('file.keys')}</button><button className="btn main" autoFocus onClick={close}>{t('keys.close')}</button></>}>

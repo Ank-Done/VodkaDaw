@@ -62,11 +62,62 @@ its eighths at 96, 120 and 150 beats a minute. Two seconds of stereo drums take 
 Weak: a single voice or a bass line with no hits is cut where the pieces fit best, not at its own period, so a
 long stretch of a solo voice can sound doubled. Hits closer than 60 ms count as one.
 
+### A voice: its pitch, and notes moved by hand
+
+`dsp::pitch` finds the pitch of one voice between 70 and 1100 Hz. A copy of the sound at about 11 kHz is compared
+with itself shifted in time (512 samples, the first shift that is nearly as alike as the best one, so the octave
+below is not taken for the note); a slip of an octave against the measurements around it is put right; the exact
+length of a period is then read at the full rate over three periods. `track` does it for a recording, a hundred
+times a second; `Tracker` while the sound arrives, every 5 ms, and says how long ago each measurement lies.
+`notes` cuts a recording into its sung notes: a new note where the calm line (the middle of 200 ms) stays more
+than 0.6 semitones away, pieces under 50 ms join their neighbour, and the consonant in front of a note (up to
+120 ms) belongs to it.
+
+A sound clip may carry `tune`, a list of sung notes that were moved by hand (`TuneNote`: where the note lies in
+the recording, where it starts and how long it is now, the tone it was sung at and the tone it is to have, how
+much of its own movement it keeps, its level). It is left out of the file when empty, so old files are as they
+were. `compile` asks the bank for the recording with these notes worked in (`Bank::tuned`, by sound and notes,
+the last three kept; the pitch of a recording is measured once) and plays the result like any file: live and
+export are the same sound, and a fitted or pitched clip is fitted after the tuning. Notes from a project file are data from anywhere: one that lies outside the recording, is to be less than half or more than twice as long as it was sung, is more than two octaves away, has a tone that is no MIDI number (0 to 127), or lies over the note before it, is left out (`psola::sane`; the page drops the same ones in `check.ts`, and both are run over the same lists in `engine/tests/data/tune_cases.json`, which the page's test writes). Each moved note is made once and kept without its level (`psola::piece`), so a drag makes one note again and not the whole recording; the lock over what is kept is held only to look up and to put in, never while a pitch is measured or a note is made. Kept: 96 MB of notes and 96 MB of whole forms that no plan plays any more; a form that a plan plays is never dropped.
+
+The work is `dsp::psola::retune`. Where the voice sings, each period has one burst (the loudest moment, followed
+from period to period); a grain of two periods is cut around each burst and laid down again at the distance the
+new tone asks for. The shape of each grain is untouched, and with it the mouth of the singer (the formants): a
+note two semitones up is the same voice two semitones up, not a smaller person. Where nothing is sung (breath,
+s, t, k) the recording is copied as it is. A note that is as it was sung, and everything between the notes, comes
+back sample for sample; a moved note gives way to the recording over 3 ms at each end.
+
+Measured on made voices (`tests/voice.rs`: five vowels made of a buzz through three resonances, vibrato, breath
+30 to 20 dB under the voice): the pitch of a recording from 80 to 1000 Hz, 16800 measurements, none an octave
+off, none missed, 1.7 cents off on average and 14.6 at worst; while it arrives, 31740 measurements, the same.
+Notes moved by up to 7 semitones (110 to 830 Hz) land within 2.4 cents; the level stays within 1.3 dB for moves
+of up to 4 semitones (4.5 dB at 7, where a tone passes its first resonance); no step sharper than 1.8 times the
+voice's own. The mouth, read by fitting the known resonances to the overtones, moves by at most 0.7 semitones
+for moves of up to a semitone and 1.25 for moves of 3 to 7, for voices up to 300 Hz. A vibrato of 50 cents made
+flat keeps 2.5 cents of swing. The consonant of a moved note differs from the recording by 4e-9.
+
+The tuner (`fx::tune`) is the same grains laid down while the sound arrives (`psola::Shifter`), led by the
+`Tracker`. Measured: held notes 35 cents flat (120 to 670 Hz) come out within 0.09 cents of the key note, the
+mouth within 0.3 semitones, no step sharper than the voice's own; a vibrato of 50 cents keeps 9.4 cents of swing
+through the robot and all of it through the natural setting, whose note then sits 6 cents off its centre; `size`
+at +4 moves the mouth by 4.05 semitones; breath and hiss come out as they went in (under 1e-5 apart), 30.8 ms
+late; a click through a strip with the tuner and one through a plain strip leave on the same frame. The sound
+thread asks for no memory with a tuner at work (`tests/realtime.rs`).
+
+Weak: above 300 Hz the overtones lie too far apart to read the mouth from them, so nothing is claimed there.
+The tuner makes the whole song 30.8 ms late while it is in the mixer, also for keys played by hand. It uses a
+pitch measurement 16 ms before the sound it is about is laid down: held back for those 16 ms, a robot left 3.5
+cents of a vibrato, not 9.4, but a held note read 1.1 semitones duller, so the colour of the voice was chosen.
+Two voices at once, or a voice over music, are not one pitch: the notes found are those of the louder, or none.
+A creaky or very breathy voice gives fewer notes than were sung. No real voice was measured, and none was
+judged by ear.
+
 ## Changes without clicks
 
 | What happens | What the engine does |
 |---|---|
 | A knob is turned (`Remote::param`) | The value glides there in 20 ms. A choice or a whole number jumps. |
+| A hand holds a knob (`Remote::hold`) | Its automation does not write it: the hand is heard. Let go, the automation glides back to its line within 80 ms (a choice jumps). A hold that is not said again for two seconds ends the same way, and a new plan keeps the holds of the last two seconds: they are said again right behind it. Eight knobs can be held at once. |
 | Volume, pan, mute of a channel or strip | The gain follows within about 4 ms, on a ramp. |
 | A new plan while playing | What still exists (same channel id and instrument, same strip id, same effect in the same place) keeps its sound and its tails. What is gone fades for 5 ms first, then the plans are swapped. Notes that sound end when they were to end; no note is started twice. |
 | Seek, loop turn, pause | Held notes are let go (they ring out as after a key is lifted), audio clips fade for 5 ms. |
@@ -78,7 +129,7 @@ long stretch of a solo voice can sound doubled. Hits closer than 60 ms count as 
 - Every channel plays into one strip; a strip plays into its `out` (the master, strip 0, if nothing else is said) and into its sends. Strips are worked in an order in which every strip comes after all that play into it.
 - **A loop is refused**: `compile` takes away the way that would close it (a send is dropped, an output goes to the master) and names it in `Plan.notes`.
 - **Solo** on a strip keeps that strip, all that play into it and all it plays into.
-- **Everything arrives together.** An effect that holds the sound back (the limiter: 2.5 ms) makes its strip late. `compile` adds the same delay on every other way, so two ways never smear, and `Plan.latency` says how late the master is; `render` cuts that off. A side-chain key is not delayed to match (it would be early by at most the limiter's 2.5 ms).
+- **Everything arrives together.** An effect that holds the sound back (the limiter: 2.5 ms) makes its strip late. `compile` adds the same delay on every other way, so two ways never smear, and `Plan.latency` says how late the master is; `render` cuts that off. An effect that listens to another strip (`listens`) hears it in step with the sound it works on: the key waits in a line of its own for the effects before the listener (`SlotPlan::key_delay`), and when the key is the later one, everything that comes into the listening strip waits for it. A song in which no late effect lies before a listening effect or on its key (all the demos: their limiters are on the master) plays sample for sample as before.
 - **Meters**: `Remote::state` gives the highest level of every channel and every strip (left and right) since its last call, in the project's order.
 - **The master's guard**: after everything, a gain that falls at once and comes back in 80 ms keeps every sample at or under 0.9886 (−0.1 dB). It is a safety net, not a limiter: it reacts to samples, and it can be heard when it has to work hard. A number that is no number silences the output for that block and clears every unit. For loudness, put a `limiter` on the master.
 
@@ -114,6 +165,7 @@ Each effect was measured (`engine/tests/effects.rs`); the numbers are in "What w
 | `drive` | Soft, hard and fold are bent at four times the rate, so they make overtones but no false tones. Crush is left raw on purpose. |
 | `gate` | Sixteen steps (`step1`..`step16`, each 0 to 1) counted from the start of the song. Open while the song stands. |
 | `width` | Widens or narrows what differs between the sides; below `bassMono` that difference is taken out, so the bass sits in the middle; the middle is never filtered. |
+| `tune` | The voice tuner. `key` 0 takes the key of the song (`Ctx::key`, twelve bits), 1 to 12 a root with `scale`. `speed` from natural (the note as a whole is moved, slides and vibrato stay) to robot (every moment is held on the note). `amount` how much of the way, `transpose` in semitones, `size` makes the mouth bigger or smaller and is 0 for "as it is". It makes its strip 30.8 ms late (1478 frames at 48 kHz: two periods of the lowest voice and a little); the other strips wait for it. What is not sung passes through unchanged. |
 | `limiter` | Looks 2 ms ahead and rebuilds the wave between the samples (eight points for each sample), so the ceiling holds for what a player's converter makes of the file, not only for the samples. It makes its strip 2.5 ms late (120 frames at 48 kHz). |
 
 ## Export
@@ -179,7 +231,7 @@ What the parts cost alone (`bench units`, four notes struck twice a second, shar
 - The hats are thinner than the games' own: fewer overtones in the top band. The other drums compare well in the pictures.
 - The sampler does not filter before reading a file far above its pitch.
 - The master's guard is not a limiter (see above). A new project should carry a `limiter` on its master.
-- The organ ignores a note's own pan. The side-chain key is not delayed to match a late strip.
+- The organ ignores a note's own pan.
 - An effect's tail is lost when its strip is removed while it rings (it fades in 5 ms).
 - FLAC files are a few percent larger than from a specialised encoder.
 - Speed: 44 % of one core for the song of the goal, not the third that was asked. It was measured on one machine with other work running beside it.

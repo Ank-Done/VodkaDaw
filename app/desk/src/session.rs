@@ -21,6 +21,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 mod files;
+mod singer;
+mod voice;
 
 const PEAKS: usize = 1024;
 
@@ -50,7 +52,13 @@ pub struct Session {
     offered: Mutex<Option<Copy>>,
     to_open: Mutex<Option<String>>,
     pub exports: Exports,
+    /// The singing voice: one line or one download at a time.
+    pub singer: Arc<crate::sing::Singer>,
     midi: Midi,
+    /// The microphone. Closed until the person turns it on.
+    pub mic: crate::mic::Mic,
+    /// How many takes this sitting has named.
+    takes: AtomicU32,
     /// The channel of the project a MIDI keyboard plays.
     midi_channel: Arc<AtomicU32>,
     /// Counts the sounds asked to be heard, so that a long file that finishes decoding late does not play over a newer wish.
@@ -78,6 +86,11 @@ impl Session {
         if let Some(path) = started_with.as_deref().map(Path::new) {
             if path.is_file() { grants.write(path) } else { grants.read(path) }
         }
+        // The packs of recordings are sounds of the catalog from the first moment on. A broken one is left out.
+        for line in crate::packs::offer_all(&crate::packs::places(Some(&home.data), home.demos.as_deref())) {
+            eprintln!("vodkadaw: a pack of recordings was left out: {line}");
+        }
+        crate::packs::keep_memory_low();
         let studio = Studio::new(48_000);
         let (mut recovery, offered) = crate::files::recovery::open(&home);
         if let Some(copy) = &offered {
@@ -96,6 +109,7 @@ impl Session {
             }),
         );
         let keyboard = settings.midi.clone();
+        let mic = crate::mic::Mic::new(home.file("takes"), tell.clone(), voice::place_of(studio.clone(), sound.meter.clone()));
         let session = Arc::new(Session {
             home,
             studio: studio.clone(),
@@ -107,7 +121,10 @@ impl Session {
             offered: Mutex::new(offered),
             to_open: Mutex::new(started_with),
             exports: Exports::default(),
+            singer: Arc::default(),
             midi: Midi::default(),
+            mic,
+            takes: AtomicU32::new(0),
             midi_channel: Arc::new(AtomicU32::new(0)),
             audition: AtomicU64::new(0),
             heard: Mutex::new(Vec::new()),
@@ -124,6 +141,13 @@ impl Session {
             let late = f64::from(state.latency) / rate + f64::from(meter.filter_us.load(Relaxed)) / 1e6;
             to_page.tell("engine", json!({ "at": state.at, "playing": state.playing, "load": state.load, "voices": state.voices, "strips": state.strips, "channels": state.channels, "count": state.count, "latency": late }));
         });
+        // A take that ends by itself comes into the song as one that was stopped by hand.
+        let to_song = Arc::downgrade(&session);
+        session.mic.when_ended(Arc::new(move |take, why| {
+            if let Some(session) = to_song.upgrade() {
+                session.take_ended(take, why);
+            }
+        }));
         let keeper = session.clone();
         std::thread::Builder::new().name("vodkadaw-keeper".into()).spawn(move || keeper.keep(keyboard, start.copy_every))?;
         Ok(session)
@@ -159,7 +183,26 @@ impl Session {
         let path = hold(&self.work).path.clone();
         let done = hold(&self.recovery).keep(&project, path.as_deref(), &hold(&self.studio.store));
         hold(&self.work).copied();
+        if done {
+            // The takes whose sounds the copy holds need their own files no longer.
+            let recovery = hold(&self.recovery);
+            let store = hold(&self.studio.store);
+            self.mic.safe(&|id| recovery.holds(id, &store));
+        }
         done
+    }
+
+    /// Another project comes in, with sounds of its own. A take that still runs is not part of it, the takes of
+    /// the old project that are safe nowhere else wait in the list again, and what the copies knew about the old
+    /// sounds is void: the new ones have the same numbers.
+    pub(crate) fn replace_sounds(&self, fresh: crate::files::store::Store) {
+        self.mic.shelve();
+        self.mic.let_go_of_placed();
+        let mut recovery = hold(&self.recovery);
+        *hold(&self.studio.store) = fresh;
+        recovery.replaced();
+        drop(recovery);
+        hold(&self.work).forgot();
     }
 
     /// The work is on the disk, or the person left it behind: copies of it must not be offered after a crash,
@@ -173,12 +216,17 @@ impl Session {
     pub fn close(&self) {
         self.quit.store(true, Relaxed);
         self.exports.stop();
+        self.singer.stop();
+        self.singer.stop_fetch();
         self.midi.close();
+        self.mic.close();
         self.sound.stop();
         self.studio.quit();
         // A window closed while it still asks about the work of a crash has not answered: it asks again next time.
         if !hold(&self.work).offer_open {
             hold(&self.recovery).end();
+            // The same for the takes that are in this song: saved, or left behind on purpose.
+            self.mic.safe(&|_| true);
         }
     }
 
@@ -240,6 +288,11 @@ impl Session {
         if value.is_finite() {
             self.studio.desk().remote.param(target, value);
         }
+    }
+
+    /// A hand takes a knob or lets it go: see `Remote::hold`.
+    pub fn hold_param(&self, target: &Target, on: bool) {
+        self.studio.desk().remote.hold(target, on);
     }
 
     pub fn transport(&self, cmd: Cmd) {

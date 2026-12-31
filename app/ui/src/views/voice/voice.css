@@ -1,0 +1,46 @@
+/* The voice view: a narrow column of words and buttons at the left, the picture beside it. */
+.voice { position: absolute; inset: 0; display: flex; }
+.voice-side { flex: none; width: 216px; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; background: var(--bg1); border-right: 1px solid var(--line); }
+.voice-canvas { flex: 1 1 0; min-width: 0; height: 100%; display: block; }
+.voice-wide { width: 100%; justify-content: center; height: 28px; }
+.voice-text { margin: 0; font-size: 12px; line-height: 1.45; color: var(--text2); }
+.voice-text.warn { color: var(--warn); }
+.voice-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.voice-field > .btn { justify-content: space-between; width: 100%; }
+.voice-pair { display: flex; justify-content: space-between; gap: 8px; }
+.voice-grow { flex: 1 1 0; min-width: 0; }
+.voice-check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text); cursor: pointer; }
+.voice-check.off { color: var(--text3); cursor: default; }
+.voice-left { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
+
+.voice-tone { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.voice-note { font-size: 40px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.voice-cents { position: relative; width: 100%; height: 14px; border-radius: 3px; background: var(--bg0); overflow: hidden; }
+/* The tenth of a semitone on each side of the middle that counts as in tune. */
+.voice-cents-mid { position: absolute; left: 40%; width: 20%; top: 0; bottom: 0; background: var(--bg3); }
+.voice-needle { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 1px; background: var(--warn); transition: left 90ms linear; }
+.voice-needle.good { background: #6fc3d6; }
+
+.voice-level { position: relative; height: 8px; border-radius: 2px; background: var(--bg0); overflow: hidden; }
+.voice-level-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #6fc3d6; }
+.voice-peak { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -2px; background: var(--text); }
+.voice-peak.over { background: var(--rec); }
+
+/* In the top bar for as long as the microphone is open. */
+/* It lies in the free stretch of the top bar, left of the load meter: over nothing that is read or pressed. */
+.mic-badge { flex: none; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; margin-right: 4px; border-radius: 13px; background: var(--bg4); border: 1px solid var(--line2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+/* A narrow window has no room for the words beside the bar's own buttons: the dot and the microphone say it. */
+@media (max-width: 1239px) { .mic-badge .mic-words { display: none; } .mic-badge { padding: 0 8px; } }
+.mic-badge.rec { border-color: var(--rec); }
+.mic-dot { width: 8px; height: 8px; border-radius: 50%; background: #6fc3d6; }
+.mic-badge.rec .mic-dot { background: var(--rec); animation: mic-beat 1s ease-in-out infinite; }
+@keyframes mic-beat { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .mic-badge.rec .mic-dot { animation: none; } }
+
+/* In a narrow window the name of the recording gives way first, down to a readable rest, and the row stands closer:
+   the words on the other buttons stay whole. */
+.btn.voice-pick { min-width: 84px; flex-shrink: 1000; }
+@media (max-width: 1140px) {
+  .voice-pick ~ .sep { display: none; }
+  .btn.voice-pick, .voice-pick ~ .btn { padding-left: 5px; padding-right: 5px; }
+}

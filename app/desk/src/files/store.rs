@@ -83,6 +83,18 @@ impl Store {
         Ok(self.keep(name, bytes, &ending, sound))
     }
 
+    /// A sound that was made here and never was a file: a take of the microphone. It is kept as FLAC with 24
+    /// bits, and what plays is exactly what that file holds. It does not go through the reader of files, whose
+    /// limits are for what comes from outside: our own recorder keeps its takes short enough for a project.
+    pub fn add_sound(&mut self, name: &str, sound: &Sound) -> Said<Kept> {
+        const SCALE: f32 = (1u32 << 23) as f32;
+        let whole: Vec<i32> = sound.data.iter().map(|x| if x.is_finite() { (x * SCALE).round().clamp(-SCALE, SCALE - 1.0) as i32 } else { 0 }).collect();
+        let mut packed = Vec::new();
+        flac_exact(&whole, sound.channels, sound.rate, 24, &mut packed).map_err(|e| crate::say::say_with("No se pudo guardar la grabación.", "The recording could not be kept.", e))?;
+        let exact = Sound::new(sound.rate, sound.channels, whole.iter().map(|v| *v as f32 / SCALE).collect());
+        Ok(self.keep(Path::new(&format!("{name}.flac")), packed, "flac", exact))
+    }
+
     fn keep(&mut self, named: &Path, bytes: Vec<u8>, ending: &str, sound: Sound) -> Kept {
         let (bytes, ending) = to_keep(bytes, ending, &sound);
         let id = self.next.max(self.by_id.keys().next_back().map_or(0, |id| id + 1)).max(1);

@@ -21,6 +21,14 @@ pub struct Desk {
 }
 
 impl Desk {
+    /// The song, or one pattern round and round.
+    pub fn mode(&self) -> Mode {
+        self.mode
+    }
+    /// The stretch of the song that goes round, when one is set. As the engine reads it: an empty one is none.
+    pub fn looped(&self) -> Option<(Ticks, Ticks)> {
+        self.looped.filter(|(start, end)| end > start)
+    }
     pub fn transport(&mut self, t: Transport) {
         match t {
             Transport::Mode(mode) => self.mode = mode,

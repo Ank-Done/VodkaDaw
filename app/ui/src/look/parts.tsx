@@ -3,6 +3,7 @@
 import { type JSX, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Icon, type IconName } from './icons'
 import { type MenuItem, openMenu } from './Menu'
+import { typedNumber } from './typed'
 
 export function IconBtn(p: { icon: IconName; hint: string; on?: boolean; onClick: (e: React.MouseEvent) => void; small?: boolean; quiet?: boolean; className?: string; disabled?: boolean }): JSX.Element {
   return (
@@ -58,7 +59,7 @@ export function NumberDrag(p: { value: number; min: number; max: number; step?: 
     node.addEventListener('wheel', wheel, { passive: false })
     return () => node.removeEventListener('wheel', wheel)
   }, [])
-  const commit = () => { const v = Number((typing ?? '').replace(',', '.')); setTyping(null); if (Number.isFinite(v) && v > 0) p.onSet(fit(v)) }
+  const commit = () => { const v = typedNumber(typing ?? '', p.min, p.max); setTyping(null); if (v !== null) p.onSet(v) }
   if (typing !== null) return (
     <input className="field" style={{ width: p.width ?? 64, textAlign: 'center' }} autoFocus value={typing} onChange={e => setTyping(e.target.value)} onFocus={e => e.target.select()} onBlur={commit}
       onKeyDown={e => { e.stopPropagation(); if (e.key === 'Enter') commit(); else if (e.key === 'Escape') setTyping(null) }} />

@@ -1,14 +1,17 @@
 // Builds the Windows installer from the last commit, in a clean copy of the project (out/installer-tree), and lays it
 // down beside this project's README as VodkaDaw-Setup.exe, with VodkaDaw.exe, the program itself, which runs without
 // installing. What somebody is editing at the same moment can never slip into it.
-//   node tools/installer.mjs "<who>"
+//   node tools/installer.mjs "<who>" [--without-packs]
+// The recorded instruments (packs/, too big for the repository) are laid in from out/packs first. Without them the
+// build stops. --without-packs leaves them out, also when they are there: for an installer without violins and saxophones.
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, readFileSync, readdirSync, statSync, symlinkSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const [who] = process.argv.slice(2)
+const [who] = process.argv.slice(2).filter(a => !a.startsWith('--'))
+const withoutPacks = process.argv.includes('--without-packs')
 if (!who) {
   console.error('Usage: node tools/installer.mjs "<who>"')
   process.exit(2)
@@ -41,6 +44,20 @@ if (left) {
 const version = JSON.parse(readFileSync(join(tree, 'app', 'src-tauri', 'tauri.conf.json'), 'utf8')).version
 console.log(`VodkaDaw ${version} from ${commit.slice(0, 7)}`)
 
+// The recorded instruments: into packs/ of this project (the program beside the README finds them there), and from
+// there into the clean copy, where the bundle takes them as it takes the demos.
+const packs = join(root, 'packs')
+const laid = withoutPacks ? { status: 1 } : spawnSync(process.execPath, [join(root, 'tools', 'packs.mjs'), ...(existsSync(join(root, 'out', 'packs')) ? [] : ['--check'])], { cwd: root, stdio: 'inherit' })
+for (const e of readdirSync(join(tree, 'packs'))) if (e !== 'README.md') rmSync(join(tree, 'packs', e), { recursive: true, force: true })
+if (laid.status === 0) {
+  for (const e of readdirSync(packs)) if (e !== 'README.md') cpSync(join(packs, e), join(tree, 'packs', e), { recursive: true })
+} else if (withoutPacks) {
+  console.error('BUILDING WITHOUT THE RECORDED INSTRUMENTS, as --without-packs asks.')
+} else {
+  console.error('Not built: the installer would have no recorded instruments. Make them (out/packs), or pass --without-packs.')
+  process.exit(1)
+}
+
 // The screens: with the libraries that are installed already. A junction needs no rights of an administrator.
 const modules = join(tree, 'app', 'ui', 'node_modules')
 if (!existsSync(modules)) symlinkSync(join(root, 'app', 'ui', 'node_modules'), modules, 'junction')
@@ -64,6 +81,6 @@ if (!file) {
 }
 const made = join(root, 'VodkaDaw-Setup.exe')
 copyFileSync(join(folder, file), made)
-// It finds the demo songs in the folder `demos` beside it.
+// It finds the demo songs in the folder `demos` beside it, and the recorded instruments in `packs`.
 copyFileSync(join(target, 'release', 'VodkaDaw.exe'), join(root, 'VodkaDaw.exe'))
 console.log(`VodkaDaw-Setup.exe and VodkaDaw.exe: ${statSync(made).size.toLocaleString('en')} bytes, version ${version}, commit ${commit.slice(0, 7)}`)

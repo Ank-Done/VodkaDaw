@@ -19,6 +19,19 @@ pub(super) struct Glide {
     pub left: usize,
 }
 
+/// A knob that a hand holds, or that a hand just let go of. While it is held its automation leaves it alone;
+/// after that the automation glides to its own value instead of jumping there.
+#[derive(Clone, Copy)]
+pub(super) struct Grip {
+    pub loc: Loc,
+    /// Frames until a hold ends by itself, or until a landing is over.
+    pub left: usize,
+    pub glide: bool,
+    pub held: bool,
+}
+/// As many knobs as hands and controllers can hold at once.
+pub(super) const GRIPS: usize = 8;
+
 /// The sound that is played beside everything, for listening to a file before using it.
 #[derive(Default)]
 pub(super) struct Audition {
@@ -50,6 +63,7 @@ pub struct Engine {
     pub(super) fresh: bool,
     pub(super) seq: Seq,
     pub(super) glides: Vec<Glide>,
+    pub(super) grips: [Option<Grip>; GRIPS],
     pub(super) ctx: Ctx,
     /// Frames made since the start. Blocks are cut on this clock, not on the caller's buffers, so the same
     /// commands give the same samples whatever buffer sizes the sound card asks for.
@@ -79,6 +93,14 @@ pub struct Engine {
     until: Option<u64>,
 }
 
+impl Grip {
+    /// The hand is gone. A value that glides gets four glides' time to come back to its line (the line may move
+    /// meanwhile, and each block walks a part of what is left); a choice from a list jumps at once.
+    fn let_go(self, fade: usize) -> Option<Grip> {
+        self.glide.then_some(Grip { left: fade * 16, held: false, ..self })
+    }
+}
+
 impl Engine {
     pub(super) fn new(rate: f32, rx: Rx<Cmd>, trash: Tx<Trash>, shared: Arc<Shared>, first: Box<Setup>) -> Engine {
         Engine {
@@ -92,6 +114,7 @@ impl Engine {
             fresh: true,
             seq: Seq::new(),
             glides: Vec::with_capacity(512),
+            grips: [None; GRIPS],
             ctx: Ctx::new(rate),
             clock: 0,
             fade: ((rate * 0.005) as usize).max(8),
@@ -206,6 +229,7 @@ impl Engine {
             match cmd {
                 Cmd::Plan(setup) => self.take(setup),
                 Cmd::Set(loc, value, glide) => self.apply(loc, value, glide),
+                Cmd::Hold(loc, on, glide) => self.hold(loc, on, glide),
                 Cmd::Transport(t) => self.transport(t),
                 Cmd::Note(channel, key, vel) => {
                     if let Some(c) = self.cur.plan.channel(channel) {
@@ -268,6 +292,19 @@ impl Engine {
         }
     }
 
+    /// A hand takes a knob or lets it go. A hold lasts two seconds unless it is said again. A ninth knob held at
+    /// once is not held: its automation keeps writing it, as before there were holds.
+    fn hold(&mut self, loc: Loc, on: bool, glide: bool) {
+        let at = self.grips.iter().position(|g| g.is_some_and(|g| g.loc == loc));
+        if on {
+            if let Some(i) = at.or_else(|| self.grips.iter().position(|g| g.is_none())) {
+                self.grips[i] = Some(Grip { loc, left: (self.rate * 2.0) as usize, glide, held: true });
+            }
+        } else if let Some(i) = at {
+            self.grips[i] = self.grips[i].and_then(|g| g.let_go(self.fade));
+        }
+    }
+
     /// The value the place is heading for.
     fn aim(&self, loc: Loc) -> Option<f32> {
         let s = &*self.cur;
@@ -309,8 +346,13 @@ impl Engine {
             for i in 0..self.cur.plan.autos.len() {
                 let lane = &self.cur.plan.autos[i];
                 let (loc, value) = (lane.loc, lane.value(tick));
+                // A knob in a hand is the hand's. One that was just let go is walked back to its line.
+                let grip = self.grips.iter().flatten().find(|g| g.loc == loc).map(|g| g.held);
+                if grip == Some(true) {
+                    continue;
+                }
                 if self.aim(loc) != Some(value) {
-                    self.apply(loc, value, false);
+                    self.apply(loc, value, grip.is_some());
                 }
             }
         }
@@ -329,6 +371,15 @@ impl Engine {
     }
     fn automate(&mut self, n: usize) {
         self.lanes();
+        for g in &mut self.grips {
+            if let Some(grip) = g {
+                grip.left = grip.left.saturating_sub(n);
+                if grip.left == 0 {
+                    // A hold that nobody said again is over, and ends as softly as one that was let go.
+                    *g = if grip.held { grip.let_go(self.fade) } else { None };
+                }
+            }
+        }
         let mut i = 0;
         while i < self.glides.len() {
             let mut g = self.glides[i];
@@ -355,7 +406,7 @@ impl Engine {
         for strip in &mut s.strips {
             for slot in &mut strip.slots {
                 slot.fx.reset();
-                if let Some(line) = &mut slot.dry {
+                for line in slot.dry.iter_mut().chain(slot.key.iter_mut()) {
                     line.clear();
                 }
             }

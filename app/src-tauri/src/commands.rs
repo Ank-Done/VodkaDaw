@@ -70,6 +70,11 @@ pub fn set_param(p: P<'_>, target: Target, value: f32) {
 }
 
 #[tauri::command]
+pub fn hold_param(p: P<'_>, target: Target, on: bool) {
+    p.session.hold_param(&target, on);
+}
+
+#[tauri::command]
 pub fn transport(p: P<'_>, cmd: Cmd) {
     p.session.transport(cmd);
 }
@@ -97,6 +102,65 @@ pub fn midi_open(p: P<'_>, name: Option<String>) -> Said<Option<String>> {
 #[tauri::command]
 pub fn midi_target(p: P<'_>, channel: u32) {
     p.session.midi_target(channel);
+}
+
+// ---- the voice: microphone, takes, the notes of a recording ----
+
+#[tauri::command(async)]
+pub fn voice_inputs(p: P<'_>) -> Vec<String> {
+    p.session.voice_inputs()
+}
+
+/// Turns the microphone on. The page calls this only when the person pressed the button that says so.
+#[tauri::command]
+pub async fn voice_open(app: AppHandle, device: Option<String>) -> Said<vodkadaw_desk::mic::Opened> {
+    aside(move || app.state::<Program>().session.voice_open(device)).await
+}
+
+#[tauri::command(async)]
+pub fn voice_close(p: P<'_>) {
+    p.session.voice_close();
+}
+
+/// The page is there. While the microphone is open it says so every second.
+#[tauri::command]
+pub fn voice_beat(p: P<'_>) {
+    p.session.voice_beat();
+}
+
+#[tauri::command]
+pub fn voice_hear(p: P<'_>, on: bool) {
+    p.session.voice_hear(on);
+}
+
+#[tauri::command(async)]
+pub fn voice_record(p: P<'_>, correction_ms: f64) -> Said<()> {
+    p.session.voice_record(correction_ms)
+}
+
+#[tauri::command]
+pub async fn voice_stop(app: AppHandle) -> Said<Value> {
+    aside(move || app.state::<Program>().session.voice_stop()).await
+}
+
+#[tauri::command(async)]
+pub fn voice_left(p: P<'_>) -> Vec<vodkadaw_desk::mic::Left> {
+    p.session.voice_left()
+}
+
+#[tauri::command]
+pub async fn voice_take_back(app: AppHandle, name: String) -> Said<Value> {
+    aside(move || app.state::<Program>().session.voice_take_back(&name)).await
+}
+
+#[tauri::command(async)]
+pub fn voice_drop(p: P<'_>, name: String) {
+    p.session.voice_drop(&name);
+}
+
+#[tauri::command]
+pub async fn voice_notes(app: AppHandle, sample: u32) -> Said<Value> {
+    aside(move || app.state::<Program>().session.voice_notes(sample)).await
 }
 
 #[tauri::command]
@@ -279,6 +343,53 @@ pub async fn ask_save(app: AppHandle, kind: String, name: Option<String>) -> Sai
         Ok(Some(path.to_string_lossy().into_owned()))
     })
     .await
+}
+
+// ---- the singing voice (vodkadaw_desk::sing) ----
+
+#[tauri::command(async)]
+pub fn singer_status(p: P<'_>) -> Value {
+    p.session.singer_status()
+}
+
+/// Asks the person for the folder of the singing program. Null when they close the question; a sentence when
+/// the program is not in the folder they chose.
+#[tauri::command]
+pub async fn singer_choose(app: AppHandle) -> Said<Option<Value>> {
+    aside(move || {
+        let session = app.state::<Program>().session.clone();
+        let chosen = if session.home.contained {
+            rehearsal_answer(&session.home)
+        } else {
+            question(&app).set_title(say("Carpeta del programa de canto", "Folder of the singing program")).blocking_pick_folder().and_then(|c| c.into_path().ok())
+        };
+        let Some(path) = chosen else { return Ok(None) };
+        session.singer_chosen(&path).map(Some)
+    })
+    .await
+}
+
+/// Sings a line. It answers when the sound is in the project; how far it is comes as `singer` events.
+#[tauri::command]
+pub async fn sing(app: AppHandle, job: vodkadaw_desk::sing::score::Job) -> Said<Value> {
+    aside(move || app.state::<Program>().session.sing(job)).await
+}
+
+#[tauri::command]
+pub fn sing_stop(p: P<'_>) {
+    p.session.sing_stop();
+}
+
+/// Starts the download of the singing program. The page calls this only from the button that names its size,
+/// its source and the terms of the voice.
+#[tauri::command(async)]
+pub fn singer_fetch(p: P<'_>) -> Said<()> {
+    p.session.singer_fetch()
+}
+
+#[tauri::command]
+pub fn singer_fetch_stop(p: P<'_>) {
+    p.session.singer_fetch_stop();
 }
 
 #[cfg(test)]

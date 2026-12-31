@@ -31,6 +31,9 @@ const S = {
   grid: 'M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z',
   lanes: 'M2 4h7v2.5H2zM6 9.5h8V12H6z',
   mixer: 'M4 2v12M8 2v12M12 2v12M2.5 10h3M6.5 5h3M10.5 8h3',
+  mic: 'M8 2a2 2 0 0 0-2 2v4a2 2 0 0 0 4 0V4a2 2 0 0 0-2-2zM3.8 7.5a4.2 4.2 0 0 0 8.4 0M8 11.7V14M5.5 14h5',
+  words: 'M2 2.5h12v8.5H7.5L4.5 13.5V11H2zM5 5.5h6M5 8h4',
+  line: 'M2 12.5 5.5 6.5l4 3.5 4.5-6.5M4.3 6.5a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0M8.3 10a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0',
 } as const
 export type IconName = keyof typeof P | keyof typeof S
 

@@ -1,4 +1,4 @@
-//! Metal: hats, ride, crash and struck metal.
+//! Metal: hats, ride, crash, splash, china, tambourine and struck metal.
 //!
 //! A cymbal has no pitch because its overtones fit no pattern. The old drum machines found a cheap way to that
 //! sound: six square waves at odd distances, mixed and filtered. That is the source here too, with two things
@@ -22,6 +22,10 @@ pub fn start(h: &mut Hit) {
         OPEN_HAT => (8500.0, 0.9, 6000.0),
         RIDE => (5600.0, 0.7, 3000.0),
         CRASH => (6800.0, 0.5, 2600.0),
+        PEDAL_HAT => (6800.0, 1.3, 4800.0),
+        SPLASH => (8200.0, 0.6, 3800.0),
+        CHINA => (4300.0, 0.9, 1700.0),
+        TAMBOURINE => (9800.0, 1.4, 6400.0),
         _ => (0.0, 1.0, 0.0),
     };
     if h.model == METAL {
@@ -52,13 +56,22 @@ pub fn run(h: &mut Hit, left: &mut [f32], right: &mut [f32]) {
         CLOSED_HAT => (0.038, 0.004, 0.9, 0.45, 1.0),
         OPEN_HAT => (0.3, 0.006, 0.9, 0.55, 1.0),
         RIDE => (0.7, 0.012, 0.7, 0.2, 0.72),
+        // The foot closes the pair: a soft "chick", lower and rounder than a stick on the closed hat.
+        PEDAL_HAT => (0.05, 0.009, 0.8, 0.3, 0.9),
+        // Small and thin: it speaks at once and is gone before a crash has opened.
+        SPLASH => (0.36, 0.02, 0.6, 0.8, 1.62),
+        // The upturned edge makes it bark: lower, narrower, with the squares to the front.
+        CHINA => (0.8, 0.03, 0.95, 0.5, 0.84),
+        TAMBOURINE => (0.13, 0.008, 1.0, 0.2, 1.9),
         _ => (1.1, 0.03, 0.55, 0.85, 1.31),
     };
+    // The jingles of a tambourine do not land together: two more arrive after the hand.
+    let (second, third) = ((0.021 * sr) as u32, (0.046 * sr) as u32);
     let ring = fall(ring_s * h.len, sr);
     let stroke = fall(stroke_s, sr);
     let bell = fall(0.5 * h.len, sr);
     let hiss = hiss * (0.4 + 1.2 * h.noise);
-    let breathes = matches!(h.model, OPEN_HAT | RIDE | CRASH);
+    let breathes = matches!(h.model, OPEN_HAT | RIDE | CRASH | SPLASH | CHINA);
     let tabs = tables();
     let apart = 1.0 + 0.011 * h.width;
     let mut steps = [0f32; 12];
@@ -71,12 +84,16 @@ pub fn run(h: &mut Hit, left: &mut [f32], right: &mut [f32]) {
     for i in 0..left.len() {
         if breathes && h.t % 16 == 0 {
             // The band moves up and down by a sixth of its place, a few times a second.
-            let centre = h.env[5] * if h.model == CRASH { 0.75 + 0.25 * h.env[0] } else { 1.0 };
+            let centre = h.env[5] * if matches!(h.model, CRASH | SPLASH | CHINA) { 0.75 + 0.25 * h.env[0] } else { 1.0 };
             h.env[3] = crate::dsp::frac(h.env[3] + 16.0 * 4.3 / sr);
             h.env[4] = crate::dsp::frac(h.env[4] + 16.0 * 5.9 / sr);
             let q = if h.model == RIDE { 0.7 } else { 0.55 };
             h.f[0].set(centre * (1.0 + 0.16 * tabs.sin(h.env[3])), q, sr);
             h.f[1].set(centre * (1.0 + 0.16 * tabs.sin(h.env[4])), q, sr);
+        }
+        if h.model == TAMBOURINE && (h.t == second || h.t == third) {
+            h.env[0] = h.env[0].max(if h.t == second { 0.7 } else { 0.45 });
+            h.env[1] = 0.6;
         }
         let mut side = [0f32; 2];
         for s in 0..2 {

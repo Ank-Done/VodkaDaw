@@ -59,7 +59,7 @@ fn seven_voices_are_wide_and_not_hollow() {
 
 #[test]
 fn no_instrument_bursts_when_its_knobs_are_thrown_about() {
-    for unit in catalog().units.iter().filter(|u| u.group == "instrument" && u.kind != "sampler") {
+    for unit in catalog().units.iter().filter(|u| u.group == "instrument" && u.kind != "sampler" && u.kind != "multi") {
         let mut inst = instrument(unit.kind, RATE, None).expect("an instrument of the catalog");
         let ctx = Ctx::new(RATE);
         let (mut l, mut r) = (vec![0f32; 64], vec![0f32; 64]);
@@ -135,7 +135,7 @@ fn three_keys(kind: &str, params: &std::collections::BTreeMap<String, f32>, apar
 fn a_chord_played_by_hand_sounds_as_a_chord() {
     // Two sounds are made to slide from note to note; one note at a time is what they are.
     let slides = ["bass.acido", "lead.deslizante"];
-    for p in catalog().presets.iter().filter(|p| p.kind != "drum") {
+    for p in catalog().presets.iter().filter(|p| p.kind != "drum" && p.pack.is_none()) {
         let voices = three_keys(&p.kind, &p.params, 480);
         assert_eq!(voices, if slides.contains(&&*p.id) { 1 } else { 3 }, "{}", p.id);
     }

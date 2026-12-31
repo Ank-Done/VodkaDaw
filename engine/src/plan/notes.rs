@@ -101,7 +101,7 @@ pub(super) fn patterns(p: &Project, plan: &mut Plan, swing: f64, notes: &mut Vec
 pub(super) fn audio(p: &Project, bank: &Bank, plan: &mut Plan, notes: &mut Vec<String>) {
     let mut out = Vec::new();
     for clip in &p.playlist.clips {
-        let ClipWhat::Audio { sample, gain_db, strip, fade_in, fade_out, fit, semitones } = clip.what else { continue };
+        let ClipWhat::Audio { sample, gain_db, strip, fade_in, fade_out, fit, semitones, ref tune } = clip.what else { continue };
         if clip.mute || lane_muted(p, clip.lane) || clip.len == 0 {
             continue;
         }
@@ -109,6 +109,9 @@ pub(super) fn audio(p: &Project, bank: &Bank, plan: &mut Plan, notes: &mut Vec<S
             notes.push(format!("a clip at tick {} plays sample {sample}, which is missing; left out", clip.at));
             continue;
         };
+        // Notes moved by hand come first: the result is as long as the recording, and everything after this
+        // treats it as the recording.
+        let sound = if tune.is_empty() { sound } else { bank.tuned(sample, tune).unwrap_or(sound) };
         // A fitted sound is as long as its ticks are at this tempo; another pitch alone keeps the file's length.
         // Either way the work is done here and kept in the bank, and the sound thread plays the result like a file.
         let semitones = if semitones.is_finite() { semitones.clamp(-24.0, 24.0) } else { 0.0 };
@@ -122,7 +125,7 @@ pub(super) fn audio(p: &Project, bank: &Bank, plan: &mut Plan, notes: &mut Vec<S
         if frames != wanted {
             notes.push(format!("a clip at tick {} fits its sound to more than eight times its length or less than an eighth; held at that", clip.at));
         }
-        let sound = if frames == own && semitones == 0.0 { sound } else { bank.fitted(sample, frames, semitones).unwrap_or(sound) };
+        let sound = if frames == own && semitones == 0.0 { sound } else { bank.fitted_from(&sound, frames, semitones) };
         let strip = plan.strips.iter().position(|s| s.id == strip).unwrap_or_else(|| {
             notes.push(format!("a clip at tick {} plays into strip {strip}, which does not exist; it plays into the master", clip.at));
             0

@@ -3,7 +3,7 @@
 // fields missing; they get their defaults here, the same ones that model.rs names.
 import {
   type Automation, type Channel, type Clip, type ClipWhat, type Key, type Note, type Pattern, type Project, type Sample,
-  type Slot, type Strip, type Target, SCALES, PPQ, clamp, colorAt,
+  type Slot, type Strip, type Sung, type SungNote, type Target, type TuneNote, SCALES, SUNG_LANGS, PPQ, clamp, colorAt,
 } from '../model'
 
 export const LIMITS = {
@@ -54,6 +54,7 @@ export function checkProject(raw: unknown): Checked {
 
   const samples: Sample[] = []
   const sampleIds = new Set<number>()
+  const sampleFrames = new Map<number, number>()
   for (const s of cut(list(raw.samples), LIMITS.samples)) {
     if (!isObj(s)) { fixed++; continue }
     const id = seen(sampleIds, s.id)
@@ -61,6 +62,7 @@ export function checkProject(raw: unknown): Checked {
     // Paths inside the file never leave it.
     if (id === null || !/^samples\/[^/\\:]+$/.test(file) || file.includes('..')) { fixed++; continue }
     samples.push({ id, name: text(s.name), file, rate: int(s.rate, 8000, 384_000, 44_100), channels: int(s.channels, 1, 2, 1), frames: int(s.frames, 0, 2 ** 40, 0) })
+    sampleFrames.set(id, samples[samples.length - 1]!.frames)
   }
 
   const mixer: Strip[] = []
@@ -100,6 +102,7 @@ export function checkProject(raw: unknown): Checked {
     const instrument: Channel['instrument'] = { kind: text(ins.kind, 'synth') || 'synth', params: params(ins.params) }
     if (typeof ins.sample === 'number' && sampleIds.has(ins.sample)) instrument.sample = ins.sample
     if (typeof ins.preset === 'string') instrument.preset = text(ins.preset)
+    if (typeof ins.pack === 'string' && ins.pack) instrument.pack = text(ins.pack)
     const strip = int(c.strip, 0, 0x7fffffff, 0)
     channels.push({
       id, name: text(c.name), color: color(c.color, i), instrument, volumeDb: num(c.volumeDb, -60, 12, 0), pan: num(c.pan, -1, 1, 0),
@@ -153,7 +156,7 @@ export function checkProject(raw: unknown): Checked {
   const clipIds = new Set<number>()
   for (const c of cut(list(pl.clips), LIMITS.clips)) {
     if (!isObj(c)) { fixed++; continue }
-    const what = checkWhat(c.what, patternIds, sampleIds, autoIds, stripIds)
+    const what = checkWhat(c.what, patternIds, sampleFrames, autoIds, stripIds)
     const id = what ? seen(clipIds, c.id) : null
     if (id === null || !what) { fixed++; continue }
     const lane = int(c.lane, 0, LIMITS.lanes - 1, 0)
@@ -178,6 +181,32 @@ export function checkProject(raw: unknown): Checked {
     samples,
     game: { previewBar: int(isObj(raw.game) ? raw.game.previewBar : 0, 0, 100_000, 0) },
   }
+  // Lines for the singing voice: words are short, a line is one voice, and its take must be a sound that is there.
+  const sungIds = new Set<number>()
+  const sung: Sung[] = []
+  for (const s of cut(list(raw.sung), 200)) {
+    if (!isObj(s)) { fixed++; continue }
+    const id = seen(sungIds, s.id)
+    if (id === null) continue
+    const notes: SungNote[] = []
+    for (const n of cut(list(s.notes), 2000)) {
+      if (!isObj(n)) { fixed++; continue }
+      const note = { t: int(n.t, 0, LIMITS.ticks, 0), d: int(n.d, 1, LIMITS.ticks, PPQ), n: int(n.n, 0, 127, 60), w: text(n.w).trim().slice(0, 40) }
+      if (notes.length && note.t < notes[notes.length - 1]!.t + notes[notes.length - 1]!.d) { fixed++; continue }
+      notes.push(note)
+    }
+    // The take is a sound of this file, and the line's clip counts only while it plays that take: a clip's number
+    // alone may by now belong to something else.
+    const take = samples.find(x => x.id === s.sample)?.id
+    const clip = take === undefined ? undefined : clips.find(c => c.id === s.clip && c.what.kind === 'audio' && c.what.sample === take)?.id
+    sung.push({
+      id, name: text(s.name), lang: SUNG_LANGS.find(l => l === s.lang) ?? 'es', voice: text(s.voice), at: int(s.at, 0, LIMITS.ticks, 0),
+      words: typeof s.words === 'string' ? s.words.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').slice(0, 20_000) : '',
+      notes, breath: num(s.breath, -1, 1, 0), power: num(s.power, -1, 1, 0), vibrato: num(s.vibrato, -1, 1, 0), ...(clip !== undefined ? { clip } : {}),
+      ...(take !== undefined ? { sample: take, sungAt: int(s.sungAt, 0, LIMITS.ticks, 0) } : {}), ...(take !== undefined && typeof s.sungBpm === 'number' && s.sungBpm >= 20 && s.sungBpm <= 400 ? { sungBpm: s.sungBpm } : {}),
+    })
+  }
+  if (sung.length) project.sung = sung
   return { ok: true, project, fixed }
 }
 
@@ -196,7 +225,7 @@ function checkTarget(v: unknown): Target | null {
   return null
 }
 
-function checkWhat(v: unknown, patterns: Set<number>, samples: Set<number>, autos: Set<number>, strips: Set<number>): ClipWhat | null {
+function checkWhat(v: unknown, patterns: Set<number>, samples: Map<number, number>, autos: Set<number>, strips: Set<number>): ClipWhat | null {
   if (!isObj(v)) return null
   const fin = (x: unknown, lo: number, hi: number, def: number) => (typeof x === 'number' && Number.isFinite(x) ? clamp(x, lo, hi) : def)
   if (v.kind === 'pattern' && typeof v.pattern === 'number' && patterns.has(v.pattern)) return { kind: 'pattern', pattern: v.pattern }
@@ -205,7 +234,48 @@ function checkWhat(v: unknown, patterns: Set<number>, samples: Set<number>, auto
     const strip = typeof v.strip === 'number' && strips.has(v.strip) ? v.strip : 0
     // Both are left out when they say nothing: the engine reads a missing key, and writes none for "as the file is".
     const fit = Math.round(fin(v.fit, 0, LIMITS.ticks, 0)), semitones = fin(v.semitones, -24, 24, 0)
-    return { kind: 'audio', sample: v.sample, gainDb: fin(v.gainDb, -60, 12, 0), strip, fadeIn: Math.round(fin(v.fadeIn, 0, LIMITS.ticks, 0)), fadeOut: Math.round(fin(v.fadeOut, 0, LIMITS.ticks, 0)), ...(fit > 0 ? { fit } : {}), ...(semitones !== 0 ? { semitones } : {}) }
+    // A sound whose length the file does not say (0) is not measured against it: the engine does that again.
+    const tune = checkTune(v.tune, samples.get(v.sample) || undefined)
+    return { kind: 'audio', sample: v.sample, gainDb: fin(v.gainDb, -60, 12, 0), strip, fadeIn: Math.round(fin(v.fadeIn, 0, LIMITS.ticks, 0)), fadeOut: Math.round(fin(v.fadeOut, 0, LIMITS.ticks, 0)), ...(fit > 0 ? { fit } : {}), ...(semitones !== 0 ? { semitones } : {}), ...(tune.length ? { tune } : {}) }
   }
   return null
+}
+
+/** The most sung notes one recording may carry: twenty minutes of very quick singing. */
+export const TUNE_NOTES = 8000
+/** A day of sound at 192 kHz: no recording has a frame beyond it, and the engine counts frames in 32 bits. */
+const FRAMES = 4_000_000_000
+/**
+ * The hand-tuned notes of a sound clip. One that makes no sense is dropped and the others stay: no length, a
+ * number that is none, a place outside the recording (`frames`, when its length is known), less than half or more
+ * than twice as long as it was sung, more than two octaves away, or lying over a note before it. The engine
+ * leaves out the same ones (`psola::sane`); a file from anywhere must not make it work for hours. The recording
+ * itself is untouched whatever is written here.
+ */
+export function checkTune(v: unknown, frames?: number): TuneNote[] {
+  if (!Array.isArray(v)) return []
+  const out: TuneNote[] = []
+  const whole = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= FRAMES ? Math.round(x) : null)
+  const tone = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 127 ? x : null)
+  for (const n of v.slice(0, TUNE_NOTES)) {
+    if (!isObj(n)) continue
+    const s = whole(n.s), e = whole(n.e), at = whole(n.at), len = whole(n.len), was = tone(n.was), pitch = tone(n.pitch)
+    if (s === null || e === null || at === null || len === null || was === null || pitch === null || e <= s || len < 1) continue
+    const own = e - s
+    if (frames !== undefined && (e > frames || at + len > frames)) continue
+    if (len * 2 + 2 < own || len > own * 2 + 2 || Math.abs(pitch - was) > 24) continue
+    const keep = typeof n.keep === 'number' && Number.isFinite(n.keep) ? clamp(n.keep, 0, 1) : 1
+    const gainDb = typeof n.gainDb === 'number' && Number.isFinite(n.gainDb) ? clamp(n.gainDb, -24, 12) : 0
+    out.push({ s, e, at, len, was, pitch, ...(keep !== 1 ? { keep } : {}), ...(gainDb !== 0 ? { gainDb } : {}) })
+  }
+  // Two notes share neither a place in the song nor a piece of the recording: of those that do, the first stays.
+  const stays = new Set<TuneNote>()
+  let end = 0, sung = 0
+  for (const n of [...out].sort((a, b) => a.at - b.at || a.s - b.s)) {
+    if (n.at < end || (stays.size > 0 && n.s < sung)) continue
+    end = n.at + n.len
+    sung = n.e
+    stays.add(n)
+  }
+  return out.filter(n => stays.has(n))
 }

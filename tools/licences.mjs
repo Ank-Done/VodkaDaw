@@ -3,6 +3,7 @@
 //   node tools/licences.mjs
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { packsIn } from './packs.mjs'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -35,6 +36,43 @@ function packages() {
   return [...seen.values()]
 }
 
+// The recorded instruments: who made the recordings of each pack, under which licence, and where they come from,
+// read from each pack.json. They lie in packs/ (or out/packs, where they are made) and are not in the repository:
+// without them the section of the last run is kept, so that the file is the same wherever it is written.
+const BEGIN = '<!-- recordings -->'
+const END = '<!-- /recordings -->'
+function recordings() {
+  const folders = [join(root, 'packs'), join(root, 'out', 'packs'), process.env.VODKADAW_PACKS ?? ''].filter(Boolean).map(f => packsIn(f)).find(list => list.length) ?? []
+  if (!folders.length) {
+    const before = existsSync(join(root, 'docs', 'licences.md')) ? readFileSync(join(root, 'docs', 'licences.md'), 'utf8') : ''
+    const [a, b] = [before.indexOf(BEGIN), before.indexOf(END)]
+    return a >= 0 && b > a ? before.slice(a, b + END.length) : `${BEGIN}\n## Recorded instruments\n\nNot listed: no packs were found when this file was written.\n${END}`
+  }
+  const sources = new Map()
+  for (const folder of folders) {
+    const p = JSON.parse(readFileSync(join(folder, 'pack.json'), 'utf8'))
+    const key = `${p.by ?? ''}|${p.licence}|${p.source ?? ''}`
+    const s = sources.get(key) ?? { by: p.by ?? '', licence: p.licence, source: p.source ?? '', packs: [] }
+    s.packs.push(p.name?.en ?? p.id)
+    sources.set(key, s)
+  }
+  const rows = [...sources.values()].sort((a, b) => a.licence.localeCompare(b.licence) || a.by.localeCompare(b.by))
+  const credit = rows.filter(s => !/^CC0/i.test(s.licence))
+  return `${BEGIN}
+## Recorded instruments
+
+The installer carries ${folders.length} instruments made of recordings (\`packs/\`, format in \`docs/packs.md\`). The
+recordings are not in this repository. \`packs/CREDITS.md\` names every source and what was changed, and
+\`packs/licences/\` holds the licence texts; both go along in the installer. The program shows who made the
+recordings of a sound, the licence and the source where the sound is chosen: under it in the browser on the left,
+and under "Sound" on the right for the channel in hand.
+
+${credit.length ? `**Credit that must be given** (${credit.map(s => s.licence).filter((x, i, all) => all.indexOf(x) === i).join(', ')}): ${credit.map(s => `${s.packs.sort().join(', ')}: ${s.by}, ${s.licence}, ${s.source}`).join('. ')}. Music made with these sounds needs no credit; a copy of the recordings does.\n\n` : ''}| Recordings by | Licence | Source | Instruments |
+|---|---|---|---|
+${rows.map(s => `| ${s.by} | ${s.licence} | ${s.source} | ${s.packs.sort().join(', ')} |`).join('\n')}
+${END}`
+}
+
 const all = new Map()
 for (const lib of [...crates('.'), ...crates('app/src-tauri')]) all.set(`${lib.name} ${lib.version}`, { ...lib, from: 'Rust' })
 for (const lib of packages()) all.set(`${lib.name} ${lib.version}`, { ...lib, from: 'JavaScript' })
@@ -63,6 +101,10 @@ below. None of them forbids giving the program away or selling it, and none asks
 - **BSL-1.0** (Boost): free to use; the text goes along with copies of the source.
 - **WebView2** (the browser part of the window) is not in the installer's source: it is a part of Windows 11, and
   on Windows 10 the installer fetches Microsoft's own runtime, under Microsoft's terms.
+- **The singing program** (OpenUtau in the Chiaki build, MIT) and **its voice** (CHiAKi, under its maker's own
+  terms; vocoder Apache-2.0) are not in the installer and not in this repository. A person downloads them from their
+  maker with a button that names size, source and terms, or points at their own copy. VodkaDaw only starts the
+  program. \`docs/singer.md\` has the terms in short and what was checked.
 
 A release should carry this file. Before one, run \`node tools/licences.mjs\` again and read the groups at the end
 of the list: a licence that is new here (a copyleft one above all) is a decision for a person, not for a script.
@@ -74,6 +116,8 @@ Written by \`tools/licences.mjs\` from the lock files: ${all.size} libraries, as
 Do not edit by hand.
 
 ${asks}
+${recordings()}
+
 ## By licence
 
 | Licence | Libraries |

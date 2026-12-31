@@ -6,8 +6,8 @@ import type { SoundNow } from '../bridge'
 import { type Project, type Ticks, PPQ, STEP, barTicks } from '../model'
 import type { Chord } from '../model/music'
 
-export type View = 'steps' | 'piano' | 'song' | 'mixer'
-export const VIEWS: readonly View[] = ['steps', 'piano', 'song', 'mixer']
+export type View = 'steps' | 'piano' | 'song' | 'mixer' | 'voice' | 'singer'
+export const VIEWS: readonly View[] = ['steps', 'piano', 'song', 'mixer', 'voice', 'singer']
 export type Focus = { kind: 'channel'; id: number } | { kind: 'strip'; id: number } | { kind: 'slot'; strip: number; slot: number } | null
 export const SNAPS = ['bar', 'beat', 'half', 'third', 'step', 'sixth', 'halfStep', 'off'] as const
 export type Snap = (typeof SNAPS)[number]

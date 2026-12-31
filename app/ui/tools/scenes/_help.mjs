@@ -18,7 +18,9 @@ export async function pianoXY({ box, page }, tick, note) {
 export async function songXY({ box, page }, tick, lane, dy = 28) {
   const b = await box('canvas[data-view="song"]')
   const v = await page.evaluate(() => window.__vodkadaw.song.get())
-  return { x: b.x + 124 + (tick - v.x0) * v.ppt, y: b.y + 26 + lane * v.laneH - v.y0 + dy, b, v }
+  // The line of a knob has a lane of another height: `tall` lists those lanes with their heights.
+  const extra = (v.tall ?? []).reduce((sum, [l, h]) => (l < lane ? sum + h - v.laneH : sum), 0)
+  return { x: b.x + 124 + (tick - v.x0) * v.ppt, y: b.y + 26 + lane * v.laneH + extra - v.y0 + dy, b, v }
 }
 export const notesOf = (project, pattern, channel) => project.patterns.find(p => p.id === pattern)?.parts[String(channel)] ?? []
 export const stepsOf = (project, pattern, channel) => notesOf(project, pattern, channel).map(n => n.t / STEP)

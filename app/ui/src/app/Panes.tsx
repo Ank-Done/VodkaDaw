@@ -10,12 +10,15 @@ import { Piano } from '../views/piano/Piano'
 import { PianoTools } from '../views/piano/PianoTools'
 import { Song } from '../views/song/Song'
 import { SongTools } from '../views/song/SongTools'
+import { Singer, SingerTools } from '../views/singer/Singer'
 import { Steps, StepsTools } from '../views/steps/Steps'
+import { Voice } from '../views/voice/Voice'
+import { VoiceTools } from '../views/voice/VoiceTools'
 
-const BODY: Record<View, () => JSX.Element> = { steps: Steps, piano: Piano, song: Song, mixer: Mixer }
-const TOOLS: Record<View, () => JSX.Element> = { steps: StepsTools, piano: PianoTools, song: SongTools, mixer: MixerTools }
-const ICON: Record<View, IconName> = { steps: 'grid', piano: 'keys', song: 'lanes', mixer: 'mixer' }
-const KEY: Record<View, string> = { steps: 'F6', piano: 'F7', song: 'F5', mixer: 'F9' }
+const BODY: Record<View, () => JSX.Element> = { steps: Steps, piano: Piano, song: Song, mixer: Mixer, voice: Voice, singer: Singer }
+const TOOLS: Record<View, () => JSX.Element> = { steps: StepsTools, piano: PianoTools, song: SongTools, mixer: MixerTools, voice: VoiceTools, singer: SingerTools }
+const ICON: Record<View, IconName> = { steps: 'grid', piano: 'keys', song: 'lanes', mixer: 'mixer', voice: 'mic', singer: 'words' }
+const KEY: Record<View, string> = { steps: 'F6', piano: 'F7', song: 'F5', mixer: 'F9', voice: 'F4', singer: 'F10' }
 
 function choose(pane: 0 | 1, view: View): void {
   const panes: [View, View] = [...ui().panes]

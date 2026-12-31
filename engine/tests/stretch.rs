@@ -178,7 +178,7 @@ fn song_with_loop(bpm: f64, fit: Option<Ticks>, semitones: f32) -> Project {
     let mut p = project();
     p.bpm = bpm;
     p.playlist.lanes.push(Lane { name: "audio".into(), mute: false });
-    p.playlist.clips.push(Clip { id: 1, lane: 0, at: 0, len: 3840, from: 0, mute: false, what: ClipWhat::Audio { sample: 3, gain_db: 0.0, strip: 0, fade_in: 0, fade_out: 0, fit, semitones } });
+    p.playlist.clips.push(Clip { id: 1, lane: 0, at: 0, len: 3840, from: 0, mute: false, what: ClipWhat::Audio { sample: 3, gain_db: 0.0, strip: 0, fade_in: 0, fade_out: 0, fit, semitones, tune: Vec::new() } });
     p
 }
 

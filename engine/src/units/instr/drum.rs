@@ -2,6 +2,7 @@
 //! knobs, its key and the strength of the hit.
 use super::drum_kit as kit;
 use super::drum_metal as metal;
+use super::drum_modal as modal;
 use super::drum_noise as noise;
 use crate::dsp::svf::Svf;
 use crate::dsp::{balance, db_gain, semis, Ctx, Rng};
@@ -90,12 +91,36 @@ impl Drum {
 
 /// Models whose hits ring over each other, like a cymbal struck twice. All others start over.
 fn rings(model: usize) -> bool {
-    matches!(model, CLAP | RIDE | CRASH | METAL | SHAKER | IMPACT | CONGA | TOM)
+    matches!(
+        model,
+        CLAP | RIDE | CRASH | METAL | SHAKER | IMPACT | CONGA | TOM | TOM_ACOUSTIC | BONGO | DJEMBE | TIMBALE | TRIANGLE | AGOGO | CABASA | MARACA | VIBRASLAP | TAIKO | TIMPANI | SPLASH | CHINA | TAMBOURINE
+    )
+}
+
+/// Which file makes a model.
+#[derive(Clone, Copy, PartialEq)]
+enum Family {
+    Kit,
+    Metal,
+    Noise,
+    Modal,
+}
+fn family(model: usize) -> Family {
+    match model {
+        KICK | K808 | SNARE | TOM | CONGA | RIM | TICK | COWBELL => Family::Kit,
+        CLOSED_HAT | OPEN_HAT | RIDE | CRASH | METAL | PEDAL_HAT | SPLASH | CHINA | TAMBOURINE => Family::Metal,
+        CLAP | SHAKER | IMPACT | RISER | GUIRO => Family::Noise,
+        _ => Family::Modal,
+    }
 }
 
 /// What each model is turned down by, in dB, so that one hard hit of any of them peaks a few dB under full scale
 /// with the fader at 0 (measured with `examples/look.rs`): a new channel is neither a whisper nor a slap.
-const TRIM: [f32; 18] = [-2.0, -1.5, 0.0, 0.0, -5.0, 0.0, -1.0, 0.0, -5.0, 0.0, 0.0, -3.0, 0.0, -8.0, -2.0, -4.0, -3.0, 0.0];
+const TRIM: [f32; LAST + 1] = [
+    -2.0, -1.5, 0.0, 0.0, -5.0, 0.0, -1.0, 0.0, -5.0, 0.0, 0.0, -3.0, 0.0, -8.0, -2.0, -4.0, -3.0, 0.0,
+    // From the acoustic kick on, in the order of the list.
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+];
 
 impl Instrument for Drum {
     fn set(&mut self, param: usize, value: f32) {
@@ -105,7 +130,7 @@ impl Instrument for Drum {
     }
 
     fn note_on(&mut self, n: &NoteOn) {
-        let model = (self.p[MODEL] as usize).min(GUIRO);
+        let model = (self.p[MODEL] as usize).min(LAST);
         let ratio = self.ratio(n.key, n.root);
         if model == K808 && n.glide {
             // The bass slides to the new note and rings on.
@@ -132,10 +157,11 @@ impl Instrument for Drum {
             len: 4f32.powf(2.0 * self.p[DECAY] - 1.0), tone: self.p[TONE], punch: self.p[PUNCH], bend: self.p[BEND], noise: self.p[NOISE], drive: self.p[DRIVE], width: self.p[WIDTH],
             held: true, gl: l * amp, gr: r * amp, rng: Rng::new(self.seed.next_u32()), ..Hit::off()
         };
-        match model {
-            KICK | K808 | SNARE | TOM | CONGA | RIM | TICK | COWBELL => kit::start(&mut h),
-            CLOSED_HAT | OPEN_HAT | RIDE | CRASH | METAL => metal::start(&mut h),
-            _ => noise::start(&mut h),
+        match family(model) {
+            Family::Kit => kit::start(&mut h),
+            Family::Metal => metal::start(&mut h),
+            Family::Noise => noise::start(&mut h),
+            Family::Modal => modal::start(&mut h),
         }
         self.hits[slot] = h;
     }
@@ -158,10 +184,11 @@ impl Instrument for Drum {
     fn render(&mut self, _: &Ctx, left: &mut [f32], right: &mut [f32]) {
         let mut sounding = 0;
         for h in self.hits.iter_mut().filter(|h| h.on) {
-            match h.model {
-                KICK | K808 | SNARE | TOM | CONGA | RIM | TICK | COWBELL => kit::run(h, left, right),
-                CLOSED_HAT | OPEN_HAT | RIDE | CRASH | METAL => metal::run(h, left, right),
-                _ => noise::run(h, left, right),
+            match family(h.model) {
+                Family::Kit => kit::run(h, left, right),
+                Family::Metal => metal::run(h, left, right),
+                Family::Noise => noise::run(h, left, right),
+                Family::Modal => modal::run(h, left, right),
             }
             sounding += h.on as u32;
         }

@@ -16,7 +16,7 @@ Claude can play it: the program carries a tool server and a link to its open win
 6. One button brings a song into the games, with the line that the player's hits fill in.
 7. Spanish and English, complete.
 
-Not in this version: recording from a microphone, plug-ins of other makers (VST), tempo changes, more than one window.
+Not in this version: plug-ins of other makers (VST), tempo changes, more than one window.
 
 ## The shape
 
@@ -82,8 +82,16 @@ Names of the Tauri commands, all lower case with underscores. Every failure is a
 | `browse` | folder | sound files and folders in it, for the browser |
 | `export` | project, `{ kind: "wav16" \| "wav24" \| "wav32" \| "flac" \| "stems" \| "game", path, range? }` | runs, tells `export` events, can be stopped with `stop_export` |
 | `midi_inputs`, `midi_open` | name | list, nothing |
+| `voice_inputs` | | the names of the microphones; opens none |
+| `voice_open` | device or null | `{ device, rate, latencyMs }`. Only ever called from the button that says so |
+| `voice_close`, `voice_hear` | nothing, on | nothing. `voice_hear`: the microphone is played back with the song (off at start) |
+| `voice_beat` | | nothing. The page says it is there, every second while the microphone is open; after 3 s without it the program lets the microphone go (a take that runs stays on the disk). The page also closes the microphone when it starts |
+| `voice_record` | correctionMs | nothing; the take runs until `voice_stop` |
+| `voice_stop` | | `{ sample, peaks, at }`: the take as a sample of the project and the tick it belongs at (`at` null: the song did not play and its play line is not known), or null when nothing was recorded (then nothing stays on the disk) |
+| `voice_left`, `voice_take_back`, `voice_drop` | name | takes that were not finished (a crash, a window that died): list them, bring one in as a sample (`more`: the rest of one that is too long for a single sample), delete one. Never the take that is being recorded, nor one that is in the project already: its file stays, unseen, until a save or a recovery copy holds its sound |
+| `voice_notes` | sample | `{ rate, frames, hop, hz, level, notes: [{ s, e, midi }] }`: the pitch of a sound a hundred times a second (base64 of f32) and the sung notes found in it |
 
-One event stream, `engine`, 60 times a second while something moves: `{ at, playing, load, voices, strips: [[l, r], ..], channels: [level, ..] }`. Others: `export { share, done?, error? }`, `midi { note, velocity }`, `sound { lost?, device? }`.
+One event stream, `engine`, 60 times a second while something moves: `{ at, playing, load, voices, strips: [[l, r], ..], channels: [level, ..] }`. Others: `export { share, done?, error? }`, `midi { note, velocity }`, `sound { lost?, device? }`, `voice { open, device?, level?, peak?, hz?, hear?, recording?, seconds? }` about 25 times a second while the microphone is open; `voice { open: false, hear: false, why }` when the program lets it go by itself (pulled out, permission taken away, the page silent); `voice { ended: { sample?, peaks?, at?, why, failed? } }` when a take ended without Stop (14 minutes, or what fits a sound file at 24 bits; the microphone gone; the window closing) and is a sample of the project already.
 
 The screens reach all of it through `app/ui/src/bridge.ts`. Beside the real bridge stands one that works in a plain browser with a clock and no sound, so that screens can be built and photographed without the program.
 
@@ -93,17 +101,20 @@ One window, dark and calm, colour only where music is: every channel has its col
 
 - **Top**: menu, undo, play, pause, stop, record notes, pattern or song, tempo (drag, type, tap), bar and beat, pattern list, snap, metronome, load of the processor, master level.
 - **Left**: the browser: presets by instrument and mood, drum kits, samples of your folders, projects. One click plays, a double click or a drag adds.
-- **Middle**: two panes, one above the other, whose border can be moved. Each shows Steps, Piano, Song or Mixer.
+- **Middle**: two panes, one above the other, whose border can be moved. Each shows Steps, Piano, Song, Mixer or Voice.
   - *Steps*: a row for each channel: mute, solo, level, pan, name, 16 to 64 steps, or a small picture of its notes when they are more than steps.
   - *Piano*: draw with left, delete with right, drag to move, edge to lengthen, Ctrl and drag to select, Shift and drag to copy, velocities below, the other channels' notes as shadows, the notes of the key marked, chords from a menu, quantise, transpose.
   - *Song*: lanes with clips of patterns, sound files and automations; markers; loop; cut, copy, stretch the edge to repeat.
   - *Mixer*: strips with level, pan, mute, solo, effects in places that can be sorted, sends.
+  - *Voice*: two halves. *Microphone*: choose one, turn it on with the button that says so, see the note, how many cents off it is and the line of the last eight seconds over piano rows with the key's notes lit; record a take while the song plays (count-in as for notes). The take becomes a sample and a sound clip where it was sung. The microphone closes when the view is left, and a badge in the top bar shows for as long as it is open. Hearing oneself is off until asked for and warns of howling. *Recording*: a sound clip's sung notes as blocks with their true pitch line: up and down, onto the key, start and length, vibrato, level, split, join, "fix all" by one amount. Nothing of it changes the recording: the moved notes are kept with the clip (`tune`), and the engine works them in for playing and for export alike.
+  - *Sung voice* (F10, a fifth view): notes for one voice with a syllable on each, words spread by syllable in Spanish, English or Japanese, and a button that has a singing program outside sing the line into an audio clip of the song. `docs/singer.md` says which program, under which terms, and what was checked.
 - **Right**: the instrument or the effect that was touched last, with its knobs, drawn from the catalog, and a picture where it helps (envelope, filter, equaliser, wave).
 - **Typing keys play notes** (Z to M and Q to I), as does a MIDI keyboard. While recording they go into the pattern.
 - **Songs from other programs** come as MIDI files (start page, menu, or dropped on the window). Each instrument becomes a channel with the preset of ours that is nearest to it, a strip, a pattern and a lane; the drums share one of each. What an instrument is, the file says by a number; most studio programs leave that out, then its name decides (`names.ts`: "Kick 3", "Bajo", "Lead"). An empty project takes the file's tempo, bar and name; a song that is begun keeps its own, and a sentence says so. All of it is in the page: `app/ui/src/midi/read.ts` reads the bytes, `arrange.ts` places the notes, `src/app/midi.ts` joins them to menu and drop.
 - Every knob: drag, wheel, double click for the default, right click for typing a value and for "automate this".
+- **Lines** (the word on screen for automations): every instrument, strip and effect has a "Line" button (mixer, right side, Song toolbar) that lists its knobs; choosing one makes its line or goes to it. A line lies on a lane of its own under the music it belongs to, with its name at the head ("Reverb: Mix"), a menu behind the name (other knobs, ready shapes, fold, switch off, remove), points to click and drag, and diamonds that bend the way between two points. With record on and "Song" playing, a knob that is turned writes its line. A knob with a line wears a mark and stands where the line has it. While a hand holds a knob the engine lets the hand win over the line (`Remote::hold`, said again twice a second, forgotten after two); on release the line glides back. The file format is unchanged: a line is an automation clip that is alone on its lane. Code: `store/actions/automation.ts`, `store/lines.ts`, `look/lineMenu.ts`, `views/song`.
 
-Keys: Space play and stop, F5 song, F6 steps, F7 piano, F9 mixer, F8 browser, L pattern or song, Ctrl+Z, Ctrl+Y, Ctrl+S, Ctrl+O, Ctrl+N, Ctrl+B repeat the selection, Ctrl+Q quantise, Ctrl+C, X, V, A, D, Delete, arrows move, Shift and up or down an octave, Alt without snap, Ctrl and wheel zoom, ? shows them all.
+Keys: Space play and stop, F5 song, F6 steps, F7 piano, F9 mixer, F4 voice, F8 browser, L pattern or song, Ctrl+Z, Ctrl+Y, Ctrl+S, Ctrl+O, Ctrl+N, Ctrl+B repeat the selection, Ctrl+Q quantise, Ctrl+C, X, V, A, D, Delete, arrows move, Shift and up or down an octave, Alt without snap, Ctrl and wheel zoom, ? shows them all.
 
 A first start opens a small finished loop, not an empty page, and three hints that point at things and go away for good.
 

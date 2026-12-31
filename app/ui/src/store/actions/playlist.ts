@@ -22,7 +22,13 @@ export function placePattern(p: Project, pattern: number, lane: number, at: Tick
 
 export function removeClips(p: Project, ids: ReadonlySet<number>): Project {
   const clips = p.playlist.clips.filter(c => !ids.has(c.id))
-  return clips.length === p.playlist.clips.length ? p : withClips(p, clips)
+  if (clips.length === p.playlist.clips.length) return p
+  // A lane that was switched off and loses the last clip of its line is an empty lane again. It is switched on,
+  // or the next line that lands there would do nothing and nobody would see why.
+  const left = new Set(clips.map(c => c.lane))
+  const freed = new Set(p.playlist.clips.filter(c => ids.has(c.id) && c.what.kind === 'automation' && !left.has(c.lane)).map(c => c.lane))
+  const lanes = p.playlist.lanes.some((l, i) => l.mute && freed.has(i)) ? p.playlist.lanes.map((l, i) => (l.mute && freed.has(i) ? { ...l, mute: false } : l)) : p.playlist.lanes
+  return withClips(p, clips, lanes)
 }
 
 /** Moves clips in time and across lanes. The whole group stops together at the left and top edge. */

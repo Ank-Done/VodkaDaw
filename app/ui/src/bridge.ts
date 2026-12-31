@@ -3,6 +3,7 @@
 // (dev/bridge.ts), so screens can be built and photographed without the program and without a sound.
 import type { Project, Sample, Target, Ticks } from './model'
 import type { Lang } from './catalog'
+import { type SingerLink, realSinger } from './views/singer/link'
 
 export interface SoundNow { device: string; rate: number; buffer: number; latencyMs: number }
 export interface Settings { device?: string; buffer?: number; folders?: string[]; gamesFolder?: string }
@@ -29,7 +30,30 @@ export type Audition = { path: string } | { sample: number } | { preset: string;
 
 /** 60 times a second while something moves. One entry for each strip and each channel of the project, in the project's order. `latency` in seconds. */
 export interface EngineState { at: Ticks; playing: boolean; load: number; voices: number; strips: [number, number][]; channels: number[]; latency?: number; /** Ticks left of a count-in; 0 or missing when none runs. */ count?: number }
+/** What the microphone hears, about 25 times a second while it is open. `hz`: the pitch, 0 when nothing is sung. `lost`: it was pulled out or Windows took it away, with the sentence `why`. */
+export interface VoiceNow {
+  /** Missing only in a message that tells of a take that ended by itself (`ended`). */
+  open?: boolean; device?: string; rate?: number; level?: number; peak?: number; hz?: number; recording?: boolean; seconds?: number
+  /** Whether the person hears the microphone through the program: the program's own word, not the page's guess. */
+  hear?: boolean
+  /** With `open: false`: why the program let the microphone go by itself, in a sentence. */
+  why?: string
+  /** The take that runs cannot be written to the disk, in a sentence for the person. Said once, when it happens. */
+  trouble?: string
+  /**
+   * A take ended without a press on Stop: it was as long as a take can be, the microphone was pulled out, or the
+   * window is closing. It is a sound of the project already and wants its clip (`at` null: where the page's own
+   * play line is). `failed`: it could not be made a sound, and waits in the list of takes that were not finished.
+   */
+  ended?: { sample?: Sample; peaks?: string; at?: Ticks | null; why: string; failed?: string }
+}
+/** A take that became a sound of the project. `at`: where in the song it belongs, in ticks. */
+export interface VoiceTake { sample: Sample; peaks: number[]; at?: Ticks | null; /** The rest of a take that was too long for one sound, in order. */ more?: { sample: Sample; peaks: number[] }[] }
+/** The pitch of a recording, measured every `hop` frames (`hz`, 0 where nothing is sung, and how loud it is there), and the notes it was cut into. */
+export interface VoiceNotes { rate: number; frames: number; hop: number; hz: Float32Array; level: Float32Array; notes: { s: number; e: number; midi: number }[] }
+
 export interface Events {
+  voice: VoiceNow
   engine: EngineState
   export: { share: number; done?: boolean; error?: string }
   /** A key of the MIDI keyboard. velocity 0: it went up. `at`: where the song was, in ticks. `lost`: the keyboard was pulled out. */
@@ -50,6 +74,8 @@ export interface Bridge {
   soundSettings(s: { device?: string; buffer?: number }): Promise<SoundNow>
   setProject(project: Project, rev: number): Promise<{ rev: number; notes: string[] }>
   setParam(target: Target, value: number): void
+  /** A hand takes a knob (true) or lets it go: while held, its line does not move it. Said again every half second while it lasts; the engine forgets a hold after two. */
+  holdParam(target: Target, on: boolean): void
   transport(cmd: TransportCmd): void
   note(channel: number, note: number, velocity: number): void
   audition(what: Audition): void
@@ -78,6 +104,26 @@ export interface Bridge {
   linkAnswer(id: number, ok: unknown, error: string | null): void
   /** The switch for Claude's link. */
   linkSwitch(on: boolean): void
+  /** The names of the microphones. Asking opens none of them. */
+  voiceInputs(): Promise<string[]>
+  /** Turns a microphone on: the named one, or the system's own. Only ever called from the button that says so. */
+  voiceOpen(device: string | null): Promise<{ device: string; rate: number; latencyMs: number }>
+  voiceClose(): void
+  /** The page is there. Said every second while the microphone is open: without it the program lets the microphone go. */
+  voiceBeat(): void
+  /** Hearing oneself through the program, or not. */
+  voiceHear(on: boolean): void
+  /** Starts a take. `correctionMs`: later (above 0) or earlier than the program reckons. */
+  voiceRecord(correctionMs: number): Promise<void>
+  /** Ends the take. Null when nothing was recorded. */
+  voiceStop(): Promise<VoiceTake | null>
+  /** Takes that a crash left behind. */
+  voiceLeft(): Promise<{ name: string; seconds: number }[]>
+  voiceTakeBack(name: string): Promise<VoiceTake>
+  voiceDrop(name: string): void
+  voiceNotes(sample: number): Promise<VoiceNotes>
+  /** The singing voice: a program outside that sings a line of notes with words (views/singer/link.ts). */
+  readonly singer: SingerLink
   on<K extends keyof Events>(event: K, fn: (e: Events[K]) => void): () => void
 }
 
@@ -104,6 +150,7 @@ async function realBridge(): Promise<Bridge> {
     soundSettings: s => invoke('sound_settings', { settings: s }),
     setProject: (project, rev) => invoke('set_project', { project, rev }),
     setParam: (target, value) => fire('set_param', { target, value }),
+    holdParam: (target, on) => fire('hold_param', { target, on }),
     transport: cmd => fire('transport', { cmd }),
     note: (channel, note, velocity) => fire('note', { channel, note, velocity }),
     // Calls can overtake each other on their way; the number says which wish is the latest.
@@ -137,6 +184,27 @@ async function realBridge(): Promise<Bridge> {
     forgetFolder: folder => fire('forget_folder', { folder }),
     linkAnswer: (id, ok, error) => fire('link_answer', { id, ok, error }),
     linkSwitch: on => fire('link_switch', { on }),
+    voiceInputs: () => invoke('voice_inputs'),
+    voiceOpen: device => invoke('voice_open', { device }),
+    voiceClose: () => fire('voice_close', {}),
+    voiceBeat: () => fire('voice_beat', {}),
+    voiceHear: on => fire('voice_hear', { on }),
+    voiceRecord: correctionMs => invoke('voice_record', { correctionMs }),
+    voiceStop: async () => {
+      const r = await invoke<{ sample: Sample; peaks: string; at: number | null } | null>('voice_stop')
+      return r && { sample: r.sample, peaks: Array.from(f32FromBase64(r.peaks)), at: r.at }
+    },
+    voiceLeft: () => invoke('voice_left'),
+    voiceTakeBack: async name => {
+      const r = await invoke<{ sample: Sample; peaks: string; more?: { sample: Sample; peaks: string }[] }>('voice_take_back', { name })
+      return { sample: r.sample, peaks: Array.from(f32FromBase64(r.peaks)), more: (r.more ?? []).map(m => ({ sample: m.sample, peaks: Array.from(f32FromBase64(m.peaks)) })) }
+    },
+    voiceDrop: name => fire('voice_drop', { name }),
+    voiceNotes: async sample => {
+      const r = await invoke<{ rate: number; frames: number; hop: number; hz: string; level: string; notes: { s: number; e: number; midi: number }[] }>('voice_notes', { sample })
+      return { ...r, hz: f32FromBase64(r.hz), level: f32FromBase64(r.level) }
+    },
+    singer: realSinger(invoke, listen),
     on: (event, fn) => {
       let off: (() => void) | null = null
       let closed = false

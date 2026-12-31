@@ -30,6 +30,45 @@ export interface Project {
   markers: Marker[]
   samples: Sample[]
   game: GameInfo
+  /** Lines for the singing voice. Left out when there are none. The engine plays the clip a line was sung into. */
+  sung?: Sung[]
+}
+
+/** A line to be sung: notes with words on them. A singing program outside turns it into a sound (docs/singer.md). */
+export interface Sung {
+  id: number
+  name: string
+  lang: SungLang
+  /** The name of the voice's folder in the singing program. Empty: the first one found. */
+  voice: string
+  /** Where in the song the line starts. */
+  at: Ticks
+  /** The words as they were typed, before they were spread over the notes. */
+  words: string
+  /** One voice: sorted by t, never two at once. */
+  notes: SungNote[]
+  /** -1 to 1 each; 0 is the voice as it is. */
+  breath: number
+  power: number
+  vibrato: number
+  /** The clip of the playlist this line was last sung into. It counts only while it plays `sample`: numbers of clips are given out again. */
+  clip?: number
+  /** The sound of the last take, among `samples`. Every clip that plays it is this line's voice. */
+  sample?: number
+  /** The tempo of the song when that was done. The clip is a recording: at another tempo it no longer fits. */
+  sungBpm?: number
+  /** Where the line started then, to tell the clip that still lies as it was put from one the person arranged. */
+  sungAt?: Ticks
+}
+/** "es" is Spanish as it is sung in Latin America ("c" and "z" like "s"), "es-ES" as in Spain. */
+export const SUNG_LANGS = ['es', 'es-ES', 'en', 'ja'] as const
+export type SungLang = (typeof SUNG_LANGS)[number]
+export interface SungNote {
+  t: Ticks
+  d: Ticks
+  n: number
+  /** The syllable. It ends in "-" when its word goes on with the next note; "-" alone holds the syllable before it; empty is sung as "la". */
+  w: string
 }
 
 export const SCALES = [
@@ -72,6 +111,8 @@ export interface Instrument {
   sample?: number
   /** Which preset it started from, for the display. */
   preset?: string
+  /** The pack of recordings a "multi" instrument plays, by its id. */
+  pack?: string
 }
 
 /** A piece of music for any number of channels. It is as long as `len`, whatever stands in it. */
@@ -121,9 +162,20 @@ export type ClipWhat =
   | { kind: 'pattern'; pattern: number }
   /** Sound from a file. `fit`: the whole sound, once through, is this many ticks long and keeps its pitch, so it
    *  follows the tempo (left out: the file's own length). `semitones`: the pitch, -24 to 24, at the same length
-   *  (left out: none). With `fit`, the clip's `from` and `len` are measured in the fitted sound. */
-  | { kind: 'audio'; sample: number; gainDb: number; strip: number; fadeIn: Ticks; fadeOut: Ticks; fit?: Ticks; semitones?: number }
+   *  (left out: none). With `fit`, the clip's `from` and `len` are measured in the fitted sound. `tune`: the sung
+   *  notes that were moved by hand (left out: none). */
+  | { kind: 'audio'; sample: number; gainDb: number; strip: number; fadeIn: Ticks; fadeOut: Ticks; fit?: Ticks; semitones?: number; tune?: TuneNote[] }
   | { kind: 'automation'; automation: number }
+
+/**
+ * One sung note of a recording and what was done to it by hand. The recording itself is never changed: the
+ * engine works these into the sound when it plays or exports. `s`, `e`: where the note lies in the recording, its
+ * first frame and the one after its last. `at`, `len`: where it starts now and how long it is now, in the same
+ * frames. `was`, `pitch`: the tone it was sung at and the tone it is to have, as note numbers with a fraction.
+ * `keep`: how much of its own movement (vibrato) it keeps, 1 all (left out), 0 a straight line. `gainDb`: louder or
+ * softer (left out: as sung).
+ */
+export interface TuneNote { s: number; e: number; at: number; len: number; was: number; pitch: number; keep?: number; gainDb?: number }
 
 /** A value that moves. It acts where a clip of it lies in the playlist. */
 export interface Automation {
