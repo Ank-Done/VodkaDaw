@@ -7,7 +7,7 @@
       "name": "vodkadaw",
       "source": "./claude-plugin",
       "description": "Make music in VodkaDaw from Claude Code: write, arrange, mix and measure a song.",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "license": "MIT",
       "category": "creative"
     }

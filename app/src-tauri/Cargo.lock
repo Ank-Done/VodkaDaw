@@ -4215,7 +4215,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vodkadaw-app"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "cpal",
  "jni-sys 0.4.1",
@@ -4237,7 +4237,7 @@ dependencies = [
 
 [[package]]
 name = "vodkadaw-desk"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "cpal",
  "midir",
@@ -4251,7 +4251,7 @@ dependencies = [
 
 [[package]]
 name = "vodkadaw-engine"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4259,7 +4259,7 @@ dependencies = [
 
 [[package]]
 name = "vodkadaw-mcp"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
