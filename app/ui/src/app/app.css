@@ -1,0 +1,199 @@
+/* The frame of the window and the parts of each view that are not canvas. */
+.app { display: flex; flex-direction: column; height: 100%; }
+.top { display: flex; align-items: center; gap: 6px; height: var(--s-top); padding: 0 8px; background: var(--bg2); border-bottom: 1px solid var(--line); flex: none; }
+.top .brand { font-weight: 650; letter-spacing: 0.02em; color: var(--text); padding: 0 8px; }
+.top .transport { gap: 3px; }
+.top .transport .btn { width: 32px; height: 28px; }
+.seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--bg0); border-radius: 5px; }
+.seg .btn { height: 22px; padding: 0 10px; }
+.numdrag { font-size: 14px; font-weight: 600; color: var(--text); background: var(--bg0); height: 28px; }
+.where { min-width: 62px; height: 28px; padding: 0 8px; display: grid; place-items: center; background: var(--bg0); border-radius: var(--s-radius); font-size: 13px; color: var(--text); }
+.load { min-width: 36px; text-align: right; color: var(--text3); font-size: 11px; }
+.master-meter { width: 84px; height: 14px; border-radius: 2px; }
+.pat-name { width: 150px; }
+
+.work { flex: 1 1 0; min-height: 0; display: flex; }
+.side { flex: none; display: flex; flex-direction: column; background: var(--bg2); min-height: 0; }
+.side.left { width: var(--s-browser); border-right: 1px solid var(--line); }
+.side.right { width: var(--s-inspector); border-left: 1px solid var(--line); }
+.side h2 { margin: 0; padding: 0 10px; height: var(--s-bar); display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--line); flex: none; }
+.side .scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+
+.panes { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.pane-slot { min-height: 0; display: flex; }
+.pane { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg1); }
+.pane-bar { display: flex; align-items: center; gap: 6px; height: var(--s-bar); padding: 0 6px 0 0; background: var(--bg2); border-bottom: 1px solid var(--line); flex: none; }
+.pane-bar .btn { height: 22px; }
+.pane-bar .btn.icon { width: 24px; }
+.pane-bar .icon-only { padding: 0 5px; }
+.tabs { display: flex; align-self: stretch; margin-right: 6px; }
+.tab { display: flex; align-items: center; gap: 6px; padding: 0 9px; color: var(--text3); border-right: 1px solid var(--line); }
+.tab:hover { color: var(--text); background: var(--bg3); }
+.tab.on { color: var(--text2); background: var(--bg1); font-weight: 600; box-shadow: inset 0 2px 0 var(--line2); }
+.pane.active .tab.on { color: var(--text); box-shadow: inset 0 2px 0 var(--focus); }
+.pane-body { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; }
+.splitter { height: 5px; flex: none; background: var(--bg0); cursor: ns-resize; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.splitter:hover, .splitter:active { background: var(--line2); }
+.splitter.closed { height: 6px; }
+.fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: var(--text2); font-size: 13px; }
+.empty p { margin: 0; max-width: 380px; line-height: 1.5; }
+.empty .btn { height: 30px; padding: 0 14px; font-size: 13px; }
+
+.status { display: flex; align-items: center; gap: 10px; height: var(--s-status); padding: 0 8px; background: var(--bg2); border-top: 1px solid var(--line); font-size: 11px; color: var(--text2); flex: none; }
+.status .hint { color: var(--text2); }
+.status .file { max-width: 200px; color: var(--text3); }
+.status .warn { color: var(--warn); }
+/* The sign that Claude is changing the song: it must be seen without being looked for. */
+.status .claude.working { background: var(--text); color: var(--bg0); animation: claude-works 1.1s ease-in-out infinite; }
+.status .claude.off { color: var(--text3); text-decoration: line-through; }
+@keyframes claude-works { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .status .claude.working { animation: none; } }
+
+/* ---- steps ---- */
+.steps { position: absolute; inset: 0; overflow: auto; }
+.steps-in { display: flex; align-items: flex-start; min-width: max-content; padding: 6px 12px 0 0; }
+.steps-head { position: sticky; left: 0; z-index: 2; flex: none; background: var(--bg1); padding-left: 6px; margin-right: 8px; }
+.step-row { display: flex; align-items: center; gap: 5px; height: var(--row-h, 32px); padding: 0 12px 0 4px; border-radius: 4px; }
+.step-row.active { background: var(--bg2); }
+.step-row.off .name { color: var(--text3); }
+.step-row .name { flex: 1 1 0; min-width: 0; display: flex; color: var(--text); }
+.step-row .name .field { height: 22px; width: 100%; }
+.step-row .knob { width: 24px; }
+.step-row .open { width: 4px; height: 4px; border-radius: 50%; flex: none; }
+.step-row .btn.small.icon { opacity: 0; }
+.step-row:hover .btn.small.icon, .step-row.active .btn.small.icon { opacity: 1; }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c); flex: none; margin: 0 2px; }
+.dot.on { background: var(--c); }
+.btn.solo { width: 20px; padding: 0; font-weight: 600; }
+.row-meters { position: absolute; right: 2px; top: 0; width: 3px; }
+.steps-head .add { margin: 8px 0 0 2px; height: 24px; color: var(--text3); }
+.steps-grid { flex: none; cursor: default; touch-action: none; }
+
+/* ---- first hints ---- */
+.tour-ring { position: fixed; z-index: 30; border: 1.5px solid var(--focus); border-radius: 6px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(8, 9, 11, 0.35); }
+.tour { position: fixed; z-index: 31; padding: 12px 14px; background: var(--text); color: var(--bg0); border-radius: 8px; font-size: 13px; line-height: 1.45; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5); }
+.tour p { margin: 0 0 10px; }
+.tour .dim { color: #5b6370; }
+.tour .btn.quiet { color: #3a414c; }
+.tour .btn.quiet:hover { background: #cdd2da; color: var(--bg0); }
+.tour .btn.main { background: var(--bg0); color: var(--text); }
+
+/* ---- dialogs ---- */
+.note { margin: 0 0 12px; padding: 8px 10px; background: var(--bg3); border-radius: 5px; color: var(--text); }
+.form .value { color: var(--text); }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.choice { display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; text-align: left; background: var(--bg3); border: 1px solid transparent; border-radius: 6px; color: var(--text2); font-size: 12px; }
+.choice b { color: var(--text); font-size: 13px; font-weight: 600; }
+.choice:hover { background: var(--bg4); }
+.choice.on { border-color: var(--focus); }
+.check { gap: 8px; color: var(--text); }
+.bar { height: 6px; background: var(--bg0); border-radius: 3px; overflow: hidden; align-self: center; }
+.bar i { display: block; height: 100%; background: var(--text); }
+.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; }
+.keys h3 { margin: 10px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text3); }
+.key-row { display: flex; gap: 10px; align-items: baseline; padding: 2px 0; font-size: 12px; color: var(--text); }
+kbd { flex: none; min-width: 108px; font: inherit; color: var(--text2); }
+
+/* ---- lists in the side panels ---- */
+.seg.wide { display: flex; margin: 8px; flex: none; }
+.seg.wide .btn { flex: 1 1 0; padding: 0; }
+.find { display: flex; align-items: center; gap: 6px; margin: 0 8px 6px; padding: 0 6px 0 8px; height: 26px; background: var(--bg0); border: 1px solid var(--line2); border-radius: var(--s-radius); color: var(--text3); flex: none; }
+.find .field { flex: 1 1 0; height: 24px; padding: 0; border: 0; background: none; }
+/* Three rows of moods at a glance; the rest scroll, so the list of sounds keeps its room. */
+.moods { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 8px 8px; flex: none; max-height: 70px; overflow-y: auto; }
+.tag { height: 20px; padding: 0 7px; border-radius: 10px; background: var(--bg3); color: var(--text2); font-size: 11px; }
+.tag:hover { background: var(--bg4); color: var(--text); }
+.tag.on { background: var(--text); color: var(--bg0); }
+.list-head { display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0 10px; color: var(--text2); font-size: 11px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; text-align: left; }
+.list-head:hover { color: var(--text); }
+.list-head.static { margin-top: 6px; }
+.list-row { display: flex; align-items: center; gap: 7px; width: 100%; height: 26px; padding: 0 10px 0 26px; color: var(--text); text-align: left; }
+.list-row > svg { margin-left: -16px; color: var(--text3); flex: none; }
+.list-row:hover { background: var(--bg3); }
+.list-row.on { background: var(--bg4); }
+.list-row.dim { color: var(--text3); }
+.list-row.kit { margin-bottom: 4px; color: var(--text); }
+.what { margin: 8px 0 0; color: var(--text3); font-size: 11px; line-height: 1.45; }
+.pad { padding: 8px 10px; }
+.empty.rel { position: static; padding: 28px 16px; }
+
+/* ---- the instrument on the right ---- */
+.group { padding: 10px 14px 12px; border-bottom: 1px solid var(--line); }
+.group h3 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text3); }
+.group .pic { display: block; margin-bottom: 8px; border-radius: 4px; }
+.knobs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 4px; justify-items: center; }
+.knobs .knob { width: 62px; }
+.choice-row { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; }
+.choice-row .btn { justify-content: space-between; min-width: 0; height: 24px; }
+.group .list-row { padding-left: 8px; border-radius: 4px; }
+
+/* ---- mixer ---- */
+/* In a low pane the strips keep their whole height and the mixer scrolls: a fader that is cut off at the edge of the
+   pane, with nothing that says so, cannot be found. */
+.mixer { position: absolute; inset: 0; display: flex; gap: 1px; padding: 8px; overflow: auto; }
+.strip { flex: none; width: 92px; display: flex; flex-direction: column; gap: 6px; padding: 0 6px 8px; background: var(--bg2); border-radius: 5px; min-height: min-content; border: 1px solid transparent; }
+.strip.master { width: 100px; margin-right: 10px; }
+.strip.open { border-color: var(--line2); background: #1e2228; }
+.strip.muted .fader, .strip.muted .strip-name { opacity: 0.5; }
+.strip.ghost { background: none; align-items: center; padding-top: 8px; width: 150px; gap: 10px; }
+.strip.ghost p { margin: 0; color: var(--text3); font-size: 11px; line-height: 1.45; text-align: center; }
+.strip-name { height: 26px; margin: 0 -6px; padding: 0 6px; display: flex; align-items: center; justify-content: center; border-top: 3px solid var(--c); border-radius: 4px 4px 0 0; font-weight: 600; color: var(--text); flex: none; }
+.strip-name .field { width: 100%; height: 20px; padding: 0 4px; text-align: center; }
+.feeds { display: flex; gap: 3px; height: 5px; justify-content: center; flex: none; }
+.feeds i { width: 8px; height: 5px; border-radius: 1px; }
+.slots, .sends { display: flex; flex-direction: column; gap: 2px; flex: none; }
+/* Room for two effects and one send before anything moves, so the faders of all strips stand in one row, and a
+   whole strip, fader and all, fits the half of the first window that the mixer opens in. */
+.slots { min-height: 46px; }
+.sends { min-height: 24px; }
+.slot { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px; background: var(--bg3); border-radius: 3px; color: var(--text); font-size: 11px; text-align: left; touch-action: none; }
+.slot:hover { background: var(--bg4); }
+.slot.open { box-shadow: inset 0 0 0 1px var(--focus); }
+.slot.off { color: var(--text3); }
+.slot.add { background: none; color: var(--text3); justify-content: center; }
+.slot.add:hover { color: var(--text); background: var(--bg3); }
+.led { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--text3); flex: none; }
+.led.on { background: var(--text); border-color: var(--text); }
+.send { display: flex; align-items: center; gap: 4px; height: 24px; font-size: 11px; color: var(--text2); }
+.send .knob { width: 22px; }
+.strip-knobs { display: flex; justify-content: space-around; flex: none; }
+.strip-knobs .knob { width: 28px; }
+.fader { flex: 1 1 0; min-height: 70px; display: flex; justify-content: center; gap: 8px; position: relative; touch-action: none; }
+.fader .track { width: 22px; position: relative; }
+.fader .track::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: var(--bg0); border-radius: 1px; }
+.fader .cap { position: absolute; left: 0; width: 22px; height: 14px; background: var(--bg4); border: 1px solid var(--line2); border-radius: 3px; box-shadow: inset 0 -5px 0 -3px var(--c), inset 0 6px 0 -5px var(--c); }
+.fader .cap::after { content: ''; position: absolute; left: 2px; right: 2px; top: 5px; height: 2px; background: var(--c); border-radius: 1px; }
+.fader:hover .cap { background: #3a414c; }
+.fader .meter { width: 12px; height: 100%; }
+.fader .auto { position: absolute; left: 8px; top: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--text); }
+.fader .field { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); width: 64px; height: 22px; text-align: center; z-index: 2; }
+.strip .db { text-align: center; color: var(--text2); font-size: 11px; flex: none; }
+.strip .ms { justify-content: center; gap: 4px; flex: none; }
+.strip .ms .btn { width: 26px; padding: 0; font-weight: 600; }
+.strip .out { height: 18px; color: var(--text3); font-size: 11px; text-align: center; flex: none; }
+.strip .out:hover { color: var(--text); }
+
+/* ---- song ---- */
+.field.over { position: absolute; z-index: 3; height: 22px; }
+
+/* ---- a row of bars to draw across (the steps of a gate) ---- */
+.bars { display: flex; gap: 2px; padding: 2px; margin-bottom: 8px; background: var(--bg0); border-radius: 4px; touch-action: none; cursor: crosshair; }
+.bars i { flex: 1 1 0; display: flex; align-items: flex-end; background: var(--bg2); border-radius: 2px; }
+.bars i.beat { background: var(--bg3); }
+.bars b { display: block; width: 100%; min-height: 2px; border-radius: 2px; pointer-events: none; }
+
+/* ---- start page and first steps ---- */
+.start { display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px 28px; }
+.start section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.start h3, .help h3 { margin: 6px 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text3); }
+.start .btn.big { height: 36px; font-size: 13px; justify-content: flex-start; padding: 0 14px; }
+.start .list-row { height: 30px; padding-left: 12px; border-radius: 4px; background: var(--bg3); font-size: 13px; }
+.start .list-row > svg { margin-left: 0; color: var(--text2); }
+.start .list-row:hover { background: var(--bg4); }
+.start .list-row.first { height: 40px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--line2); }
+.start-list { display: flex; flex-direction: column; gap: 4px; max-height: 330px; overflow-y: auto; }
+.help { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px 28px; }
+.help ol { margin: 0; padding-left: 20px; color: var(--text); }
+.help li { margin-bottom: 7px; }
+.help kbd { min-width: 64px; }

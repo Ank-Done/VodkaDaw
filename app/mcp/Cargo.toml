@@ -1,0 +1,16 @@
+# Claude's hands on VodkaDaw: an MCP server over stdio. It works on a project file without a window, or on the
+# open program through its link (app/desk/src/link.rs). It uses the real model and engine: no second copy of the
+# rules. The window program carries the same server inside (`VodkaDaw.exe --mcp`).
+[package]
+name = "vodkadaw-mcp"
+description = "VodkaDaw's tools for Claude: an MCP server over stdio, on a project file or on the open program"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+vodkadaw-engine = { path = "../../engine" }
+vodkadaw-desk = { path = "../desk" }
+serde.workspace = true
+serde_json.workspace = true

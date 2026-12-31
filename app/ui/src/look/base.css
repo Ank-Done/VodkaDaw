@@ -1,0 +1,83 @@
+/* The ground everything stands on. Colours and sizes come from look/tokens.ts as variables. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg0); color: var(--text); font: 400 12px/1.35 var(--font);
+  overflow: hidden; user-select: none; -webkit-user-select: none; cursor: default;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: default; }
+canvas { display: block; }
+input { user-select: text; -webkit-user-select: text; }
+:focus { outline: none; }
+:focus-visible { outline: 1.5px solid var(--focus); outline-offset: 1px; }
+::selection { background: #4a5261; }
+* { scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+
+/* ---- things to press ---- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 26px; min-width: 26px; padding: 0 9px;
+  background: var(--bg3); border: 1px solid transparent; border-radius: var(--s-radius); color: var(--text2); white-space: nowrap;
+}
+.btn:hover { background: var(--bg4); color: var(--text); }
+.btn:active { background: var(--bg2); }
+.btn.on { background: var(--text); color: var(--bg0); }
+.btn.quiet { background: transparent; }
+.btn.quiet:hover { background: var(--bg3); }
+.btn.quiet.on { background: var(--bg4); color: var(--text); }
+.btn.icon { padding: 0; width: 26px; }
+.btn.small { height: 20px; min-width: 20px; padding: 0 6px; font-size: 11px; }
+.btn.small.icon { width: 20px; padding: 0; }
+.btn.main { background: var(--text); color: var(--bg0); font-weight: 600; }
+.btn.main:hover { background: #fff; }
+.btn:disabled { opacity: 0.4; pointer-events: none; }
+.btn.rec.on { background: var(--rec); color: #fff; }
+
+.field {
+  height: 26px; padding: 0 8px; background: var(--bg0); border: 1px solid var(--line2); border-radius: var(--s-radius); color: var(--text); min-width: 0;
+}
+.field:focus { border-color: var(--text2); outline: none; }
+.label { color: var(--text2); font-size: 11px; }
+.dim { color: var(--text3); }
+.grow { flex: 1 1 0; min-width: 0; }
+.row { display: flex; align-items: center; gap: 6px; }
+.chip { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sep { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--line); flex: none; }
+
+/* ---- menus ---- */
+.menu-veil { position: fixed; inset: 0; z-index: 50; }
+.menu {
+  position: fixed; z-index: 51; min-width: 180px; max-width: 320px; max-height: calc(100vh - 16px); overflow-y: auto; padding: 4px;
+  background: var(--bg3); border: 1px solid var(--line2); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.menu-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 26px; padding: 0 8px; border-radius: 3px; color: var(--text); text-align: left; }
+.menu-item.hot { background: var(--bg4); }
+.menu-item:disabled { color: var(--text3); }
+.menu-item .tick { width: 12px; flex: none; text-align: center; }
+.menu-item .keys { margin-left: auto; padding-left: 16px; color: var(--text3); font-size: 11px; }
+.menu-item.danger { color: #f08a80; }
+.menu-title { padding: 6px 8px 3px; color: var(--text3); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.menu-sep { height: 1px; margin: 4px 0; background: var(--line2); }
+
+/* ---- knobs ---- */
+.knob { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; width: 56px; position: relative; touch-action: none; }
+.knob svg { display: block; }
+.knob .name { max-width: 100%; color: var(--text2); font-size: 11px; line-height: 13px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.knob.busy .name, .knob:hover .name { color: var(--text); }
+.knob.bare { width: auto; }
+.knob input { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); width: 64px; height: 22px; text-align: center; z-index: 2; }
+.knob .auto { position: absolute; right: 8px; top: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--text); }
+
+/* ---- dialogs ---- */
+.veil { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(8, 9, 11, 0.6); }
+.dialog { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: var(--bg2); border: 1px solid var(--line2); border-radius: 8px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+.dialog h2 { margin: 0; padding: 16px 18px 4px; font-size: 15px; font-weight: 600; }
+.dialog .body { padding: 8px 18px 14px; overflow-y: auto; color: var(--text2); font-size: 13px; line-height: 1.5; }
+.dialog .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.dialog .foot .btn { height: 30px; padding: 0 14px; font-size: 13px; }
+.form { display: grid; grid-template-columns: 130px 1fr; gap: 10px 12px; align-items: center; }
+.form .field, .form .btn { height: 30px; }
+.toast { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); z-index: 60; max-width: 560px; padding: 8px 14px; background: var(--bg4); border: 1px solid var(--line2); border-radius: 6px; font-size: 13px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.toast.error { border-color: var(--rec); }

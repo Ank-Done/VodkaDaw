@@ -1,0 +1,15 @@
+{
+  "name": "vodkadaw",
+  "owner": { "name": "VodkaDaw" },
+  "metadata": { "description": "The Claude Code plugin that comes with the VodkaDaw music studio." },
+  "plugins": [
+    {
+      "name": "vodkadaw",
+      "source": "./claude-plugin",
+      "description": "Make music in VodkaDaw from Claude Code: write, arrange, mix and measure a song.",
+      "version": "0.2.0",
+      "license": "MIT",
+      "category": "creative"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "vodkadaw": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/launch.mjs"]
+    }
+  }
+}

@@ -1,0 +1,77 @@
+# The window program of VodkaDaw. A workspace of its own: Tauri is big, and whoever works on the engine alone
+# never has to build it. Build: node tools/cargo.mjs "<who>" --in app/src-tauri build
+[package]
+name = "vodkadaw-app"
+description = "VodkaDaw: the window, the sound card, files, MIDI and the commands the screens call"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace]
+
+[features]
+# A build that plays itself through a list of steps and writes what happened (src/rehearse.rs). A release never has it.
+rehearse = ["windows-sys/Win32_Graphics_Gdi", "windows-sys/Win32_Storage_Xps", "windows-sys/Win32_UI_WindowsAndMessaging"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+serde_json = "1"
+
+[dependencies]
+# Everything that needs no window: sound card, project worker, files, export, MIDI. The sound, file and MIDI
+# libraries below are its own; they stay listed here so that both crates always ask for the same features.
+vodkadaw-desk = { path = "../desk" }
+vodkadaw-engine = { path = "../../engine" }
+# Claude's tools (the MCP server): the same program serves them when it is started with --mcp.
+vodkadaw-mcp = { path = "../mcp" }
+# custom-protocol: the screens are compiled into the program, so plain `cargo build` gives the real thing.
+tauri = { version = "2.13", features = ["custom-protocol"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
+# The box with a sentence for the one moment when no window came. The dialog plugin brings the same version.
+rfd = { version = "0.18", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+cpal = "0.18"
+symphonia = { version = "0.6", default-features = false, features = ["mp3", "aac", "isomp4", "flac", "ogg", "vorbis", "wav", "pcm", "id3v2", "id3v1"] }
+# Stored only when we write; deflate so that a project somebody zipped again still opens.
+zip = { version = "2", default-features = false, features = ["deflate"] }
+midir = "0.11"
+
+# To ask Windows to let the sound's thread through (Pro Audio task); in a rehearsal also for a picture of the window.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_System_Threading"] }
+
+[[bin]]
+name = "VodkaDaw"
+path = "src/main.rs"
+
+# Sound is counted sample by sample: the engine and the decoders are optimised even in a developer's build,
+# the window library is not (its optimised build takes several gigabytes of memory).
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 1
+debug = false
+[profile.dev.package.vodkadaw-engine]
+opt-level = 3
+# Only names of Windows functions: there is nothing to optimise, and optimising them only takes memory.
+[profile.dev.package.windows]
+opt-level = 0
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = "symbols"
+opt-level = "s"
+[profile.release.package.vodkadaw-engine]
+opt-level = 3
+[profile.release.package.windows]
+opt-level = 0
+
+# Never built here. Two libraries above bring two generations of the Java bridge for Android, and without this
+# line cargo picks a pair that cannot live together and gives up.
+[target.'cfg(target_os = "android")'.dependencies]
+jni-sys = "0.4.1"

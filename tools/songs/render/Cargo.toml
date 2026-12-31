@@ -1,0 +1,27 @@
+# The sounds' own workbench: plays project files into wave files and writes the games' format, without a window
+# and without a sound card. It is a workspace of its own, so that the program's build never has to carry it.
+[package]
+name = "vodkadaw-songs-render"
+description = "Renders VodkaDaw projects to files, for checking presets and songs by measuring"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "rr"
+path = "src/main.rs"
+
+[workspace]
+
+[dependencies]
+# The fixed copy made by tools/songs/engine_copy.py, not the engine others are working on.
+vodkadaw-engine = { path = "../../../out/sounds-engine/engine" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Sound is counted sample by sample: the debug build is optimised, so that fourteen songs do not take an evening.
+[profile.dev]
+opt-level = 3
+debug = false
+incremental = false

@@ -1,0 +1,44 @@
+# The tests a change must pass, on the system the program is made for.
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            app/src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/ui/package-lock.json
+
+      # The engine, the program without its window, and Claude's tools.
+      - name: Rust tests
+        run: cargo test --locked -p vodkadaw-engine -p vodkadaw-desk -p vodkadaw-mcp
+
+      - name: Screens, tests and build
+        working-directory: app/ui
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      # The window program compiles the screens in, so it comes after their build.
+      - name: Window program
+        working-directory: app/src-tauri
+        run: cargo test --locked

@@ -1,0 +1,123 @@
+// Things a person can ask for from more than one place: a menu, a key, a button, the browser. Each is one step of undo
+// and leaves the window looking at what it made.
+import { type PresetInfo, instrumentsOf, unitOf } from '../catalog'
+import { PALETTE, type Project, channelOf, colorAt, nextId, patternOf } from '../model'
+import { t, tr } from '../i18n'
+import type { MenuItem } from '../look/Menu'
+import { addChannel, duplicateChannel, removeChannel, setChannel, setInstrument } from '../store/actions/channels'
+import { stripForChannel } from '../store/actions/mixer'
+import { clearPart, fillSteps, shiftPart } from '../store/actions/notes'
+import { addPattern, duplicatePattern, removePattern, setPattern } from '../store/actions/patterns'
+import { edit, project, useDoc } from '../store/doc'
+import { ping } from '../store/play'
+import { openPattern } from '../store/transport'
+import { focusChannel, setUi, showView, ui } from '../store/ui'
+
+const newest = (p: Project): number => p.channels.reduce((m, c) => Math.max(m, c.id), 0)
+
+/** A new channel that plays a preset. It becomes the one in hand, and is heard once. */
+export function addFromPreset(preset: PresetInfo, sound = true): number | null {
+  const lang = ui().lang
+  const ok = edit(t('undo.addChannel'), p => addChannel(p, { name: preset.name[lang], kind: preset.kind, params: { ...preset.params }, preset: preset.id }))
+  if (!ok) return null
+  const id = newest(project())
+  focusChannel(id)
+  if (sound) ping(id, channelOf(project(), id)?.root ?? 60)
+  return id
+}
+/** A new channel with an instrument as it comes, every knob at its default. */
+export function addOfKind(kind: string): number | null {
+  const unit = unitOf(ui().catalog, kind)
+  if (!unit || !edit(t('undo.addChannel'), p => addChannel(p, { name: unit.name[ui().lang], kind }))) return null
+  const id = newest(project())
+  focusChannel(id)
+  return id
+}
+/** Puts a preset on a channel that exists: its notes stay, its sound changes. */
+export function usePreset(channel: number, preset: PresetInfo): void {
+  const lang = ui().lang
+  const before = channelOf(project(), channel)
+  if (!before) return
+  // A channel still called after its old preset takes the new one's name; a name the person gave stays.
+  const old = before.instrument.preset ? ui().catalog.presets.find(x => x.id === before.instrument.preset) : undefined
+  const rename = !before.name || (old && (before.name === old.name.es || before.name === old.name.en))
+  edit(t('undo.preset'), p => setInstrument(p, channel, { kind: preset.kind, params: { ...preset.params }, preset: preset.id }, rename ? preset.name[lang] : undefined))
+  ping(channel, before.root)
+}
+
+/** The list behind every "add an instrument" button: drums first, then each instrument with its presets. */
+export function addMenu(): MenuItem[] {
+  const { catalog, lang } = ui()
+  const items: MenuItem[] = []
+  for (const unit of instrumentsOf(catalog)) {
+    const presets = catalog.presets.filter(x => x.kind === unit.kind)
+    items.push({ label: unit.name[lang], sub: [
+      ...presets.map((x): MenuItem => ({ label: x.name[lang], run: () => addFromPreset(x) })),
+      ...(presets.length ? ['sep' as const] : []),
+      { label: t('add.plain', { name: unit.name[lang] }), run: () => addOfKind(unit.kind) },
+    ] })
+  }
+  return items.length ? [{ title: t('add.title') }, ...items] : [{ label: t('add.none'), disabled: true }]
+}
+
+const colorMenu = (pick: (color: string) => void, now: string): MenuItem[] => PALETTE.map((color, i) => ({ label: t('color.n', { n: i + 1 }), color, checked: color === now, run: () => pick(color) }))
+
+/** Everything that can be done to one channel. `rename` opens the name for typing where the row shows it. */
+export function channelMenu(id: number, rename: () => void): MenuItem[] {
+  const p = project()
+  const c = channelOf(p, id)
+  if (!c) return []
+  const pattern = ui().pattern
+  const one = (label: string, change: (q: Project) => Project) => () => { edit(label, change) }
+  return [
+    { title: c.name },
+    { label: t('ch.piano'), keys: 'F7', run: () => { focusChannel(id); showView('piano') } },
+    { label: t('ch.rename'), keys: 'F2', run: rename },
+    { label: t('ch.color'), sub: colorMenu(color => edit(t('undo.color'), q => setChannel(q, id, { color })), c.color) },
+    'sep',
+    { label: t('ch.fill'), sub: [2, 4, 8].map(n => ({ label: t('ch.fillEvery', { n }), run: one(t('undo.fill'), q => fillSteps(q, pattern, id, n)) })) },
+    { label: t('ch.shiftLeft'), run: one(t('undo.shift'), q => shiftPart(q, pattern, id, -1)) },
+    { label: t('ch.shiftRight'), run: one(t('undo.shift'), q => shiftPart(q, pattern, id, 1)) },
+    { label: t('ch.clear'), run: one(t('undo.clear'), q => clearPart(q, pattern, id)) },
+    'sep',
+    { label: t('ch.choke'), sub: [0, 1, 2, 3, 4].map(n => ({ label: n === 0 ? t('ch.chokeNone') : t('ch.chokeN', { n }), checked: c.choke === n, run: one(t('undo.choke'), q => setChannel(q, id, { choke: n })) })) },
+    { label: t('ch.hole'), checked: c.hole, run: one(t('undo.hole'), q => ({ ...q, channels: q.channels.map(x => (x.id === id ? { ...x, hole: !c.hole } : x.hole && !c.hole ? { ...x, hole: false } : x)) })) },
+    { label: t('ch.ownStrip'), disabled: c.strip !== 0, run: one(t('undo.ownStrip'), q => stripForChannel(q, id)) },
+    { label: t('ch.duplicate'), run: () => { if (edit(t('undo.duplicate'), q => duplicateChannel(q, id))) focusChannel(newest(project())) } },
+    'sep',
+    { label: t('ch.delete'), danger: true, run: () => {
+      edit(t('undo.deleteChannel'), q => removeChannel(q, id))
+      const left = project().channels
+      if (ui().channel === id) setUi({ channel: left[0]?.id ?? 0, focus: left[0] ? { kind: 'channel', id: left[0].id } : null, pianoSel: new Set() })
+    } },
+  ]
+}
+
+export function newPattern(): void {
+  if (!edit(t('undo.addPattern'), p => addPattern(p))) return
+  openPattern(nextId(project().patterns) - 1)
+}
+export function clonePattern(id: number): void {
+  const src = patternOf(project(), id)
+  if (!src || !edit(t('undo.duplicatePattern'), p => duplicatePattern(p, id, `${src.name} ${tr(ui().lang, 'pattern.copy')}`))) return
+  openPattern(nextId(project().patterns) - 1)
+}
+export function deletePattern(id: number): void {
+  if (!edit(t('undo.deletePattern'), p => removePattern(p, id))) return
+  if (!patternOf(project(), ui().pattern)) openPattern(project().patterns[0]?.id ?? 1)
+}
+/** The list of patterns, to choose one and to do things with the open one. */
+export function patternMenu(rename: () => void): MenuItem[] {
+  const p = useDoc.getState().project
+  const open = ui().pattern
+  const now = patternOf(p, open)
+  return [
+    ...p.patterns.map((x): MenuItem => ({ label: x.name || t('pattern.unnamed', { n: x.id }), color: x.color, checked: x.id === open, run: () => openPattern(x.id) })),
+    'sep',
+    { label: t('pattern.new'), keys: 'Ctrl+P', run: newPattern },
+    { label: t('pattern.duplicate'), run: () => clonePattern(open) },
+    { label: t('pattern.rename'), run: rename },
+    { label: t('pattern.color'), sub: colorMenu(color => edit(t('undo.color'), q => setPattern(q, open, { color })), now?.color ?? colorAt(0)) },
+    { label: t('pattern.delete'), danger: true, disabled: p.patterns.length < 2, run: () => deletePattern(open) },
+  ]
+}

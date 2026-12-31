@@ -1,0 +1,16 @@
+/target
+/app/src-tauri/target
+node_modules
+/app/ui/dist
+/out
+*.log
+/listen
+
+__pycache__/
+
+# The finished installer, for the person who tries it
+/VodkaDaw-Setup.exe
+/Redoble-Setup.exe
+
+# Where this computer's queue script lies (tools/cargo.mjs)
+/tools/queue.local

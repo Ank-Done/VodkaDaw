@@ -1,0 +1,25 @@
+# VodkaDaw: the engine is a library without a window, the app is the program that people install.
+[workspace]
+resolver = "3"
+members = ["engine", "app/desk", "app/mcp"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Sound is counted sample by sample: without optimisation a debug build cannot keep up with the sound card.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true

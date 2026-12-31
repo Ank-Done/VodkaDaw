@@ -1,0 +1,3 @@
+# Build products go to the scratch folder of the project, which git does not see.
+[build]
+target-dir = "../../../out/sounds-target"

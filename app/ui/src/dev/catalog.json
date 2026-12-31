@@ -1,0 +1,7519 @@
+{
+  "units": [
+    {
+      "kind": "drum",
+      "name": {
+        "es": "Percusión",
+        "en": "Drum"
+      },
+      "what": {
+        "es": "Una voz de batería hecha con un modelo: bombo, 808, tarola, palmada, platillos, toms, metales, güiro, impactos y subidas. Las notas la afinan.",
+        "en": "One drum voice made from a model: kick, 808, snare, clap, cymbals, toms, metal, güiro, impacts and risers. The notes tune it."
+      },
+      "group": "instrument",
+      "params": [
+        {
+          "id": "model",
+          "name": {
+            "es": "Modelo",
+            "en": "Model"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 17.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Bombo",
+              "en": "Kick"
+            },
+            {
+              "es": "808",
+              "en": "808"
+            },
+            {
+              "es": "Tarola",
+              "en": "Snare"
+            },
+            {
+              "es": "Palmada",
+              "en": "Clap"
+            },
+            {
+              "es": "Aro",
+              "en": "Rim"
+            },
+            {
+              "es": "Contratiempo cerrado",
+              "en": "Closed hat"
+            },
+            {
+              "es": "Contratiempo abierto",
+              "en": "Open hat"
+            },
+            {
+              "es": "Platillo de ritmo",
+              "en": "Ride"
+            },
+            {
+              "es": "Platillo de choque",
+              "en": "Crash"
+            },
+            {
+              "es": "Tom",
+              "en": "Tom"
+            },
+            {
+              "es": "Shaker",
+              "en": "Shaker"
+            },
+            {
+              "es": "Cencerro",
+              "en": "Cowbell"
+            },
+            {
+              "es": "Conga",
+              "en": "Conga"
+            },
+            {
+              "es": "Tic",
+              "en": "Tick"
+            },
+            {
+              "es": "Metal",
+              "en": "Metal"
+            },
+            {
+              "es": "Impacto",
+              "en": "Impact"
+            },
+            {
+              "es": "Subida",
+              "en": "Riser"
+            },
+            {
+              "es": "Güiro",
+              "en": "Güiro"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "tune",
+          "name": {
+            "es": "Afinación",
+            "en": "Tune"
+          },
+          "group": "main",
+          "min": -24.0,
+          "max": 24.0,
+          "default": 0.0,
+          "unit": "st",
+          "curve": "lin"
+        },
+        {
+          "id": "decay",
+          "name": {
+            "es": "Caída",
+            "en": "Decay"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "tone",
+          "name": {
+            "es": "Tono",
+            "en": "Tone"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "punch",
+          "name": {
+            "es": "Golpe",
+            "en": "Punch"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bend",
+          "name": {
+            "es": "Barrido",
+            "en": "Sweep"
+          },
+          "group": "shape",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "noise",
+          "name": {
+            "es": "Ruido",
+            "en": "Noise"
+          },
+          "group": "shape",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "drive",
+          "name": {
+            "es": "Empuje",
+            "en": "Drive"
+          },
+          "group": "shape",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.3,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "glide",
+          "name": {
+            "es": "Deslizar",
+            "en": "Glide"
+          },
+          "group": "shape",
+          "min": 0.0,
+          "max": 0.5,
+          "default": 0.06,
+          "unit": "s",
+          "curve": "lin"
+        },
+        {
+          "id": "width",
+          "name": {
+            "es": "Anchura",
+            "en": "Width"
+          },
+          "group": "shape",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "velocity",
+          "name": {
+            "es": "Fuerza",
+            "en": "Velocity"
+          },
+          "group": "out",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.8,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "level",
+          "name": {
+            "es": "Salida",
+            "en": "Output"
+          },
+          "group": "out",
+          "min": -24.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "synth",
+      "name": {
+        "es": "Sintetizador",
+        "en": "Synth"
+      },
+      "what": {
+        "es": "Dos osciladores de hasta siete voces cada uno, sub, ruido, filtro con envolvente y dos LFO. Bajos, colchones, solistas, metales y acordes salen de aquí.",
+        "en": "Two oscillators of up to seven voices each, sub, noise, a filter with its envelope and two LFOs. Basses, pads, leads, brass and stabs come from here."
+      },
+      "group": "instrument",
+      "params": [
+        {
+          "id": "wave1",
+          "name": {
+            "es": "Onda 1",
+            "en": "Wave 1"
+          },
+          "group": "osc1",
+          "min": 0.0,
+          "max": 3.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Sierra",
+              "en": "Saw"
+            },
+            {
+              "es": "Cuadrada",
+              "en": "Square"
+            },
+            {
+              "es": "Triángulo",
+              "en": "Triangle"
+            },
+            {
+              "es": "Seno",
+              "en": "Sine"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "voices1",
+          "name": {
+            "es": "Voces 1",
+            "en": "Voices 1"
+          },
+          "group": "osc1",
+          "min": 1.0,
+          "max": 7.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin",
+          "whole": true
+        },
+        {
+          "id": "detune1",
+          "name": {
+            "es": "Desafinación 1",
+            "en": "Detune 1"
+          },
+          "group": "osc1",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.25,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "spread1",
+          "name": {
+            "es": "Apertura 1",
+            "en": "Spread 1"
+          },
+          "group": "osc1",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "pulse1",
+          "name": {
+            "es": "Ancho de pulso 1",
+            "en": "Pulse width 1"
+          },
+          "group": "osc1",
+          "min": 0.05,
+          "max": 0.95,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "pitch1",
+          "name": {
+            "es": "Tono 1",
+            "en": "Pitch 1"
+          },
+          "group": "osc1",
+          "min": -24.0,
+          "max": 24.0,
+          "default": 0.0,
+          "unit": "st",
+          "curve": "lin"
+        },
+        {
+          "id": "fine1",
+          "name": {
+            "es": "Fino 1",
+            "en": "Fine 1"
+          },
+          "group": "osc1",
+          "min": -100.0,
+          "max": 100.0,
+          "default": 0.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "mix1",
+          "name": {
+            "es": "Nivel 1",
+            "en": "Level 1"
+          },
+          "group": "osc1",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.8,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "wave2",
+          "name": {
+            "es": "Onda 2",
+            "en": "Wave 2"
+          },
+          "group": "osc2",
+          "min": 0.0,
+          "max": 3.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Sierra",
+              "en": "Saw"
+            },
+            {
+              "es": "Cuadrada",
+              "en": "Square"
+            },
+            {
+              "es": "Triángulo",
+              "en": "Triangle"
+            },
+            {
+              "es": "Seno",
+              "en": "Sine"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "voices2",
+          "name": {
+            "es": "Voces 2",
+            "en": "Voices 2"
+          },
+          "group": "osc2",
+          "min": 1.0,
+          "max": 7.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin",
+          "whole": true
+        },
+        {
+          "id": "detune2",
+          "name": {
+            "es": "Desafinación 2",
+            "en": "Detune 2"
+          },
+          "group": "osc2",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.25,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "spread2",
+          "name": {
+            "es": "Apertura 2",
+            "en": "Spread 2"
+          },
+          "group": "osc2",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "pulse2",
+          "name": {
+            "es": "Ancho de pulso 2",
+            "en": "Pulse width 2"
+          },
+          "group": "osc2",
+          "min": 0.05,
+          "max": 0.95,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "pitch2",
+          "name": {
+            "es": "Tono 2",
+            "en": "Pitch 2"
+          },
+          "group": "osc2",
+          "min": -24.0,
+          "max": 24.0,
+          "default": 0.0,
+          "unit": "st",
+          "curve": "lin"
+        },
+        {
+          "id": "fine2",
+          "name": {
+            "es": "Fino 2",
+            "en": "Fine 2"
+          },
+          "group": "osc2",
+          "min": -100.0,
+          "max": 100.0,
+          "default": 0.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "mix2",
+          "name": {
+            "es": "Nivel 2",
+            "en": "Level 2"
+          },
+          "group": "osc2",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "sub",
+          "name": {
+            "es": "Sub",
+            "en": "Sub"
+          },
+          "group": "mix",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "subOct",
+          "name": {
+            "es": "Octava del sub",
+            "en": "Sub octave"
+          },
+          "group": "mix",
+          "min": 0.0,
+          "max": 2.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "La misma",
+              "en": "Same"
+            },
+            {
+              "es": "Una abajo",
+              "en": "One down"
+            },
+            {
+              "es": "Dos abajo",
+              "en": "Two down"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "noise",
+          "name": {
+            "es": "Ruido",
+            "en": "Noise"
+          },
+          "group": "mix",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "filterType",
+          "name": {
+            "es": "Tipo de filtro",
+            "en": "Filter type"
+          },
+          "group": "filter",
+          "min": 0.0,
+          "max": 4.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Paso bajo 12",
+              "en": "Low pass 12"
+            },
+            {
+              "es": "Paso bajo 24",
+              "en": "Low pass 24"
+            },
+            {
+              "es": "Paso banda",
+              "en": "Band pass"
+            },
+            {
+              "es": "Paso alto",
+              "en": "High pass"
+            },
+            {
+              "es": "Sin filtro",
+              "en": "No filter"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "cutoff",
+          "name": {
+            "es": "Corte",
+            "en": "Cutoff"
+          },
+          "group": "filter",
+          "min": 20.0,
+          "max": 20000.0,
+          "default": 8000.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "reso",
+          "name": {
+            "es": "Resonancia",
+            "en": "Resonance"
+          },
+          "group": "filter",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.15,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "keyTrack",
+          "name": {
+            "es": "Sigue la nota",
+            "en": "Key tracking"
+          },
+          "group": "filter",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.3,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "filterDrive",
+          "name": {
+            "es": "Empuje",
+            "en": "Drive"
+          },
+          "group": "filter",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "filterEnv",
+          "name": {
+            "es": "Envolvente",
+            "en": "Envelope"
+          },
+          "group": "filterEnv",
+          "min": -8.0,
+          "max": 8.0,
+          "default": 0.0,
+          "unit": "oct",
+          "curve": "lin"
+        },
+        {
+          "id": "filterAttack",
+          "name": {
+            "es": "Ataque",
+            "en": "Attack"
+          },
+          "group": "filterEnv",
+          "min": 0.001,
+          "max": 4.0,
+          "default": 0.002,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "filterDecay",
+          "name": {
+            "es": "Caída",
+            "en": "Decay"
+          },
+          "group": "filterEnv",
+          "min": 0.005,
+          "max": 8.0,
+          "default": 0.3,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "filterSustain",
+          "name": {
+            "es": "Sostén",
+            "en": "Sustain"
+          },
+          "group": "filterEnv",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "filterRelease",
+          "name": {
+            "es": "Soltar",
+            "en": "Release"
+          },
+          "group": "filterEnv",
+          "min": 0.005,
+          "max": 8.0,
+          "default": 0.3,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "filterVelocity",
+          "name": {
+            "es": "Con la fuerza",
+            "en": "By velocity"
+          },
+          "group": "filterEnv",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "attack",
+          "name": {
+            "es": "Ataque",
+            "en": "Attack"
+          },
+          "group": "amp",
+          "min": 0.001,
+          "max": 4.0,
+          "default": 0.004,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "decay",
+          "name": {
+            "es": "Caída",
+            "en": "Decay"
+          },
+          "group": "amp",
+          "min": 0.005,
+          "max": 8.0,
+          "default": 0.4,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "sustain",
+          "name": {
+            "es": "Sostén",
+            "en": "Sustain"
+          },
+          "group": "amp",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "release",
+          "name": {
+            "es": "Soltar",
+            "en": "Release"
+          },
+          "group": "amp",
+          "min": 0.005,
+          "max": 8.0,
+          "default": 0.2,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "velocity",
+          "name": {
+            "es": "Fuerza",
+            "en": "Velocity"
+          },
+          "group": "amp",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.75,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "level",
+          "name": {
+            "es": "Salida",
+            "en": "Output"
+          },
+          "group": "amp",
+          "min": -24.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        },
+        {
+          "id": "lfo1Wave",
+          "name": {
+            "es": "Forma LFO 1",
+            "en": "LFO 1 shape"
+          },
+          "group": "lfo1",
+          "min": 0.0,
+          "max": 4.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Seno",
+              "en": "Sine"
+            },
+            {
+              "es": "Triángulo",
+              "en": "Triangle"
+            },
+            {
+              "es": "Sierra",
+              "en": "Saw"
+            },
+            {
+              "es": "Cuadrada",
+              "en": "Square"
+            },
+            {
+              "es": "Azar",
+              "en": "Random"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "lfo1Rate",
+          "name": {
+            "es": "Velocidad LFO 1",
+            "en": "LFO 1 rate"
+          },
+          "group": "lfo1",
+          "min": 0.05,
+          "max": 30.0,
+          "default": 5.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "lfo1Delay",
+          "name": {
+            "es": "Entrada LFO 1",
+            "en": "LFO 1 fade in"
+          },
+          "group": "lfo1",
+          "min": 0.0,
+          "max": 2.0,
+          "default": 0.0,
+          "unit": "s",
+          "curve": "lin"
+        },
+        {
+          "id": "lfo1Pitch",
+          "name": {
+            "es": "Vibrato",
+            "en": "Vibrato"
+          },
+          "group": "lfo1",
+          "min": 0.0,
+          "max": 100.0,
+          "default": 0.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "lfo1Cutoff",
+          "name": {
+            "es": "Al corte",
+            "en": "To cutoff"
+          },
+          "group": "lfo1",
+          "min": -4.0,
+          "max": 4.0,
+          "default": 0.0,
+          "unit": "oct",
+          "curve": "lin"
+        },
+        {
+          "id": "lfo1Amp",
+          "name": {
+            "es": "Trémolo",
+            "en": "Tremolo"
+          },
+          "group": "lfo1",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "lfo2Wave",
+          "name": {
+            "es": "Forma LFO 2",
+            "en": "LFO 2 shape"
+          },
+          "group": "lfo2",
+          "min": 0.0,
+          "max": 4.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Seno",
+              "en": "Sine"
+            },
+            {
+              "es": "Triángulo",
+              "en": "Triangle"
+            },
+            {
+              "es": "Sierra",
+              "en": "Saw"
+            },
+            {
+              "es": "Cuadrada",
+              "en": "Square"
+            },
+            {
+              "es": "Azar",
+              "en": "Random"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "lfo2Rate",
+          "name": {
+            "es": "Velocidad LFO 2",
+            "en": "LFO 2 rate"
+          },
+          "group": "lfo2",
+          "min": 0.05,
+          "max": 30.0,
+          "default": 0.5,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "lfo2Cutoff",
+          "name": {
+            "es": "Al corte",
+            "en": "To cutoff"
+          },
+          "group": "lfo2",
+          "min": -4.0,
+          "max": 4.0,
+          "default": 0.0,
+          "unit": "oct",
+          "curve": "lin"
+        },
+        {
+          "id": "lfo2Pulse",
+          "name": {
+            "es": "Al ancho de pulso",
+            "en": "To pulse width"
+          },
+          "group": "lfo2",
+          "min": 0.0,
+          "max": 0.45,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "lfo2Pan",
+          "name": {
+            "es": "Al paneo",
+            "en": "To pan"
+          },
+          "group": "lfo2",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "mode",
+          "name": {
+            "es": "Voces",
+            "en": "Voices"
+          },
+          "group": "voice",
+          "min": 0.0,
+          "max": 2.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Varias",
+              "en": "Poly"
+            },
+            {
+              "es": "Una",
+              "en": "Mono"
+            },
+            {
+              "es": "Una, ligada",
+              "en": "Mono, legato"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "glide",
+          "name": {
+            "es": "Deslizar",
+            "en": "Glide"
+          },
+          "group": "voice",
+          "min": 0.0,
+          "max": 2.0,
+          "default": 0.06,
+          "unit": "s",
+          "curve": "lin"
+        },
+        {
+          "id": "bend",
+          "name": {
+            "es": "Caída de tono",
+            "en": "Pitch drop"
+          },
+          "group": "voice",
+          "min": -24.0,
+          "max": 24.0,
+          "default": 0.0,
+          "unit": "st",
+          "curve": "lin"
+        },
+        {
+          "id": "bendTime",
+          "name": {
+            "es": "Tiempo de la caída",
+            "en": "Drop time"
+          },
+          "group": "voice",
+          "min": 0.005,
+          "max": 2.0,
+          "default": 0.05,
+          "unit": "s",
+          "curve": "log"
+        }
+      ]
+    },
+    {
+      "kind": "fm",
+      "name": {
+        "es": "FM",
+        "en": "FM"
+      },
+      "what": {
+        "es": "Cuatro osciladores de seno que se doblan la fase entre sí: pianos eléctricos, campanas, bajos de goma y metales de cristal.",
+        "en": "Four sine oscillators that bend each other's phase: electric pianos, bells, rubber basses and glassy brass."
+      },
+      "group": "instrument",
+      "params": [
+        {
+          "id": "algo",
+          "name": {
+            "es": "Conexión",
+            "en": "Algorithm"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 7.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "4→3→2→1",
+              "en": "4→3→2→1"
+            },
+            {
+              "es": "(4+3)→2→1",
+              "en": "(4+3)→2→1"
+            },
+            {
+              "es": "4→2→1 y 3→1",
+              "en": "4→2→1 and 3→1"
+            },
+            {
+              "es": "(4+3+2)→1",
+              "en": "(4+3+2)→1"
+            },
+            {
+              "es": "4→3 y 2→1, dos sonidos",
+              "en": "4→3 and 2→1, two sounds"
+            },
+            {
+              "es": "4→(3, 2, 1)",
+              "en": "4→(3, 2, 1)"
+            },
+            {
+              "es": "4→3, y 2 y 1 solos",
+              "en": "4→3, 2 and 1 alone"
+            },
+            {
+              "es": "Los cuatro solos",
+              "en": "All four alone"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "feedback",
+          "name": {
+            "es": "Realimentación",
+            "en": "Feedback"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "keyScale",
+          "name": {
+            "es": "Menos brillo arriba",
+            "en": "Darker up high"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "vibRate",
+          "name": {
+            "es": "Velocidad del vibrato",
+            "en": "Vibrato rate"
+          },
+          "group": "main",
+          "min": 0.1,
+          "max": 12.0,
+          "default": 5.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "vibDepth",
+          "name": {
+            "es": "Vibrato",
+            "en": "Vibrato"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 100.0,
+          "default": 0.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "glide",
+          "name": {
+            "es": "Deslizar",
+            "en": "Glide"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 2.0,
+          "default": 0.06,
+          "unit": "s",
+          "curve": "lin"
+        },
+        {
+          "id": "velocity",
+          "name": {
+            "es": "Fuerza",
+            "en": "Velocity"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "level",
+          "name": {
+            "es": "Salida",
+            "en": "Output"
+          },
+          "group": "main",
+          "min": -24.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        },
+        {
+          "id": "ratio1",
+          "name": {
+            "es": "Razón 1",
+            "en": "Ratio 1"
+          },
+          "group": "op1",
+          "min": 0.25,
+          "max": 20.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "fine1",
+          "name": {
+            "es": "Fino 1",
+            "en": "Fine 1"
+          },
+          "group": "op1",
+          "min": -50.0,
+          "max": 50.0,
+          "default": 0.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "level1",
+          "name": {
+            "es": "Nivel 1",
+            "en": "Level 1"
+          },
+          "group": "op1",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "attack1",
+          "name": {
+            "es": "Ataque 1",
+            "en": "Attack 1"
+          },
+          "group": "op1",
+          "min": 0.001,
+          "max": 4.0,
+          "default": 0.003,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "decay1",
+          "name": {
+            "es": "Caída 1",
+            "en": "Decay 1"
+          },
+          "group": "op1",
+          "min": 0.005,
+          "max": 12.0,
+          "default": 1.5,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "sustain1",
+          "name": {
+            "es": "Sostén 1",
+            "en": "Sustain 1"
+          },
+          "group": "op1",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.6,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "release1",
+          "name": {
+            "es": "Soltar 1",
+            "en": "Release 1"
+          },
+          "group": "op1",
+          "min": 0.005,
+          "max": 8.0,
+          "default": 0.3,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "vel1",
+          "name": {
+            "es": "Con la fuerza 1",
+            "en": "By velocity 1"
+          },
+          "group": "op1",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.3,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "ratio2",
+          "name": {
+            "es": "Razón 2",
+            "en": "Ratio 2"
+          },
+          "group": "op2",
+          "min": 0.25,
+          "max": 20.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "fine2",
+          "name": {
+            "es": "Fino 2",
+            "en": "Fine 2"
+          },
+          "group": "op2",
+          "min": -50.0,
+          "max": 50.0,
+          "default": 0.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "level2",
+          "name": {
+            "es": "Nivel 2",
+            "en": "Level 2"
+          },
+          "group": "op2",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.4,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "attack2",
+          "name": {
+            "es": "Ataque 2",
+            "en": "Attack 2"
+          },
+          "group": "op2",
+          "min": 0.001,
+          "max": 4.0,
+          "default": 0.003,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "decay2",
+          "name": {
+            "es": "Caída 2",
+            "en": "Decay 2"
+          },
+          "group": "op2",
+          "min": 0.005,
+          "max": 12.0,
+          "default": 0.8,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "sustain2",
+          "name": {
+            "es": "Sostén 2",
+            "en": "Sustain 2"
+          },
+          "group": "op2",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.2,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "release2",
+          "name": {
+            "es": "Soltar 2",
+            "en": "Release 2"
+          },
+          "group": "op2",
+          "min": 0.005,
+          "max": 8.0,
+          "default": 0.3,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "vel2",
+          "name": {
+            "es": "Con la fuerza 2",
+            "en": "By velocity 2"
+          },
+          "group": "op2",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "ratio3",
+          "name": {
+            "es": "Razón 3",
+            "en": "Ratio 3"
+          },
+          "group": "op3",
+          "min": 0.25,
+          "max": 20.0,
+          "default": 2.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "fine3",
+          "name": {
+            "es": "Fino 3",
+            "en": "Fine 3"
+          },
+          "group": "op3",
+          "min": -50.0,
+          "max": 50.0,
+          "default": 0.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "level3",
+          "name": {
+            "es": "Nivel 3",
+            "en": "Level 3"
+          },
+          "group": "op3",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "attack3",
+          "name": {
+            "es": "Ataque 3",
+            "en": "Attack 3"
+          },
+          "group": "op3",
+          "min": 0.001,
+          "max": 4.0,
+          "default": 0.003,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "decay3",
+          "name": {
+            "es": "Caída 3",
+            "en": "Decay 3"
+          },
+          "group": "op3",
+          "min": 0.005,
+          "max": 12.0,
+          "default": 0.8,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "sustain3",
+          "name": {
+            "es": "Sostén 3",
+            "en": "Sustain 3"
+          },
+          "group": "op3",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.2,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "release3",
+          "name": {
+            "es": "Soltar 3",
+            "en": "Release 3"
+          },
+          "group": "op3",
+          "min": 0.005,
+          "max": 8.0,
+          "default": 0.3,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "vel3",
+          "name": {
+            "es": "Con la fuerza 3",
+            "en": "By velocity 3"
+          },
+          "group": "op3",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "ratio4",
+          "name": {
+            "es": "Razón 4",
+            "en": "Ratio 4"
+          },
+          "group": "op4",
+          "min": 0.25,
+          "max": 20.0,
+          "default": 3.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "fine4",
+          "name": {
+            "es": "Fino 4",
+            "en": "Fine 4"
+          },
+          "group": "op4",
+          "min": -50.0,
+          "max": 50.0,
+          "default": 0.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "level4",
+          "name": {
+            "es": "Nivel 4",
+            "en": "Level 4"
+          },
+          "group": "op4",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "attack4",
+          "name": {
+            "es": "Ataque 4",
+            "en": "Attack 4"
+          },
+          "group": "op4",
+          "min": 0.001,
+          "max": 4.0,
+          "default": 0.003,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "decay4",
+          "name": {
+            "es": "Caída 4",
+            "en": "Decay 4"
+          },
+          "group": "op4",
+          "min": 0.005,
+          "max": 12.0,
+          "default": 0.3,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "sustain4",
+          "name": {
+            "es": "Sostén 4",
+            "en": "Sustain 4"
+          },
+          "group": "op4",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "release4",
+          "name": {
+            "es": "Soltar 4",
+            "en": "Release 4"
+          },
+          "group": "op4",
+          "min": 0.005,
+          "max": 8.0,
+          "default": 0.3,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "vel4",
+          "name": {
+            "es": "Con la fuerza 4",
+            "en": "By velocity 4"
+          },
+          "group": "op4",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "pluck",
+      "name": {
+        "es": "Cuerdas y barras",
+        "en": "Strings and bars"
+      },
+      "what": {
+        "es": "Cuerdas pulsadas y barras golpeadas hechas con un modelo físico: guitarras, arpas, marimbas, cajas de música, cristal y campanas.",
+        "en": "Plucked strings and struck bars made by a physical model: guitars, harps, marimbas, music boxes, glass and bells."
+      },
+      "group": "instrument",
+      "params": [
+        {
+          "id": "model",
+          "name": {
+            "es": "Modelo",
+            "en": "Model"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 4.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Cuerda",
+              "en": "String"
+            },
+            {
+              "es": "Madera",
+              "en": "Wood bar"
+            },
+            {
+              "es": "Metal",
+              "en": "Metal bar"
+            },
+            {
+              "es": "Cristal",
+              "en": "Glass"
+            },
+            {
+              "es": "Campana",
+              "en": "Bell"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "decay",
+          "name": {
+            "es": "Caída",
+            "en": "Decay"
+          },
+          "group": "main",
+          "min": 0.05,
+          "max": 12.0,
+          "default": 2.5,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "bright",
+          "name": {
+            "es": "Brillo",
+            "en": "Brightness"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.6,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "damp",
+          "name": {
+            "es": "Apagado",
+            "en": "Damping"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.35,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "pos",
+          "name": {
+            "es": "Punto de ataque",
+            "en": "Strike point"
+          },
+          "group": "main",
+          "min": 0.02,
+          "max": 0.5,
+          "default": 0.18,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "stiff",
+          "name": {
+            "es": "Rigidez",
+            "en": "Stiffness"
+          },
+          "group": "tone",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.1,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "detune",
+          "name": {
+            "es": "Cuerda doble",
+            "en": "Double string"
+          },
+          "group": "tone",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.15,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "body",
+          "name": {
+            "es": "Cuerpo",
+            "en": "Body"
+          },
+          "group": "tone",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.35,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "tremolo",
+          "name": {
+            "es": "Trémolo",
+            "en": "Tremolo"
+          },
+          "group": "tone",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "release",
+          "name": {
+            "es": "Soltar",
+            "en": "Release"
+          },
+          "group": "out",
+          "min": 0.01,
+          "max": 4.0,
+          "default": 0.25,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "width",
+          "name": {
+            "es": "Anchura",
+            "en": "Width"
+          },
+          "group": "out",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.4,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "velocity",
+          "name": {
+            "es": "Fuerza",
+            "en": "Velocity"
+          },
+          "group": "out",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.8,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "level",
+          "name": {
+            "es": "Salida",
+            "en": "Output"
+          },
+          "group": "out",
+          "min": -24.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "organ",
+      "name": {
+        "es": "Órgano",
+        "en": "Organ"
+      },
+      "what": {
+        "es": "Nueve tiradores, percusión, clic de tecla y altavoz giratorio.",
+        "en": "Nine drawbars, percussion, key click and a rotary speaker."
+      },
+      "group": "instrument",
+      "params": [
+        {
+          "id": "bar16",
+          "name": {
+            "es": "16'",
+            "en": "16'"
+          },
+          "group": "bars",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.8,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bar513",
+          "name": {
+            "es": "5 1/3'",
+            "en": "5 1/3'"
+          },
+          "group": "bars",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.4,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bar8",
+          "name": {
+            "es": "8'",
+            "en": "8'"
+          },
+          "group": "bars",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bar4",
+          "name": {
+            "es": "4'",
+            "en": "4'"
+          },
+          "group": "bars",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bar223",
+          "name": {
+            "es": "2 2/3'",
+            "en": "2 2/3'"
+          },
+          "group": "bars",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.2,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bar2",
+          "name": {
+            "es": "2'",
+            "en": "2'"
+          },
+          "group": "bars",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.3,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bar135",
+          "name": {
+            "es": "1 3/5'",
+            "en": "1 3/5'"
+          },
+          "group": "bars",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bar113",
+          "name": {
+            "es": "1 1/3'",
+            "en": "1 1/3'"
+          },
+          "group": "bars",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bar1",
+          "name": {
+            "es": "1'",
+            "en": "1'"
+          },
+          "group": "bars",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.1,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "perc",
+          "name": {
+            "es": "Percusión",
+            "en": "Percussion"
+          },
+          "group": "perc",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.3,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "percHarm",
+          "name": {
+            "es": "Armónico",
+            "en": "Harmonic"
+          },
+          "group": "perc",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Segundo",
+              "en": "Second"
+            },
+            {
+              "es": "Tercero",
+              "en": "Third"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "percDecay",
+          "name": {
+            "es": "Caída",
+            "en": "Decay"
+          },
+          "group": "perc",
+          "min": 0.05,
+          "max": 1.0,
+          "default": 0.25,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "click",
+          "name": {
+            "es": "Clic de tecla",
+            "en": "Key click"
+          },
+          "group": "perc",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.3,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "rotary",
+          "name": {
+            "es": "Altavoz giratorio",
+            "en": "Rotary speaker"
+          },
+          "group": "speaker",
+          "min": 0.0,
+          "max": 2.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Parado",
+              "en": "Off"
+            },
+            {
+              "es": "Lento",
+              "en": "Slow"
+            },
+            {
+              "es": "Rápido",
+              "en": "Fast"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "rotaryDepth",
+          "name": {
+            "es": "Profundidad",
+            "en": "Depth"
+          },
+          "group": "speaker",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "drive",
+          "name": {
+            "es": "Empuje",
+            "en": "Drive"
+          },
+          "group": "speaker",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.15,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "attack",
+          "name": {
+            "es": "Ataque",
+            "en": "Attack"
+          },
+          "group": "out",
+          "min": 0.001,
+          "max": 1.0,
+          "default": 0.004,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "release",
+          "name": {
+            "es": "Soltar",
+            "en": "Release"
+          },
+          "group": "out",
+          "min": 0.005,
+          "max": 4.0,
+          "default": 0.03,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "velocity",
+          "name": {
+            "es": "Fuerza",
+            "en": "Velocity"
+          },
+          "group": "out",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.2,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "level",
+          "name": {
+            "es": "Salida",
+            "en": "Output"
+          },
+          "group": "out",
+          "min": -24.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "choir",
+      "name": {
+        "es": "Coro",
+        "en": "Choir"
+      },
+      "what": {
+        "es": "Varios cantantes con vocales que se pueden mover de la a la u.",
+        "en": "Several singers with vowels that can move from ah to oo."
+      },
+      "group": "instrument",
+      "params": [
+        {
+          "id": "vowel",
+          "name": {
+            "es": "Vocal",
+            "en": "Vowel"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 4.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "voices",
+          "name": {
+            "es": "Cantantes",
+            "en": "Singers"
+          },
+          "group": "main",
+          "min": 1.0,
+          "max": 6.0,
+          "default": 3.0,
+          "unit": "",
+          "curve": "lin",
+          "whole": true
+        },
+        {
+          "id": "detune",
+          "name": {
+            "es": "Desafinación",
+            "en": "Detune"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.35,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "gender",
+          "name": {
+            "es": "Tamaño de la voz",
+            "en": "Voice size"
+          },
+          "group": "main",
+          "min": -6.0,
+          "max": 6.0,
+          "default": 0.0,
+          "unit": "st",
+          "curve": "lin"
+        },
+        {
+          "id": "breath",
+          "name": {
+            "es": "Aire",
+            "en": "Breath"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.2,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bright",
+          "name": {
+            "es": "Brillo",
+            "en": "Brightness"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "vibRate",
+          "name": {
+            "es": "Velocidad del vibrato",
+            "en": "Vibrato rate"
+          },
+          "group": "vibrato",
+          "min": 2.0,
+          "max": 9.0,
+          "default": 5.2,
+          "unit": "Hz",
+          "curve": "lin"
+        },
+        {
+          "id": "vibDepth",
+          "name": {
+            "es": "Vibrato",
+            "en": "Vibrato"
+          },
+          "group": "vibrato",
+          "min": 0.0,
+          "max": 60.0,
+          "default": 18.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "attack",
+          "name": {
+            "es": "Ataque",
+            "en": "Attack"
+          },
+          "group": "out",
+          "min": 0.005,
+          "max": 4.0,
+          "default": 0.12,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "release",
+          "name": {
+            "es": "Soltar",
+            "en": "Release"
+          },
+          "group": "out",
+          "min": 0.01,
+          "max": 8.0,
+          "default": 0.5,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "width",
+          "name": {
+            "es": "Anchura",
+            "en": "Width"
+          },
+          "group": "out",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.8,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "velocity",
+          "name": {
+            "es": "Fuerza",
+            "en": "Velocity"
+          },
+          "group": "out",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "level",
+          "name": {
+            "es": "Salida",
+            "en": "Output"
+          },
+          "group": "out",
+          "min": -24.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "sampler",
+      "name": {
+        "es": "Sampler",
+        "en": "Sampler"
+      },
+      "what": {
+        "es": "Toca un sonido de un archivo: afinado en las teclas, de un golpe, o cortado en trozos. Con bucle, al revés, envolvente y filtro.",
+        "en": "Plays a sound from a file: tuned across the keys, as a one shot, or cut into slices. With loop, reverse, envelope and filter."
+      },
+      "group": "instrument",
+      "params": [
+        {
+          "id": "mode",
+          "name": {
+            "es": "Modo",
+            "en": "Mode"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 2.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Notas",
+              "en": "Keys"
+            },
+            {
+              "es": "Un golpe",
+              "en": "One shot"
+            },
+            {
+              "es": "Trozos en las teclas",
+              "en": "Slices on the keys"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "pitch",
+          "name": {
+            "es": "Tono",
+            "en": "Pitch"
+          },
+          "group": "main",
+          "min": -24.0,
+          "max": 24.0,
+          "default": 0.0,
+          "unit": "st",
+          "curve": "lin"
+        },
+        {
+          "id": "fine",
+          "name": {
+            "es": "Fino",
+            "en": "Fine"
+          },
+          "group": "main",
+          "min": -100.0,
+          "max": 100.0,
+          "default": 0.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "start",
+          "name": {
+            "es": "Inicio",
+            "en": "Start"
+          },
+          "group": "range",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "end",
+          "name": {
+            "es": "Fin",
+            "en": "End"
+          },
+          "group": "range",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "reverse",
+          "name": {
+            "es": "Al revés",
+            "en": "Reverse"
+          },
+          "group": "range",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "No",
+              "en": "No"
+            },
+            {
+              "es": "Sí",
+              "en": "Yes"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "slices",
+          "name": {
+            "es": "Trozos",
+            "en": "Slices"
+          },
+          "group": "range",
+          "min": 1.0,
+          "max": 64.0,
+          "default": 8.0,
+          "unit": "",
+          "curve": "lin",
+          "whole": true
+        },
+        {
+          "id": "loop",
+          "name": {
+            "es": "Bucle",
+            "en": "Loop"
+          },
+          "group": "loop",
+          "min": 0.0,
+          "max": 2.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "No",
+              "en": "Off"
+            },
+            {
+              "es": "Adelante",
+              "en": "Forward"
+            },
+            {
+              "es": "Ida y vuelta",
+              "en": "Back and forth"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "loopStart",
+          "name": {
+            "es": "Inicio del bucle",
+            "en": "Loop start"
+          },
+          "group": "loop",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "loopEnd",
+          "name": {
+            "es": "Fin del bucle",
+            "en": "Loop end"
+          },
+          "group": "loop",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "loopFade",
+          "name": {
+            "es": "Fundido del bucle",
+            "en": "Loop crossfade"
+          },
+          "group": "loop",
+          "min": 0.0,
+          "max": 0.5,
+          "default": 0.05,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "attack",
+          "name": {
+            "es": "Ataque",
+            "en": "Attack"
+          },
+          "group": "amp",
+          "min": 0.001,
+          "max": 4.0,
+          "default": 0.001,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "decay",
+          "name": {
+            "es": "Caída",
+            "en": "Decay"
+          },
+          "group": "amp",
+          "min": 0.005,
+          "max": 8.0,
+          "default": 0.3,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "sustain",
+          "name": {
+            "es": "Sostén",
+            "en": "Sustain"
+          },
+          "group": "amp",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "release",
+          "name": {
+            "es": "Soltar",
+            "en": "Release"
+          },
+          "group": "amp",
+          "min": 0.005,
+          "max": 8.0,
+          "default": 0.05,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "filterType",
+          "name": {
+            "es": "Tipo de filtro",
+            "en": "Filter type"
+          },
+          "group": "filter",
+          "min": 0.0,
+          "max": 3.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Sin filtro",
+              "en": "No filter"
+            },
+            {
+              "es": "Paso bajo",
+              "en": "Low pass"
+            },
+            {
+              "es": "Paso banda",
+              "en": "Band pass"
+            },
+            {
+              "es": "Paso alto",
+              "en": "High pass"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "cutoff",
+          "name": {
+            "es": "Corte",
+            "en": "Cutoff"
+          },
+          "group": "filter",
+          "min": 20.0,
+          "max": 20000.0,
+          "default": 8000.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "reso",
+          "name": {
+            "es": "Resonancia",
+            "en": "Resonance"
+          },
+          "group": "filter",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.15,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "velocity",
+          "name": {
+            "es": "Fuerza",
+            "en": "Velocity"
+          },
+          "group": "out",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.8,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "level",
+          "name": {
+            "es": "Salida",
+            "en": "Output"
+          },
+          "group": "out",
+          "min": -24.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "eq",
+      "name": {
+        "es": "Ecualizador",
+        "en": "Equaliser"
+      },
+      "what": {
+        "es": "Cinco bandas: un estante grave, tres campanas y un estante agudo, más dos cortes.",
+        "en": "Five bands: a low shelf, three bells and a high shelf, plus two cuts."
+      },
+      "group": "effect",
+      "mix": 1.0,
+      "params": [
+        {
+          "id": "freq1",
+          "name": {
+            "es": "Frecuencia 1",
+            "en": "Frequency 1"
+          },
+          "group": "band1",
+          "min": 20.0,
+          "max": 20000.0,
+          "default": 90.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "gain1",
+          "name": {
+            "es": "Ganancia 1",
+            "en": "Gain 1"
+          },
+          "group": "band1",
+          "min": -18.0,
+          "max": 18.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        },
+        {
+          "id": "q1",
+          "name": {
+            "es": "Q 1",
+            "en": "Q 1"
+          },
+          "group": "band1",
+          "min": 0.3,
+          "max": 12.0,
+          "default": 0.71,
+          "unit": "",
+          "curve": "log"
+        },
+        {
+          "id": "freq2",
+          "name": {
+            "es": "Frecuencia 2",
+            "en": "Frequency 2"
+          },
+          "group": "band2",
+          "min": 20.0,
+          "max": 20000.0,
+          "default": 300.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "gain2",
+          "name": {
+            "es": "Ganancia 2",
+            "en": "Gain 2"
+          },
+          "group": "band2",
+          "min": -18.0,
+          "max": 18.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        },
+        {
+          "id": "q2",
+          "name": {
+            "es": "Q 2",
+            "en": "Q 2"
+          },
+          "group": "band2",
+          "min": 0.3,
+          "max": 12.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "log"
+        },
+        {
+          "id": "freq3",
+          "name": {
+            "es": "Frecuencia 3",
+            "en": "Frequency 3"
+          },
+          "group": "band3",
+          "min": 20.0,
+          "max": 20000.0,
+          "default": 1000.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "gain3",
+          "name": {
+            "es": "Ganancia 3",
+            "en": "Gain 3"
+          },
+          "group": "band3",
+          "min": -18.0,
+          "max": 18.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        },
+        {
+          "id": "q3",
+          "name": {
+            "es": "Q 3",
+            "en": "Q 3"
+          },
+          "group": "band3",
+          "min": 0.3,
+          "max": 12.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "log"
+        },
+        {
+          "id": "freq4",
+          "name": {
+            "es": "Frecuencia 4",
+            "en": "Frequency 4"
+          },
+          "group": "band4",
+          "min": 20.0,
+          "max": 20000.0,
+          "default": 3500.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "gain4",
+          "name": {
+            "es": "Ganancia 4",
+            "en": "Gain 4"
+          },
+          "group": "band4",
+          "min": -18.0,
+          "max": 18.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        },
+        {
+          "id": "q4",
+          "name": {
+            "es": "Q 4",
+            "en": "Q 4"
+          },
+          "group": "band4",
+          "min": 0.3,
+          "max": 12.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "log"
+        },
+        {
+          "id": "freq5",
+          "name": {
+            "es": "Frecuencia 5",
+            "en": "Frequency 5"
+          },
+          "group": "band5",
+          "min": 20.0,
+          "max": 20000.0,
+          "default": 9000.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "gain5",
+          "name": {
+            "es": "Ganancia 5",
+            "en": "Gain 5"
+          },
+          "group": "band5",
+          "min": -18.0,
+          "max": 18.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        },
+        {
+          "id": "q5",
+          "name": {
+            "es": "Q 5",
+            "en": "Q 5"
+          },
+          "group": "band5",
+          "min": 0.3,
+          "max": 12.0,
+          "default": 0.71,
+          "unit": "",
+          "curve": "log"
+        },
+        {
+          "id": "lowCut",
+          "name": {
+            "es": "Corte de graves",
+            "en": "Low cut"
+          },
+          "group": "cuts",
+          "min": 10.0,
+          "max": 1000.0,
+          "default": 10.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "highCut",
+          "name": {
+            "es": "Corte de agudos",
+            "en": "High cut"
+          },
+          "group": "cuts",
+          "min": 1000.0,
+          "max": 22000.0,
+          "default": 22000.0,
+          "unit": "Hz",
+          "curve": "log"
+        }
+      ]
+    },
+    {
+      "kind": "filter",
+      "name": {
+        "es": "Filtro",
+        "en": "Filter"
+      },
+      "what": {
+        "es": "Un filtro que se puede mover a mano, al compás o con el volumen del sonido.",
+        "en": "A filter that can be moved by hand, in time with the song or by the level of the sound."
+      },
+      "group": "effect",
+      "mix": 1.0,
+      "params": [
+        {
+          "id": "type",
+          "name": {
+            "es": "Tipo",
+            "en": "Type"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 4.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Paso bajo 12",
+              "en": "Low pass 12"
+            },
+            {
+              "es": "Paso bajo 24",
+              "en": "Low pass 24"
+            },
+            {
+              "es": "Paso banda",
+              "en": "Band pass"
+            },
+            {
+              "es": "Paso alto",
+              "en": "High pass"
+            },
+            {
+              "es": "Muesca",
+              "en": "Notch"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "cutoff",
+          "name": {
+            "es": "Corte",
+            "en": "Cutoff"
+          },
+          "group": "main",
+          "min": 20.0,
+          "max": 20000.0,
+          "default": 1200.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "reso",
+          "name": {
+            "es": "Resonancia",
+            "en": "Resonance"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.2,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "drive",
+          "name": {
+            "es": "Empuje",
+            "en": "Drive"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "lfoRate",
+          "name": {
+            "es": "Velocidad",
+            "en": "Rate"
+          },
+          "group": "move",
+          "min": 0.0,
+          "max": 9.0,
+          "default": 4.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "4 compases",
+              "en": "4 bars"
+            },
+            {
+              "es": "2 compases",
+              "en": "2 bars"
+            },
+            {
+              "es": "1 compás",
+              "en": "1 bar"
+            },
+            {
+              "es": "1/2",
+              "en": "1/2"
+            },
+            {
+              "es": "1/4",
+              "en": "1/4"
+            },
+            {
+              "es": "1/8",
+              "en": "1/8"
+            },
+            {
+              "es": "1/16",
+              "en": "1/16"
+            },
+            {
+              "es": "1/4 tresillo",
+              "en": "1/4 triplet"
+            },
+            {
+              "es": "1/8 tresillo",
+              "en": "1/8 triplet"
+            },
+            {
+              "es": "1/8 con puntillo",
+              "en": "1/8 dotted"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "lfoDepth",
+          "name": {
+            "es": "Vaivén",
+            "en": "Sweep"
+          },
+          "group": "move",
+          "min": 0.0,
+          "max": 4.0,
+          "default": 0.0,
+          "unit": "oct",
+          "curve": "lin"
+        },
+        {
+          "id": "follow",
+          "name": {
+            "es": "Sigue el volumen",
+            "en": "Follows the level"
+          },
+          "group": "move",
+          "min": -4.0,
+          "max": 4.0,
+          "default": 0.0,
+          "unit": "oct",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "comp",
+      "name": {
+        "es": "Compresor",
+        "en": "Compressor"
+      },
+      "what": {
+        "es": "Baja lo que pasa del umbral. Puede escuchar a otra pista para dejarle sitio.",
+        "en": "Turns down what passes the threshold. It can listen to another strip to make room for it."
+      },
+      "group": "effect",
+      "mix": 1.0,
+      "params": [
+        {
+          "id": "threshold",
+          "name": {
+            "es": "Umbral",
+            "en": "Threshold"
+          },
+          "group": "main",
+          "min": -60.0,
+          "max": 0.0,
+          "default": -18.0,
+          "unit": "dB",
+          "curve": "lin"
+        },
+        {
+          "id": "ratio",
+          "name": {
+            "es": "Razón",
+            "en": "Ratio"
+          },
+          "group": "main",
+          "min": 1.0,
+          "max": 20.0,
+          "default": 4.0,
+          "unit": ":1",
+          "curve": "log"
+        },
+        {
+          "id": "attack",
+          "name": {
+            "es": "Ataque",
+            "en": "Attack"
+          },
+          "group": "main",
+          "min": 0.0001,
+          "max": 0.2,
+          "default": 0.01,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "release",
+          "name": {
+            "es": "Soltar",
+            "en": "Release"
+          },
+          "group": "main",
+          "min": 0.01,
+          "max": 2.0,
+          "default": 0.15,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "knee",
+          "name": {
+            "es": "Codo",
+            "en": "Knee"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 24.0,
+          "default": 6.0,
+          "unit": "dB",
+          "curve": "lin"
+        },
+        {
+          "id": "makeup",
+          "name": {
+            "es": "Compensación",
+            "en": "Make-up"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 24.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "duck",
+      "name": {
+        "es": "Bombeo",
+        "en": "Ducker"
+      },
+      "what": {
+        "es": "Agacha el sonido al compás o cada vez que suena la pista que escucha, como el bajo bajo el bombo.",
+        "en": "Ducks the sound in time, or whenever the strip it listens to plays, like a bass under a kick."
+      },
+      "group": "effect",
+      "mix": 1.0,
+      "params": [
+        {
+          "id": "depth",
+          "name": {
+            "es": "Profundidad",
+            "en": "Depth"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "rate",
+          "name": {
+            "es": "Cada",
+            "en": "Every"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 3.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "1/8",
+              "en": "1/8"
+            },
+            {
+              "es": "1/4",
+              "en": "1/4"
+            },
+            {
+              "es": "1/2",
+              "en": "1/2"
+            },
+            {
+              "es": "Compás",
+              "en": "Bar"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "hold",
+          "name": {
+            "es": "Espera",
+            "en": "Hold"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 0.5,
+          "default": 0.02,
+          "unit": "s",
+          "curve": "lin"
+        },
+        {
+          "id": "release",
+          "name": {
+            "es": "Regreso",
+            "en": "Return"
+          },
+          "group": "main",
+          "min": 0.02,
+          "max": 1.0,
+          "default": 0.22,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "threshold",
+          "name": {
+            "es": "Umbral al escuchar",
+            "en": "Threshold when listening"
+          },
+          "group": "main",
+          "min": -60.0,
+          "max": 0.0,
+          "default": -30.0,
+          "unit": "dB",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "reverb",
+      "name": {
+        "es": "Reverberación",
+        "en": "Reverb"
+      },
+      "what": {
+        "es": "Una sala, de un cuarto pequeño a una catedral.",
+        "en": "A room, from a small chamber to a cathedral."
+      },
+      "group": "effect",
+      "mix": 0.25,
+      "params": [
+        {
+          "id": "size",
+          "name": {
+            "es": "Tamaño",
+            "en": "Size"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.55,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "decay",
+          "name": {
+            "es": "Duración",
+            "en": "Decay"
+          },
+          "group": "main",
+          "min": 0.1,
+          "max": 20.0,
+          "default": 2.2,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "damp",
+          "name": {
+            "es": "Apagado",
+            "en": "Damping"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.45,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "predelay",
+          "name": {
+            "es": "Retardo previo",
+            "en": "Pre-delay"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 0.25,
+          "default": 0.015,
+          "unit": "s",
+          "curve": "lin"
+        },
+        {
+          "id": "lowCut",
+          "name": {
+            "es": "Corte de graves",
+            "en": "Low cut"
+          },
+          "group": "tone",
+          "min": 20.0,
+          "max": 1000.0,
+          "default": 150.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "mod",
+          "name": {
+            "es": "Movimiento",
+            "en": "Movement"
+          },
+          "group": "tone",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.3,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "width",
+          "name": {
+            "es": "Anchura",
+            "en": "Width"
+          },
+          "group": "tone",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "delay",
+      "name": {
+        "es": "Eco",
+        "en": "Delay"
+      },
+      "what": {
+        "es": "Repeticiones al compás, rectas o de lado a lado.",
+        "en": "Repeats in time with the song, straight or from side to side."
+      },
+      "group": "effect",
+      "mix": 0.3,
+      "params": [
+        {
+          "id": "time",
+          "name": {
+            "es": "Tiempo",
+            "en": "Time"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 11.0,
+          "default": 6.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "1/32",
+              "en": "1/32"
+            },
+            {
+              "es": "1/16 tresillo",
+              "en": "1/16 triplet"
+            },
+            {
+              "es": "1/16",
+              "en": "1/16"
+            },
+            {
+              "es": "1/8 tresillo",
+              "en": "1/8 triplet"
+            },
+            {
+              "es": "1/16 con puntillo",
+              "en": "1/16 dotted"
+            },
+            {
+              "es": "1/8",
+              "en": "1/8"
+            },
+            {
+              "es": "1/8 con puntillo",
+              "en": "1/8 dotted"
+            },
+            {
+              "es": "1/4 tresillo",
+              "en": "1/4 triplet"
+            },
+            {
+              "es": "1/4",
+              "en": "1/4"
+            },
+            {
+              "es": "1/4 con puntillo",
+              "en": "1/4 dotted"
+            },
+            {
+              "es": "1/2",
+              "en": "1/2"
+            },
+            {
+              "es": "Compás",
+              "en": "Bar"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "feedback",
+          "name": {
+            "es": "Repeticiones",
+            "en": "Feedback"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 0.95,
+          "default": 0.4,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "mode",
+          "name": {
+            "es": "Modo",
+            "en": "Mode"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Recto",
+              "en": "Straight"
+            },
+            {
+              "es": "De lado a lado",
+              "en": "Ping-pong"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "tone",
+          "name": {
+            "es": "Tono",
+            "en": "Tone"
+          },
+          "group": "tone",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.6,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "lowCut",
+          "name": {
+            "es": "Corte de graves",
+            "en": "Low cut"
+          },
+          "group": "tone",
+          "min": 20.0,
+          "max": 1000.0,
+          "default": 250.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "mod",
+          "name": {
+            "es": "Vaivén",
+            "en": "Wobble"
+          },
+          "group": "tone",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "chorus",
+      "name": {
+        "es": "Coro",
+        "en": "Chorus"
+      },
+      "what": {
+        "es": "Dobla el sonido con copias que se mueven: más ancho y más lleno.",
+        "en": "Doubles the sound with copies that move: wider and fuller."
+      },
+      "group": "effect",
+      "mix": 0.5,
+      "params": [
+        {
+          "id": "rate",
+          "name": {
+            "es": "Velocidad",
+            "en": "Rate"
+          },
+          "group": "main",
+          "min": 0.05,
+          "max": 8.0,
+          "default": 0.4,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "depth",
+          "name": {
+            "es": "Profundidad",
+            "en": "Depth"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "delay",
+          "name": {
+            "es": "Retardo",
+            "en": "Delay"
+          },
+          "group": "main",
+          "min": 0.001,
+          "max": 0.03,
+          "default": 0.011,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "feedback",
+          "name": {
+            "es": "Realimentación",
+            "en": "Feedback"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 0.9,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "width",
+          "name": {
+            "es": "Anchura",
+            "en": "Width"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "phaser",
+      "name": {
+        "es": "Phaser",
+        "en": "Phaser"
+      },
+      "what": {
+        "es": "Muescas que barren el sonido de arriba abajo.",
+        "en": "Notches that sweep up and down through the sound."
+      },
+      "group": "effect",
+      "mix": 0.5,
+      "params": [
+        {
+          "id": "rate",
+          "name": {
+            "es": "Velocidad",
+            "en": "Rate"
+          },
+          "group": "main",
+          "min": 0.02,
+          "max": 8.0,
+          "default": 0.4,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "depth",
+          "name": {
+            "es": "Profundidad",
+            "en": "Depth"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "center",
+          "name": {
+            "es": "Centro",
+            "en": "Centre"
+          },
+          "group": "main",
+          "min": 100.0,
+          "max": 6000.0,
+          "default": 900.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "feedback",
+          "name": {
+            "es": "Realimentación",
+            "en": "Feedback"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 0.95,
+          "default": 0.4,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "stages",
+          "name": {
+            "es": "Etapas",
+            "en": "Stages"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 3.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "4",
+              "en": "4"
+            },
+            {
+              "es": "6",
+              "en": "6"
+            },
+            {
+              "es": "8",
+              "en": "8"
+            },
+            {
+              "es": "12",
+              "en": "12"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "spread",
+          "name": {
+            "es": "Anchura",
+            "en": "Width"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "drive",
+      "name": {
+        "es": "Saturación",
+        "en": "Drive"
+      },
+      "what": {
+        "es": "Calor, distorsión, pliegue o trituración de bits, sin tonos falsos.",
+        "en": "Warmth, distortion, wave folding or bit crushing, without false tones."
+      },
+      "group": "effect",
+      "mix": 1.0,
+      "params": [
+        {
+          "id": "type",
+          "name": {
+            "es": "Tipo",
+            "en": "Type"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 3.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Suave",
+              "en": "Soft"
+            },
+            {
+              "es": "Duro",
+              "en": "Hard"
+            },
+            {
+              "es": "Pliegue",
+              "en": "Fold"
+            },
+            {
+              "es": "Triturar",
+              "en": "Crush"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "amount",
+          "name": {
+            "es": "Cantidad",
+            "en": "Amount"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.4,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bias",
+          "name": {
+            "es": "Asimetría",
+            "en": "Asymmetry"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "tone",
+          "name": {
+            "es": "Tono",
+            "en": "Tone"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "out",
+          "name": {
+            "es": "Salida",
+            "en": "Output"
+          },
+          "group": "main",
+          "min": -24.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "gate",
+      "name": {
+        "es": "Puerta rítmica",
+        "en": "Rhythm gate"
+      },
+      "what": {
+        "es": "Corta el sonido en dieciséis pasos al compás.",
+        "en": "Chops the sound in sixteen steps in time with the song."
+      },
+      "group": "effect",
+      "mix": 1.0,
+      "params": [
+        {
+          "id": "rate",
+          "name": {
+            "es": "Paso",
+            "en": "Step"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 3.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "1/32",
+              "en": "1/32"
+            },
+            {
+              "es": "1/16",
+              "en": "1/16"
+            },
+            {
+              "es": "1/8",
+              "en": "1/8"
+            },
+            {
+              "es": "1/8 tresillo",
+              "en": "1/8 triplet"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "depth",
+          "name": {
+            "es": "Profundidad",
+            "en": "Depth"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "smooth",
+          "name": {
+            "es": "Suavidad",
+            "en": "Smoothness"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.2,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step1",
+          "name": {
+            "es": "1",
+            "en": "1"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step2",
+          "name": {
+            "es": "2",
+            "en": "2"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step3",
+          "name": {
+            "es": "3",
+            "en": "3"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step4",
+          "name": {
+            "es": "4",
+            "en": "4"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step5",
+          "name": {
+            "es": "5",
+            "en": "5"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step6",
+          "name": {
+            "es": "6",
+            "en": "6"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step7",
+          "name": {
+            "es": "7",
+            "en": "7"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step8",
+          "name": {
+            "es": "8",
+            "en": "8"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step9",
+          "name": {
+            "es": "9",
+            "en": "9"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step10",
+          "name": {
+            "es": "10",
+            "en": "10"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step11",
+          "name": {
+            "es": "11",
+            "en": "11"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step12",
+          "name": {
+            "es": "12",
+            "en": "12"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step13",
+          "name": {
+            "es": "13",
+            "en": "13"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step14",
+          "name": {
+            "es": "14",
+            "en": "14"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step15",
+          "name": {
+            "es": "15",
+            "en": "15"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "step16",
+          "name": {
+            "es": "16",
+            "en": "16"
+          },
+          "group": "steps",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "width",
+      "name": {
+        "es": "Anchura",
+        "en": "Width"
+      },
+      "what": {
+        "es": "Abre o cierra el estéreo y lleva los graves al centro.",
+        "en": "Opens or closes the stereo image and brings the bass to the centre."
+      },
+      "group": "effect",
+      "mix": 1.0,
+      "params": [
+        {
+          "id": "width",
+          "name": {
+            "es": "Anchura",
+            "en": "Width"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 2.0,
+          "default": 1.3,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "bassMono",
+          "name": {
+            "es": "Graves al centro hasta",
+            "en": "Bass to the centre below"
+          },
+          "group": "main",
+          "min": 20.0,
+          "max": 400.0,
+          "default": 120.0,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "haas",
+          "name": {
+            "es": "Retardo de un lado",
+            "en": "Delay of one side"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 0.03,
+          "default": 0.0,
+          "unit": "s",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
+      "kind": "limiter",
+      "name": {
+        "es": "Limitador",
+        "en": "Limiter"
+      },
+      "what": {
+        "es": "Sube el volumen sin pasar nunca del techo, también entre dos muestras.",
+        "en": "Makes it louder without ever passing the ceiling, also between two samples."
+      },
+      "group": "effect",
+      "mix": 1.0,
+      "params": [
+        {
+          "id": "ceiling",
+          "name": {
+            "es": "Techo",
+            "en": "Ceiling"
+          },
+          "group": "main",
+          "min": -12.0,
+          "max": 0.0,
+          "default": -1.0,
+          "unit": "dB",
+          "curve": "lin"
+        },
+        {
+          "id": "gain",
+          "name": {
+            "es": "Ganancia",
+            "en": "Gain"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 24.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        },
+        {
+          "id": "release",
+          "name": {
+            "es": "Soltar",
+            "en": "Release"
+          },
+          "group": "main",
+          "min": 0.01,
+          "max": 1.0,
+          "default": 0.12,
+          "unit": "s",
+          "curve": "log"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "drum.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo",
+        "en": "Kick"
+      },
+      "tags": [
+        "drums",
+        "kit:basico"
+      ],
+      "params": {
+        "level": -3.73,
+        "model": 0.0
+      }
+    },
+    {
+      "id": "drum.snare",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola",
+        "en": "Snare"
+      },
+      "tags": [
+        "drums",
+        "kit:basico"
+      ],
+      "params": {
+        "level": -4.74,
+        "model": 2.0
+      }
+    },
+    {
+      "id": "drum.clap",
+      "kind": "drum",
+      "name": {
+        "es": "Palmada",
+        "en": "Clap"
+      },
+      "tags": [
+        "drums",
+        "kit:basico"
+      ],
+      "params": {
+        "level": -3.88,
+        "model": 3.0
+      }
+    },
+    {
+      "id": "drum.closed-hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo cerrado",
+        "en": "Closed hat"
+      },
+      "tags": [
+        "drums",
+        "kit:basico"
+      ],
+      "params": {
+        "level": -0.95,
+        "model": 5.0
+      }
+    },
+    {
+      "id": "drum.open-hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo abierto",
+        "en": "Open hat"
+      },
+      "tags": [
+        "drums",
+        "kit:basico"
+      ],
+      "params": {
+        "level": -5.47,
+        "model": 6.0
+      }
+    },
+    {
+      "id": "drum.tom",
+      "kind": "drum",
+      "name": {
+        "es": "Tom",
+        "en": "Tom"
+      },
+      "tags": [
+        "drums",
+        "kit:basico"
+      ],
+      "params": {
+        "level": -4.75,
+        "model": 9.0
+      }
+    },
+    {
+      "id": "drum.rim",
+      "kind": "drum",
+      "name": {
+        "es": "Aro",
+        "en": "Rim"
+      },
+      "tags": [
+        "drums",
+        "kit:basico"
+      ],
+      "params": {
+        "level": -1.79,
+        "model": 4.0
+      }
+    },
+    {
+      "id": "drum.crash",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de choque",
+        "en": "Crash"
+      },
+      "tags": [
+        "drums",
+        "kit:basico"
+      ],
+      "params": {
+        "decay": 0.38,
+        "level": -5.01,
+        "model": 8.0
+      }
+    },
+    {
+      "id": "drum.cencerro",
+      "kind": "drum",
+      "name": {
+        "es": "Cencerro",
+        "en": "Cowbell"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "percussion"
+      ],
+      "params": {
+        "level": -4.18,
+        "model": 11.0
+      }
+    },
+    {
+      "id": "drum.guiro",
+      "kind": "drum",
+      "name": {
+        "es": "Güiro",
+        "en": "Güiro"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "percussion"
+      ],
+      "params": {
+        "level": -5.37,
+        "model": 17.0
+      }
+    },
+    {
+      "id": "kit.house.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo de house",
+        "en": "House kick"
+      },
+      "tags": [
+        "drums",
+        "house",
+        "kit:house"
+      ],
+      "params": {
+        "decay": 0.55,
+        "drive": 0.35,
+        "level": -3.97,
+        "model": 0.0,
+        "punch": 0.6,
+        "tune": -1.0
+      }
+    },
+    {
+      "id": "kit.house.clap",
+      "kind": "drum",
+      "name": {
+        "es": "Palmada de house",
+        "en": "House clap"
+      },
+      "tags": [
+        "drums",
+        "house",
+        "kit:house"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -4.04,
+        "model": 3.0
+      }
+    },
+    {
+      "id": "kit.house.snare",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola de house",
+        "en": "House snare"
+      },
+      "tags": [
+        "drums",
+        "house",
+        "kit:house"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -4.57,
+        "model": 2.0,
+        "noise": 0.6,
+        "tune": 1.0
+      }
+    },
+    {
+      "id": "kit.house.hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo cerrado de house",
+        "en": "House hat"
+      },
+      "tags": [
+        "drums",
+        "house",
+        "kit:house"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": 0.09,
+        "model": 5.0,
+        "tone": 0.65
+      }
+    },
+    {
+      "id": "kit.house.open-hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo abierto de house",
+        "en": "House open hat"
+      },
+      "tags": [
+        "drums",
+        "house",
+        "kit:house"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -5.54,
+        "model": 6.0
+      }
+    },
+    {
+      "id": "kit.house.shaker",
+      "kind": "drum",
+      "name": {
+        "es": "Maraca de house",
+        "en": "House shaker"
+      },
+      "tags": [
+        "drums",
+        "house",
+        "kit:house"
+      ],
+      "params": {
+        "level": -7.62,
+        "model": 10.0
+      }
+    },
+    {
+      "id": "kit.techno.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo de techno",
+        "en": "Techno kick"
+      },
+      "tags": [
+        "drums",
+        "techno",
+        "kit:techno"
+      ],
+      "params": {
+        "decay": 0.6,
+        "drive": 0.6,
+        "level": -4.44,
+        "model": 0.0,
+        "punch": 0.7,
+        "tune": -2.0
+      }
+    },
+    {
+      "id": "kit.techno.clap",
+      "kind": "drum",
+      "name": {
+        "es": "Palmada de techno",
+        "en": "Techno clap"
+      },
+      "tags": [
+        "drums",
+        "techno",
+        "kit:techno"
+      ],
+      "params": {
+        "decay": 0.4,
+        "drive": 0.5,
+        "level": -5.19,
+        "model": 3.0
+      }
+    },
+    {
+      "id": "kit.techno.hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo cerrado de techno",
+        "en": "Techno hat"
+      },
+      "tags": [
+        "drums",
+        "techno",
+        "kit:techno"
+      ],
+      "params": {
+        "decay": 0.25,
+        "level": 0.96,
+        "model": 5.0,
+        "tone": 0.8
+      }
+    },
+    {
+      "id": "kit.techno.open-hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo abierto de techno",
+        "en": "Techno open hat"
+      },
+      "tags": [
+        "drums",
+        "techno",
+        "kit:techno"
+      ],
+      "params": {
+        "decay": 0.45,
+        "level": -5.14,
+        "model": 6.0,
+        "tone": 0.7
+      }
+    },
+    {
+      "id": "kit.techno.tick",
+      "kind": "drum",
+      "name": {
+        "es": "Tic de techno",
+        "en": "Techno tick"
+      },
+      "tags": [
+        "drums",
+        "techno",
+        "kit:techno"
+      ],
+      "params": {
+        "level": -1.95,
+        "model": 13.0
+      }
+    },
+    {
+      "id": "kit.techno.ride",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de ritmo de techno",
+        "en": "Techno ride"
+      },
+      "tags": [
+        "drums",
+        "techno",
+        "kit:techno"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": -4.72,
+        "model": 7.0
+      }
+    },
+    {
+      "id": "kit.trap.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo de trap",
+        "en": "Trap kick"
+      },
+      "tags": [
+        "drums",
+        "trap",
+        "kit:trap"
+      ],
+      "params": {
+        "decay": 0.3,
+        "drive": 0.4,
+        "level": -4.25,
+        "model": 0.0,
+        "punch": 0.8
+      }
+    },
+    {
+      "id": "kit.trap.808",
+      "kind": "drum",
+      "name": {
+        "es": "808 de trap",
+        "en": "Trap 808"
+      },
+      "tags": [
+        "drums",
+        "trap",
+        "kit:trap"
+      ],
+      "params": {
+        "decay": 0.65,
+        "drive": 0.45,
+        "level": -4.62,
+        "model": 1.0
+      }
+    },
+    {
+      "id": "kit.trap.snare",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola de trap",
+        "en": "Trap snare"
+      },
+      "tags": [
+        "drums",
+        "trap",
+        "kit:trap"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -4.65,
+        "model": 2.0,
+        "tone": 0.7,
+        "tune": 3.0
+      }
+    },
+    {
+      "id": "kit.trap.clap",
+      "kind": "drum",
+      "name": {
+        "es": "Palmada de trap",
+        "en": "Trap clap"
+      },
+      "tags": [
+        "drums",
+        "trap",
+        "kit:trap"
+      ],
+      "params": {
+        "decay": 0.45,
+        "level": -3.92,
+        "model": 3.0,
+        "tone": 0.6
+      }
+    },
+    {
+      "id": "kit.trap.hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo cerrado de trap",
+        "en": "Trap hat"
+      },
+      "tags": [
+        "drums",
+        "trap",
+        "kit:trap"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": 1.16,
+        "model": 5.0,
+        "tone": 0.75
+      }
+    },
+    {
+      "id": "kit.trap.open-hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo abierto de trap",
+        "en": "Trap open hat"
+      },
+      "tags": [
+        "drums",
+        "trap",
+        "kit:trap"
+      ],
+      "params": {
+        "decay": 0.5,
+        "level": -5.33,
+        "model": 6.0,
+        "tone": 0.6
+      }
+    },
+    {
+      "id": "kit.dnb.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo de drum and bass",
+        "en": "Drum and bass kick"
+      },
+      "tags": [
+        "drums",
+        "dnb",
+        "kit:dnb"
+      ],
+      "params": {
+        "decay": 0.35,
+        "drive": 0.4,
+        "level": -4.38,
+        "model": 0.0,
+        "punch": 0.8,
+        "tune": 2.0
+      }
+    },
+    {
+      "id": "kit.dnb.snare",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola de drum and bass",
+        "en": "Drum and bass snare"
+      },
+      "tags": [
+        "drums",
+        "dnb",
+        "kit:dnb"
+      ],
+      "params": {
+        "decay": 0.5,
+        "drive": 0.45,
+        "level": -4.9,
+        "model": 2.0,
+        "noise": 0.65,
+        "tune": 2.0
+      }
+    },
+    {
+      "id": "kit.dnb.hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo cerrado de drum and bass",
+        "en": "Drum and bass hat"
+      },
+      "tags": [
+        "drums",
+        "dnb",
+        "kit:dnb"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": 0.46,
+        "model": 5.0,
+        "tone": 0.7
+      }
+    },
+    {
+      "id": "kit.dnb.open-hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo abierto de drum and bass",
+        "en": "Drum and bass open hat"
+      },
+      "tags": [
+        "drums",
+        "dnb",
+        "kit:dnb"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -5.38,
+        "model": 6.0
+      }
+    },
+    {
+      "id": "kit.dnb.ride",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de ritmo de drum and bass",
+        "en": "Drum and bass ride"
+      },
+      "tags": [
+        "drums",
+        "dnb",
+        "kit:dnb"
+      ],
+      "params": {
+        "decay": 0.27,
+        "level": -4.47,
+        "model": 7.0,
+        "tone": 0.6
+      }
+    },
+    {
+      "id": "kit.breaks.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo de breaks",
+        "en": "Breaks kick"
+      },
+      "tags": [
+        "drums",
+        "breaks",
+        "kit:breaks"
+      ],
+      "params": {
+        "decay": 0.4,
+        "drive": 0.5,
+        "level": -4.17,
+        "model": 0.0,
+        "tone": 0.6
+      }
+    },
+    {
+      "id": "kit.breaks.snare",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola de breaks",
+        "en": "Breaks snare"
+      },
+      "tags": [
+        "drums",
+        "breaks",
+        "kit:breaks"
+      ],
+      "params": {
+        "decay": 0.6,
+        "drive": 0.5,
+        "level": -5.08,
+        "model": 2.0,
+        "noise": 0.7,
+        "tune": -1.0
+      }
+    },
+    {
+      "id": "kit.breaks.hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo cerrado de breaks",
+        "en": "Breaks hat"
+      },
+      "tags": [
+        "drums",
+        "breaks",
+        "kit:breaks"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -0.46,
+        "model": 5.0
+      }
+    },
+    {
+      "id": "kit.breaks.open-hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo abierto de breaks",
+        "en": "Breaks open hat"
+      },
+      "tags": [
+        "drums",
+        "breaks",
+        "kit:breaks"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -5.58,
+        "model": 6.0,
+        "tone": 0.45
+      }
+    },
+    {
+      "id": "kit.breaks.crash",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de choque de breaks",
+        "en": "Breaks crash"
+      },
+      "tags": [
+        "drums",
+        "breaks",
+        "kit:breaks"
+      ],
+      "params": {
+        "decay": 0.34,
+        "level": -5.0,
+        "model": 8.0
+      }
+    },
+    {
+      "id": "kit.lofi.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo lo-fi",
+        "en": "Lo-fi kick"
+      },
+      "tags": [
+        "drums",
+        "lofi",
+        "kit:lofi"
+      ],
+      "params": {
+        "decay": 0.5,
+        "drive": 0.15,
+        "level": -2.8,
+        "model": 0.0,
+        "punch": 0.25,
+        "tone": 0.2,
+        "tune": -3.0
+      }
+    },
+    {
+      "id": "kit.lofi.snare",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola lo-fi",
+        "en": "Lo-fi snare"
+      },
+      "tags": [
+        "drums",
+        "lofi",
+        "kit:lofi"
+      ],
+      "params": {
+        "level": -4.61,
+        "model": 2.0,
+        "noise": 0.4,
+        "tone": 0.25,
+        "tune": -2.0
+      }
+    },
+    {
+      "id": "kit.lofi.hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo cerrado lo-fi",
+        "en": "Lo-fi hat"
+      },
+      "tags": [
+        "drums",
+        "lofi",
+        "kit:lofi"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": -0.32,
+        "model": 5.0,
+        "tone": 0.25
+      }
+    },
+    {
+      "id": "kit.lofi.rim",
+      "kind": "drum",
+      "name": {
+        "es": "Aro lo-fi",
+        "en": "Lo-fi rim"
+      },
+      "tags": [
+        "drums",
+        "lofi",
+        "kit:lofi"
+      ],
+      "params": {
+        "level": -2.39,
+        "model": 4.0,
+        "tone": 0.3,
+        "tune": -2.0
+      }
+    },
+    {
+      "id": "kit.lofi.shaker",
+      "kind": "drum",
+      "name": {
+        "es": "Maraca lo-fi",
+        "en": "Lo-fi shaker"
+      },
+      "tags": [
+        "drums",
+        "lofi",
+        "kit:lofi"
+      ],
+      "params": {
+        "level": -7.32,
+        "model": 10.0,
+        "tone": 0.3
+      }
+    },
+    {
+      "id": "kit.latin.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo latino",
+        "en": "Latin kick"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "percussion",
+        "kit:latin"
+      ],
+      "params": {
+        "decay": 0.4,
+        "drive": 0.2,
+        "level": -3.42,
+        "model": 0.0,
+        "punch": 0.4
+      }
+    },
+    {
+      "id": "kit.latin.conga-alta",
+      "kind": "drum",
+      "name": {
+        "es": "Conga alta",
+        "en": "High conga"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "percussion",
+        "kit:latin"
+      ],
+      "params": {
+        "level": -5.04,
+        "model": 12.0,
+        "tune": 5.0
+      }
+    },
+    {
+      "id": "kit.latin.conga-baja",
+      "kind": "drum",
+      "name": {
+        "es": "Conga baja",
+        "en": "Low conga"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "percussion",
+        "kit:latin"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -4.9,
+        "model": 12.0,
+        "tune": -2.0
+      }
+    },
+    {
+      "id": "kit.latin.cencerro",
+      "kind": "drum",
+      "name": {
+        "es": "Cencerro",
+        "en": "Cowbell"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "percussion",
+        "kit:latin"
+      ],
+      "params": {
+        "level": -4.18,
+        "model": 11.0
+      }
+    },
+    {
+      "id": "kit.latin.guiro",
+      "kind": "drum",
+      "name": {
+        "es": "Güiro",
+        "en": "Güiro"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "percussion",
+        "kit:latin"
+      ],
+      "params": {
+        "level": -5.37,
+        "model": 17.0
+      }
+    },
+    {
+      "id": "kit.latin.maraca",
+      "kind": "drum",
+      "name": {
+        "es": "Maraca",
+        "en": "Shaker"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "percussion",
+        "kit:latin"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -7.23,
+        "model": 10.0
+      }
+    },
+    {
+      "id": "kit.latin.clave",
+      "kind": "drum",
+      "name": {
+        "es": "Clave",
+        "en": "Clave"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "percussion",
+        "kit:latin"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -1.09,
+        "model": 4.0,
+        "tone": 0.7,
+        "tune": 7.0
+      }
+    },
+    {
+      "id": "kit.latin.timbal",
+      "kind": "drum",
+      "name": {
+        "es": "Timbal",
+        "en": "Timbale"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "percussion",
+        "kit:latin"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": -4.95,
+        "model": 9.0,
+        "tone": 0.7,
+        "tune": 9.0
+      }
+    },
+    {
+      "id": "bass.redondo",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo redondo",
+        "en": "Round bass"
+      },
+      "tags": [
+        "bass",
+        "warm",
+        "soft"
+      ],
+      "params": {
+        "attack": 0.003,
+        "cutoff": 900.0,
+        "decay": 0.3,
+        "filterDecay": 0.18,
+        "filterEnv": 1.5,
+        "level": 1.07,
+        "mix2": 0.3,
+        "mode": 1.0,
+        "release": 0.12,
+        "sustain": 0.8,
+        "wave1": 3.0,
+        "wave2": 2.0
+      }
+    },
+    {
+      "id": "bass.sub",
+      "kind": "synth",
+      "name": {
+        "es": "Sub profundo",
+        "en": "Deep sub"
+      },
+      "tags": [
+        "bass",
+        "dark",
+        "trap",
+        "dnb"
+      ],
+      "params": {
+        "attack": 0.006,
+        "decay": 0.4,
+        "filterType": 4.0,
+        "glide": 0.05,
+        "level": 2.55,
+        "mode": 2.0,
+        "release": 0.15,
+        "sustain": 1.0,
+        "wave1": 3.0
+      }
+    },
+    {
+      "id": "bass.acido",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo ácido",
+        "en": "Acid bass"
+      },
+      "tags": [
+        "bass",
+        "hard",
+        "techno",
+        "house"
+      ],
+      "params": {
+        "cutoff": 320.0,
+        "decay": 0.25,
+        "filterDecay": 0.16,
+        "filterDrive": 0.4,
+        "filterEnv": 3.5,
+        "filterType": 1.0,
+        "glide": 0.07,
+        "keyTrack": 0.4,
+        "level": 4.11,
+        "mode": 2.0,
+        "release": 0.08,
+        "reso": 0.72,
+        "sustain": 0.7,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "bass.reese",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo reese",
+        "en": "Reese bass"
+      },
+      "tags": [
+        "bass",
+        "dark",
+        "wide",
+        "dnb"
+      ],
+      "params": {
+        "attack": 0.01,
+        "cutoff": 500.0,
+        "detune1": 0.35,
+        "filterType": 1.0,
+        "fine2": -18.0,
+        "level": -1.76,
+        "lfo2Cutoff": 0.6,
+        "lfo2Rate": 0.15,
+        "mix2": 0.7,
+        "mode": 2.0,
+        "release": 0.15,
+        "reso": 0.2,
+        "sub": 0.4,
+        "sustain": 1.0,
+        "voices1": 2.0,
+        "wave1": 0.0,
+        "wave2": 0.0
+      }
+    },
+    {
+      "id": "bass.sierra",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo de sierra",
+        "en": "Saw bass"
+      },
+      "tags": [
+        "bass",
+        "bright",
+        "house",
+        "synthwave"
+      ],
+      "params": {
+        "cutoff": 700.0,
+        "decay": 0.3,
+        "filterDecay": 0.22,
+        "filterEnv": 2.2,
+        "filterSustain": 0.25,
+        "filterType": 1.0,
+        "level": 3.77,
+        "mode": 1.0,
+        "release": 0.1,
+        "sub": 0.35,
+        "sustain": 0.8,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "bass.cuadrado",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo cuadrado",
+        "en": "Square bass"
+      },
+      "tags": [
+        "bass",
+        "retro",
+        "warm"
+      ],
+      "params": {
+        "cutoff": 600.0,
+        "decay": 0.3,
+        "filterDecay": 0.2,
+        "filterEnv": 1.5,
+        "level": -0.19,
+        "mode": 1.0,
+        "release": 0.1,
+        "sub": 0.3,
+        "sustain": 0.8,
+        "wave1": 1.0
+      }
+    },
+    {
+      "id": "bass.punteado",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo punteado",
+        "en": "Plucked bass"
+      },
+      "tags": [
+        "bass",
+        "bright",
+        "synthwave"
+      ],
+      "params": {
+        "cutoff": 260.0,
+        "decay": 0.35,
+        "filterDecay": 0.11,
+        "filterEnv": 4.0,
+        "filterType": 1.0,
+        "level": 1.02,
+        "mix2": 0.4,
+        "mode": 1.0,
+        "release": 0.1,
+        "reso": 0.25,
+        "sustain": 0.25,
+        "wave1": 0.0,
+        "wave2": 1.0
+      }
+    },
+    {
+      "id": "bass.fm",
+      "kind": "fm",
+      "name": {
+        "es": "Bajo FM",
+        "en": "FM bass"
+      },
+      "tags": [
+        "bass",
+        "bright",
+        "house"
+      ],
+      "params": {
+        "algo": 3.0,
+        "decay1": 1.2,
+        "decay2": 0.25,
+        "level": 0.71,
+        "level2": 0.55,
+        "release1": 0.12,
+        "sustain1": 0.7,
+        "sustain2": 0.1
+      }
+    },
+    {
+      "id": "bass.goma",
+      "kind": "fm",
+      "name": {
+        "es": "Bajo de goma",
+        "en": "Rubber bass"
+      },
+      "tags": [
+        "bass",
+        "soft",
+        "lofi"
+      ],
+      "params": {
+        "algo": 3.0,
+        "decay1": 0.5,
+        "decay2": 0.12,
+        "feedback": 0.15,
+        "level": 0.98,
+        "level2": 0.7,
+        "ratio2": 2.0,
+        "release1": 0.12,
+        "sustain1": 0.3,
+        "sustain2": 0.0
+      }
+    },
+    {
+      "id": "bass.808-largo",
+      "kind": "drum",
+      "name": {
+        "es": "808 largo",
+        "en": "Long 808"
+      },
+      "tags": [
+        "bass",
+        "dark",
+        "trap"
+      ],
+      "params": {
+        "decay": 0.75,
+        "drive": 0.35,
+        "level": -1.15,
+        "model": 1.0,
+        "tone": 0.4
+      }
+    },
+    {
+      "id": "bass.808-sucio",
+      "kind": "drum",
+      "name": {
+        "es": "808 corto y sucio",
+        "en": "Short dirty 808"
+      },
+      "tags": [
+        "bass",
+        "hard",
+        "trap"
+      ],
+      "params": {
+        "decay": 0.35,
+        "drive": 0.7,
+        "level": -2.38,
+        "model": 1.0,
+        "tone": 0.7
+      }
+    },
+    {
+      "id": "bass.tambaleante",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo tambaleante",
+        "en": "Wobble bass"
+      },
+      "tags": [
+        "bass",
+        "hard",
+        "dnb"
+      ],
+      "params": {
+        "cutoff": 300.0,
+        "filterType": 1.0,
+        "level": -3.61,
+        "lfo1Cutoff": 3.0,
+        "lfo1Rate": 4.67,
+        "mix2": 0.5,
+        "mode": 2.0,
+        "release": 0.1,
+        "reso": 0.45,
+        "sub": 0.3,
+        "sustain": 1.0,
+        "wave1": 0.0,
+        "wave2": 1.0
+      }
+    },
+    {
+      "id": "bass.dedos",
+      "kind": "pluck",
+      "name": {
+        "es": "Bajo de dedos",
+        "en": "Finger bass"
+      },
+      "tags": [
+        "bass",
+        "warm",
+        "soft",
+        "lofi"
+      ],
+      "params": {
+        "body": 0.5,
+        "bright": 0.3,
+        "damp": 0.55,
+        "decay": 1.1,
+        "detune": 0.0,
+        "level": 6.52,
+        "model": 0.0,
+        "pos": 0.3,
+        "release": 0.12,
+        "stiff": 0.05,
+        "width": 0.0
+      }
+    },
+    {
+      "id": "lead.sierra",
+      "kind": "synth",
+      "name": {
+        "es": "Solista de sierra",
+        "en": "Saw lead"
+      },
+      "tags": [
+        "lead",
+        "bright",
+        "synthwave"
+      ],
+      "params": {
+        "cutoff": 3800.0,
+        "detune1": 0.2,
+        "filterEnv": 1.0,
+        "glide": 0.04,
+        "level": 1.91,
+        "lfo1Delay": 0.35,
+        "lfo1Pitch": 8.0,
+        "lfo1Rate": 5.5,
+        "mode": 2.0,
+        "release": 0.15,
+        "sustain": 0.85,
+        "voices1": 3.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "lead.cuadrado",
+      "kind": "synth",
+      "name": {
+        "es": "Solista cuadrado",
+        "en": "Square lead"
+      },
+      "tags": [
+        "lead",
+        "retro",
+        "bright"
+      ],
+      "params": {
+        "cutoff": 4500.0,
+        "level": -1.92,
+        "lfo1Delay": 0.3,
+        "lfo1Pitch": 7.0,
+        "lfo1Rate": 5.5,
+        "mode": 1.0,
+        "release": 0.1,
+        "sustain": 0.85,
+        "wave1": 1.0
+      }
+    },
+    {
+      "id": "lead.super",
+      "kind": "synth",
+      "name": {
+        "es": "Súper sierra",
+        "en": "Supersaw lead"
+      },
+      "tags": [
+        "lead",
+        "wide",
+        "bright",
+        "house"
+      ],
+      "params": {
+        "cutoff": 7000.0,
+        "detune1": 0.45,
+        "level": -3.52,
+        "mix2": 0.35,
+        "pitch2": 12.0,
+        "release": 0.25,
+        "spread1": 0.9,
+        "sustain": 0.85,
+        "voices1": 7.0,
+        "voices2": 5.0,
+        "wave1": 0.0,
+        "wave2": 0.0
+      }
+    },
+    {
+      "id": "lead.silbido",
+      "kind": "synth",
+      "name": {
+        "es": "Silbido",
+        "en": "Whistle"
+      },
+      "tags": [
+        "lead",
+        "calm",
+        "soft"
+      ],
+      "params": {
+        "attack": 0.03,
+        "filterType": 4.0,
+        "glide": 0.05,
+        "level": 1.24,
+        "lfo1Delay": 0.15,
+        "lfo1Pitch": 14.0,
+        "lfo1Rate": 5.2,
+        "mode": 2.0,
+        "noise": 0.05,
+        "release": 0.12,
+        "sustain": 0.9,
+        "wave1": 3.0
+      }
+    },
+    {
+      "id": "lead.pulso",
+      "kind": "synth",
+      "name": {
+        "es": "Pulso nasal",
+        "en": "Nasal pulse"
+      },
+      "tags": [
+        "lead",
+        "retro",
+        "hard"
+      ],
+      "params": {
+        "cutoff": 3000.0,
+        "level": -1.25,
+        "lfo2Pulse": 0.12,
+        "lfo2Rate": 0.8,
+        "mode": 1.0,
+        "pulse1": 0.2,
+        "release": 0.1,
+        "reso": 0.3,
+        "sustain": 0.85,
+        "wave1": 1.0
+      }
+    },
+    {
+      "id": "lead.chillon",
+      "kind": "synth",
+      "name": {
+        "es": "Solista chillón",
+        "en": "Screaming lead"
+      },
+      "tags": [
+        "lead",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "cutoff": 2600.0,
+        "filterAttack": 0.05,
+        "filterDrive": 0.6,
+        "filterEnv": 2.0,
+        "filterSustain": 0.6,
+        "filterType": 1.0,
+        "glide": 0.08,
+        "level": 4.26,
+        "mix2": 0.5,
+        "mode": 2.0,
+        "pitch2": 7.0,
+        "release": 0.12,
+        "reso": 0.5,
+        "sustain": 0.9,
+        "wave1": 0.0,
+        "wave2": 0.0
+      }
+    },
+    {
+      "id": "lead.fm",
+      "kind": "fm",
+      "name": {
+        "es": "Solista FM",
+        "en": "FM lead"
+      },
+      "tags": [
+        "lead",
+        "bright",
+        "retro"
+      ],
+      "params": {
+        "algo": 3.0,
+        "level": -4.67,
+        "level2": 0.5,
+        "level3": 0.2,
+        "ratio3": 3.0,
+        "release1": 0.15,
+        "sustain1": 0.85,
+        "sustain2": 0.5,
+        "sustain3": 0.3,
+        "vibDepth": 10.0
+      }
+    },
+    {
+      "id": "lead.flauta",
+      "kind": "synth",
+      "name": {
+        "es": "Flauta sintética",
+        "en": "Synth flute"
+      },
+      "tags": [
+        "lead",
+        "calm",
+        "soft",
+        "orchestral"
+      ],
+      "params": {
+        "attack": 0.04,
+        "cutoff": 2500.0,
+        "glide": 0.03,
+        "level": 2.9,
+        "lfo1Delay": 0.25,
+        "lfo1Pitch": 10.0,
+        "lfo1Rate": 5.0,
+        "mode": 2.0,
+        "noise": 0.08,
+        "release": 0.15,
+        "sustain": 0.9,
+        "wave1": 2.0
+      }
+    },
+    {
+      "id": "lead.deslizante",
+      "kind": "synth",
+      "name": {
+        "es": "Solista deslizante",
+        "en": "Gliding lead"
+      },
+      "tags": [
+        "lead",
+        "warm",
+        "synthwave"
+      ],
+      "params": {
+        "cutoff": 1800.0,
+        "filterDecay": 0.4,
+        "filterEnv": 1.5,
+        "filterSustain": 0.5,
+        "filterType": 1.0,
+        "glide": 0.18,
+        "level": 4.16,
+        "mix2": 0.45,
+        "mode": 2.0,
+        "release": 0.2,
+        "sustain": 0.9,
+        "wave1": 3.0,
+        "wave2": 0.0
+      }
+    },
+    {
+      "id": "lead.chip",
+      "kind": "synth",
+      "name": {
+        "es": "Chip de 8 bits",
+        "en": "8-bit chip"
+      },
+      "tags": [
+        "lead",
+        "retro",
+        "bright"
+      ],
+      "params": {
+        "attack": 0.001,
+        "filterType": 4.0,
+        "glide": 0.0,
+        "level": -1.3,
+        "mode": 1.0,
+        "pulse1": 0.25,
+        "release": 0.03,
+        "sustain": 0.9,
+        "wave1": 1.0
+      }
+    },
+    {
+      "id": "pad.calido",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón cálido",
+        "en": "Warm pad"
+      },
+      "tags": [
+        "pad",
+        "warm",
+        "calm"
+      ],
+      "params": {
+        "attack": 0.6,
+        "cutoff": 900.0,
+        "decay": 1.0,
+        "detune1": 0.3,
+        "filterType": 1.0,
+        "keyTrack": 0.5,
+        "level": -0.39,
+        "lfo2Cutoff": 0.3,
+        "release": 1.4,
+        "sustain": 0.8,
+        "voices1": 5.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "pad.cristal",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón de cristal",
+        "en": "Glass pad"
+      },
+      "tags": [
+        "pad",
+        "bright",
+        "dreamy"
+      ],
+      "params": {
+        "attack": 0.5,
+        "cutoff": 6000.0,
+        "level": -2.54,
+        "lfo2Pan": 0.4,
+        "mix2": 0.3,
+        "pitch2": 12.0,
+        "release": 2.0,
+        "sustain": 0.85,
+        "voices1": 3.0,
+        "wave1": 2.0,
+        "wave2": 1.0
+      }
+    },
+    {
+      "id": "pad.oscuro",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón oscuro",
+        "en": "Dark pad"
+      },
+      "tags": [
+        "pad",
+        "dark",
+        "techno"
+      ],
+      "params": {
+        "attack": 1.0,
+        "cutoff": 350.0,
+        "filterAttack": 2.0,
+        "filterEnv": 1.2,
+        "filterSustain": 1.0,
+        "filterType": 1.0,
+        "level": -2.75,
+        "release": 2.0,
+        "sub": 0.4,
+        "sustain": 0.9,
+        "voices1": 3.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "pad.que-se-abre",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón que se abre",
+        "en": "Opening pad"
+      },
+      "tags": [
+        "pad",
+        "wide",
+        "house"
+      ],
+      "params": {
+        "attack": 0.4,
+        "cutoff": 300.0,
+        "detune1": 0.35,
+        "filterAttack": 3.0,
+        "filterEnv": 4.0,
+        "filterRelease": 1.5,
+        "filterSustain": 1.0,
+        "filterType": 1.0,
+        "level": -1.96,
+        "release": 1.8,
+        "sustain": 0.9,
+        "voices1": 7.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "pad.aire",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón de aire",
+        "en": "Airy pad"
+      },
+      "tags": [
+        "pad",
+        "dreamy",
+        "soft"
+      ],
+      "params": {
+        "attack": 0.8,
+        "cutoff": 2200.0,
+        "filterDrive": 0.4,
+        "filterType": 2.0,
+        "level": 7.58,
+        "lfo2Cutoff": 0.5,
+        "lfo2Rate": 0.2,
+        "mix1": 0.5,
+        "noise": 0.8,
+        "release": 2.0,
+        "reso": 0.15,
+        "sustain": 0.9,
+        "wave1": 3.0
+      }
+    },
+    {
+      "id": "pad.pulsante",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón pulsante",
+        "en": "Pulsing pad"
+      },
+      "tags": [
+        "pad",
+        "retro",
+        "synthwave"
+      ],
+      "params": {
+        "attack": 0.3,
+        "cutoff": 2500.0,
+        "level": -4.59,
+        "lfo1Amp": 0.5,
+        "lfo1Rate": 4.0,
+        "lfo2Pulse": 0.3,
+        "release": 1.0,
+        "sustain": 0.9,
+        "voices1": 3.0,
+        "wave1": 1.0
+      }
+    },
+    {
+      "id": "pad.fm",
+      "kind": "fm",
+      "name": {
+        "es": "Colchón FM suave",
+        "en": "Soft FM pad"
+      },
+      "tags": [
+        "pad",
+        "calm",
+        "soft"
+      ],
+      "params": {
+        "algo": 4.0,
+        "attack1": 0.5,
+        "attack2": 0.8,
+        "attack3": 0.6,
+        "attack4": 1.0,
+        "fine1": -6.0,
+        "fine3": 7.0,
+        "level": -3.68,
+        "level2": 0.25,
+        "level3": 0.8,
+        "level4": 0.2,
+        "ratio2": 2.0,
+        "ratio3": 1.0,
+        "ratio4": 1.0,
+        "release1": 1.5,
+        "release2": 1.5,
+        "release3": 1.5,
+        "release4": 1.5,
+        "sustain1": 0.9,
+        "sustain2": 0.6,
+        "sustain3": 0.9,
+        "sustain4": 0.5
+      }
+    },
+    {
+      "id": "pad.cinta",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón de cinta",
+        "en": "Tape pad"
+      },
+      "tags": [
+        "pad",
+        "warm",
+        "lofi"
+      ],
+      "params": {
+        "attack": 0.4,
+        "cutoff": 1800.0,
+        "level": -2.35,
+        "lfo1Pitch": 12.0,
+        "lfo1Rate": 0.6,
+        "mix2": 0.5,
+        "release": 1.2,
+        "sustain": 0.85,
+        "voices1": 2.0,
+        "wave1": 0.0,
+        "wave2": 2.0
+      }
+    },
+    {
+      "id": "pad.noche",
+      "kind": "synth",
+      "name": {
+        "es": "Noche ancha",
+        "en": "Wide night"
+      },
+      "tags": [
+        "pad",
+        "wide",
+        "synthwave"
+      ],
+      "params": {
+        "attack": 0.7,
+        "cutoff": 2400.0,
+        "detune1": 0.5,
+        "level": -2.67,
+        "mix2": 0.4,
+        "pitch2": -12.0,
+        "release": 2.5,
+        "spread1": 1.0,
+        "sustain": 0.9,
+        "voices1": 7.0,
+        "voices2": 3.0,
+        "wave1": 0.0,
+        "wave2": 0.0
+      }
+    },
+    {
+      "id": "pad.cielo",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón de cielo",
+        "en": "Sky pad"
+      },
+      "tags": [
+        "pad",
+        "bright",
+        "dreamy"
+      ],
+      "params": {
+        "attack": 1.2,
+        "cutoff": 500.0,
+        "detune1": 0.4,
+        "filterType": 3.0,
+        "level": -2.17,
+        "lfo2Pan": 0.3,
+        "pitch1": 12.0,
+        "release": 2.4,
+        "sustain": 0.9,
+        "voices1": 5.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "pluck.corto",
+      "kind": "synth",
+      "name": {
+        "es": "Punteo corto",
+        "en": "Short pluck"
+      },
+      "tags": [
+        "pluck",
+        "bright",
+        "house"
+      ],
+      "params": {
+        "cutoff": 500.0,
+        "decay": 0.22,
+        "filterDecay": 0.12,
+        "filterEnv": 4.5,
+        "filterType": 1.0,
+        "level": 5.82,
+        "release": 0.15,
+        "sustain": 0.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "pluck.brillante",
+      "kind": "synth",
+      "name": {
+        "es": "Punteo brillante",
+        "en": "Bright pluck"
+      },
+      "tags": [
+        "pluck",
+        "bright",
+        "wide"
+      ],
+      "params": {
+        "cutoff": 1200.0,
+        "decay": 0.35,
+        "filterDecay": 0.18,
+        "filterEnv": 4.0,
+        "level": 2.93,
+        "mix2": 0.3,
+        "pitch2": 12.0,
+        "release": 0.25,
+        "sustain": 0.0,
+        "voices1": 3.0,
+        "wave1": 0.0,
+        "wave2": 1.0
+      }
+    },
+    {
+      "id": "pluck.cuerda",
+      "kind": "pluck",
+      "name": {
+        "es": "Cuerda pulsada",
+        "en": "Plucked string"
+      },
+      "tags": [
+        "pluck",
+        "bright"
+      ],
+      "params": {
+        "bright": 0.65,
+        "damp": 0.45,
+        "decay": 1.2,
+        "level": 1.96,
+        "model": 0.0
+      }
+    },
+    {
+      "id": "pluck.nailon",
+      "kind": "pluck",
+      "name": {
+        "es": "Cuerda de nailon",
+        "en": "Nylon string"
+      },
+      "tags": [
+        "pluck",
+        "warm",
+        "latin"
+      ],
+      "params": {
+        "body": 0.6,
+        "bright": 0.35,
+        "damp": 0.55,
+        "decay": 1.0,
+        "level": 0.46,
+        "model": 0.0,
+        "pos": 0.3
+      }
+    },
+    {
+      "id": "pluck.arpa",
+      "kind": "pluck",
+      "name": {
+        "es": "Arpa",
+        "en": "Harp"
+      },
+      "tags": [
+        "pluck",
+        "calm",
+        "orchestral"
+      ],
+      "params": {
+        "bright": 0.5,
+        "damp": 0.3,
+        "decay": 1.4,
+        "level": -1.16,
+        "model": 0.0,
+        "pos": 0.45,
+        "stiff": 0.0
+      }
+    },
+    {
+      "id": "pluck.seco",
+      "kind": "synth",
+      "name": {
+        "es": "Punteo seco",
+        "en": "Dry synth pluck"
+      },
+      "tags": [
+        "pluck",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "cutoff": 800.0,
+        "decay": 0.12,
+        "filterDecay": 0.08,
+        "filterEnv": 3.0,
+        "filterType": 1.0,
+        "level": 2.24,
+        "pulse1": 0.3,
+        "release": 0.08,
+        "sustain": 0.0,
+        "wave1": 1.0
+      }
+    },
+    {
+      "id": "pluck.fm",
+      "kind": "fm",
+      "name": {
+        "es": "Punteo FM",
+        "en": "FM pluck"
+      },
+      "tags": [
+        "pluck",
+        "bright",
+        "retro"
+      ],
+      "params": {
+        "algo": 3.0,
+        "decay1": 0.4,
+        "decay2": 0.1,
+        "level": 0.58,
+        "level2": 0.7,
+        "release1": 0.2,
+        "sustain1": 0.0,
+        "sustain2": 0.0
+      }
+    },
+    {
+      "id": "pluck.koto",
+      "kind": "pluck",
+      "name": {
+        "es": "Koto",
+        "en": "Koto"
+      },
+      "tags": [
+        "pluck",
+        "bright"
+      ],
+      "params": {
+        "bright": 0.8,
+        "damp": 0.3,
+        "decay": 0.9,
+        "level": 1.35,
+        "model": 0.0,
+        "pos": 0.08,
+        "stiff": 0.3
+      }
+    },
+    {
+      "id": "keys.piano-electrico",
+      "kind": "fm",
+      "name": {
+        "es": "Piano eléctrico",
+        "en": "Electric piano"
+      },
+      "tags": [
+        "keys",
+        "warm"
+      ],
+      "params": {
+        "algo": 4.0,
+        "decay1": 2.5,
+        "decay2": 0.8,
+        "decay3": 2.5,
+        "decay4": 0.08,
+        "fine3": 4.0,
+        "level": -2.96,
+        "level2": 0.35,
+        "level3": 0.6,
+        "level4": 0.25,
+        "ratio3": 1.0,
+        "ratio4": 14.0,
+        "sustain1": 0.3,
+        "sustain2": 0.1,
+        "sustain3": 0.3,
+        "sustain4": 0.0,
+        "vel2": 0.9
+      }
+    },
+    {
+      "id": "keys.piano-suave",
+      "kind": "fm",
+      "name": {
+        "es": "Piano eléctrico suave",
+        "en": "Mellow electric piano"
+      },
+      "tags": [
+        "keys",
+        "warm",
+        "calm",
+        "lofi"
+      ],
+      "params": {
+        "algo": 4.0,
+        "decay1": 2.2,
+        "decay2": 0.6,
+        "decay3": 2.2,
+        "decay4": 0.06,
+        "fine3": 3.0,
+        "level": -3.65,
+        "level2": 0.18,
+        "level3": 0.5,
+        "level4": 0.08,
+        "ratio3": 1.0,
+        "ratio4": 7.0,
+        "sustain1": 0.25,
+        "sustain2": 0.05,
+        "sustain3": 0.25,
+        "sustain4": 0.0
+      }
+    },
+    {
+      "id": "keys.clavinet",
+      "kind": "synth",
+      "name": {
+        "es": "Clavinet",
+        "en": "Clavinet"
+      },
+      "tags": [
+        "keys",
+        "hard",
+        "retro"
+      ],
+      "params": {
+        "cutoff": 2200.0,
+        "decay": 0.5,
+        "filterDecay": 0.15,
+        "filterEnv": 2.0,
+        "level": 0.79,
+        "pulse1": 0.15,
+        "release": 0.06,
+        "sustain": 0.2,
+        "wave1": 1.0
+      }
+    },
+    {
+      "id": "keys.piano-sintetico",
+      "kind": "synth",
+      "name": {
+        "es": "Piano de sintetizador",
+        "en": "Synth piano"
+      },
+      "tags": [
+        "keys",
+        "bright",
+        "synthwave"
+      ],
+      "params": {
+        "cutoff": 1500.0,
+        "decay": 1.6,
+        "filterDecay": 0.5,
+        "filterEnv": 3.0,
+        "filterSustain": 0.1,
+        "level": -5.35,
+        "mix2": 0.4,
+        "release": 0.25,
+        "sustain": 0.15,
+        "wave1": 0.0,
+        "wave2": 1.0
+      }
+    },
+    {
+      "id": "keys.piano-house",
+      "kind": "synth",
+      "name": {
+        "es": "Piano de house",
+        "en": "House piano"
+      },
+      "tags": [
+        "keys",
+        "bright",
+        "house"
+      ],
+      "params": {
+        "cutoff": 3000.0,
+        "decay": 1.2,
+        "filterDecay": 0.3,
+        "filterEnv": 2.0,
+        "level": -0.51,
+        "mix2": 0.35,
+        "pitch2": 12.0,
+        "release": 0.2,
+        "sustain": 0.2,
+        "wave1": 2.0,
+        "wave2": 0.0
+      }
+    },
+    {
+      "id": "keys.lenguetas",
+      "kind": "fm",
+      "name": {
+        "es": "Piano de lengüetas",
+        "en": "Reed piano"
+      },
+      "tags": [
+        "keys",
+        "warm",
+        "retro"
+      ],
+      "params": {
+        "algo": 3.0,
+        "decay1": 1.6,
+        "decay2": 0.9,
+        "feedback": 0.2,
+        "level": -2.89,
+        "level2": 0.5,
+        "release1": 0.15,
+        "sustain1": 0.25,
+        "sustain2": 0.2
+      }
+    },
+    {
+      "id": "keys.digital",
+      "kind": "fm",
+      "name": {
+        "es": "Teclado digital",
+        "en": "Digital keys"
+      },
+      "tags": [
+        "keys",
+        "bright",
+        "retro"
+      ],
+      "params": {
+        "algo": 4.0,
+        "decay1": 2.0,
+        "decay2": 0.5,
+        "decay3": 1.2,
+        "decay4": 0.3,
+        "level": -2.0,
+        "level2": 0.45,
+        "level3": 0.5,
+        "level4": 0.4,
+        "ratio2": 1.0,
+        "ratio3": 2.0,
+        "ratio4": 3.0,
+        "sustain1": 0.2,
+        "sustain2": 0.1,
+        "sustain3": 0.1,
+        "sustain4": 0.0
+      }
+    },
+    {
+      "id": "keys.clavecin",
+      "kind": "pluck",
+      "name": {
+        "es": "Clavecín",
+        "en": "Harpsichord"
+      },
+      "tags": [
+        "keys",
+        "bright",
+        "orchestral"
+      ],
+      "params": {
+        "bright": 0.95,
+        "damp": 0.2,
+        "decay": 1.4,
+        "detune": 0.3,
+        "level": 1.23,
+        "model": 0.0,
+        "pos": 0.06,
+        "stiff": 0.15
+      }
+    },
+    {
+      "id": "keys.gastadas",
+      "kind": "synth",
+      "name": {
+        "es": "Teclas gastadas",
+        "en": "Worn keys"
+      },
+      "tags": [
+        "keys",
+        "warm",
+        "lofi"
+      ],
+      "params": {
+        "cutoff": 1400.0,
+        "decay": 1.2,
+        "level": -4.91,
+        "lfo1Pitch": 10.0,
+        "lfo1Rate": 0.5,
+        "mix2": 0.5,
+        "release": 0.3,
+        "sustain": 0.3,
+        "wave1": 2.0,
+        "wave2": 3.0
+      }
+    },
+    {
+      "id": "bell.campana",
+      "kind": "pluck",
+      "name": {
+        "es": "Campana",
+        "en": "Bell"
+      },
+      "tags": [
+        "bell",
+        "bright"
+      ],
+      "params": {
+        "decay": 4.0,
+        "level": -13.69,
+        "model": 4.0
+      }
+    },
+    {
+      "id": "bell.cristal",
+      "kind": "pluck",
+      "name": {
+        "es": "Campanita de cristal",
+        "en": "Glass chime"
+      },
+      "tags": [
+        "bell",
+        "bright",
+        "dreamy"
+      ],
+      "params": {
+        "bright": 0.8,
+        "decay": 2.2,
+        "level": -11.98,
+        "model": 3.0
+      }
+    },
+    {
+      "id": "bell.caja-de-musica",
+      "kind": "pluck",
+      "name": {
+        "es": "Caja de música",
+        "en": "Music box"
+      },
+      "tags": [
+        "bell",
+        "calm",
+        "dreamy"
+      ],
+      "params": {
+        "bright": 0.7,
+        "decay": 1.6,
+        "level": -7.25,
+        "model": 2.0
+      }
+    },
+    {
+      "id": "bell.marimba",
+      "kind": "pluck",
+      "name": {
+        "es": "Marimba",
+        "en": "Marimba"
+      },
+      "tags": [
+        "mallet",
+        "warm",
+        "latin"
+      ],
+      "params": {
+        "body": 0.6,
+        "bright": 0.4,
+        "decay": 0.9,
+        "level": -5.88,
+        "model": 1.0
+      }
+    },
+    {
+      "id": "bell.vibrafono",
+      "kind": "pluck",
+      "name": {
+        "es": "Vibráfono",
+        "en": "Vibraphone"
+      },
+      "tags": [
+        "mallet",
+        "calm",
+        "warm"
+      ],
+      "params": {
+        "bright": 0.4,
+        "decay": 3.5,
+        "level": -6.3,
+        "model": 2.0,
+        "tremolo": 0.5
+      }
+    },
+    {
+      "id": "bell.xilofono",
+      "kind": "pluck",
+      "name": {
+        "es": "Xilófono",
+        "en": "Xylophone"
+      },
+      "tags": [
+        "mallet",
+        "bright",
+        "orchestral"
+      ],
+      "params": {
+        "bright": 0.85,
+        "decay": 0.45,
+        "level": -2.31,
+        "model": 1.0,
+        "stiff": 0.4
+      }
+    },
+    {
+      "id": "bell.fm",
+      "kind": "fm",
+      "name": {
+        "es": "Campana FM",
+        "en": "FM bell"
+      },
+      "tags": [
+        "bell",
+        "bright",
+        "retro"
+      ],
+      "params": {
+        "algo": 3.0,
+        "decay1": 4.0,
+        "decay2": 2.0,
+        "level": -7.35,
+        "level2": 0.6,
+        "ratio2": 3.5,
+        "release1": 1.5,
+        "release2": 1.5,
+        "sustain1": 0.0,
+        "sustain2": 0.0
+      }
+    },
+    {
+      "id": "bell.tubulares",
+      "kind": "fm",
+      "name": {
+        "es": "Campanas tubulares",
+        "en": "Tubular bells"
+      },
+      "tags": [
+        "bell",
+        "dark",
+        "orchestral"
+      ],
+      "params": {
+        "algo": 4.0,
+        "decay1": 5.0,
+        "decay2": 3.0,
+        "decay3": 4.0,
+        "decay4": 1.5,
+        "level": -4.72,
+        "level2": 0.5,
+        "level3": 0.5,
+        "level4": 0.4,
+        "ratio2": 3.53,
+        "ratio3": 2.0,
+        "ratio4": 5.4,
+        "release1": 2.0,
+        "release2": 2.0,
+        "release3": 2.0,
+        "release4": 2.0,
+        "sustain1": 0.0,
+        "sustain2": 0.0,
+        "sustain3": 0.0,
+        "sustain4": 0.0
+      }
+    },
+    {
+      "id": "bell.kalimba",
+      "kind": "pluck",
+      "name": {
+        "es": "Kalimba",
+        "en": "Kalimba"
+      },
+      "tags": [
+        "mallet",
+        "warm",
+        "calm"
+      ],
+      "params": {
+        "body": 0.7,
+        "bright": 0.5,
+        "decay": 1.2,
+        "level": -8.04,
+        "model": 2.0,
+        "stiff": 0.6
+      }
+    },
+    {
+      "id": "bell.glockenspiel",
+      "kind": "pluck",
+      "name": {
+        "es": "Glockenspiel",
+        "en": "Glockenspiel"
+      },
+      "tags": [
+        "bell",
+        "bright",
+        "orchestral"
+      ],
+      "params": {
+        "bright": 0.9,
+        "decay": 2.0,
+        "level": -7.84,
+        "model": 2.0
+      }
+    },
+    {
+      "id": "organ.jazz",
+      "kind": "organ",
+      "name": {
+        "es": "Órgano de jazz",
+        "en": "Jazz organ"
+      },
+      "tags": [
+        "organ",
+        "warm"
+      ],
+      "params": {
+        "bar1": 0.0,
+        "bar16": 0.9,
+        "bar2": 0.0,
+        "bar223": 0.0,
+        "bar4": 0.0,
+        "bar513": 0.9,
+        "bar8": 0.9,
+        "click": 0.4,
+        "level": -2.77,
+        "perc": 0.5,
+        "rotary": 1.0
+      }
+    },
+    {
+      "id": "organ.rock",
+      "kind": "organ",
+      "name": {
+        "es": "Órgano de rock",
+        "en": "Rock organ"
+      },
+      "tags": [
+        "organ",
+        "hard"
+      ],
+      "params": {
+        "bar1": 0.2,
+        "bar16": 1.0,
+        "bar2": 0.4,
+        "bar223": 0.4,
+        "bar4": 1.0,
+        "bar513": 1.0,
+        "bar8": 1.0,
+        "drive": 0.6,
+        "level": -4.88,
+        "perc": 0.0,
+        "rotary": 2.0
+      }
+    },
+    {
+      "id": "organ.iglesia",
+      "kind": "organ",
+      "name": {
+        "es": "Órgano de iglesia",
+        "en": "Church organ"
+      },
+      "tags": [
+        "organ",
+        "dark",
+        "orchestral"
+      ],
+      "params": {
+        "attack": 0.03,
+        "bar1": 0.5,
+        "bar16": 1.0,
+        "bar2": 0.7,
+        "bar223": 0.3,
+        "bar4": 0.8,
+        "bar513": 0.0,
+        "bar8": 1.0,
+        "click": 0.0,
+        "drive": 0.0,
+        "level": -2.19,
+        "perc": 0.0,
+        "release": 0.25,
+        "rotary": 0.0
+      }
+    },
+    {
+      "id": "organ.gospel",
+      "kind": "organ",
+      "name": {
+        "es": "Órgano gospel",
+        "en": "Gospel organ"
+      },
+      "tags": [
+        "organ",
+        "bright"
+      ],
+      "params": {
+        "bar1": 0.5,
+        "bar113": 0.3,
+        "bar135": 0.4,
+        "bar16": 1.0,
+        "bar2": 0.6,
+        "bar223": 0.5,
+        "bar4": 0.6,
+        "bar513": 1.0,
+        "bar8": 1.0,
+        "level": -5.18,
+        "perc": 0.0,
+        "rotary": 2.0,
+        "rotaryDepth": 0.7
+      }
+    },
+    {
+      "id": "organ.suave",
+      "kind": "organ",
+      "name": {
+        "es": "Órgano suave",
+        "en": "Soft organ"
+      },
+      "tags": [
+        "organ",
+        "calm",
+        "soft",
+        "lofi"
+      ],
+      "params": {
+        "bar1": 0.0,
+        "bar16": 0.4,
+        "bar2": 0.0,
+        "bar223": 0.0,
+        "bar4": 0.3,
+        "bar513": 0.0,
+        "bar8": 1.0,
+        "click": 0.0,
+        "drive": 0.0,
+        "level": 1.65,
+        "perc": 0.0,
+        "rotary": 1.0,
+        "rotaryDepth": 0.3
+      }
+    },
+    {
+      "id": "organ.percusivo",
+      "kind": "organ",
+      "name": {
+        "es": "Órgano percusivo",
+        "en": "Percussive organ"
+      },
+      "tags": [
+        "organ",
+        "bright",
+        "house"
+      ],
+      "params": {
+        "bar1": 0.0,
+        "bar16": 0.5,
+        "bar2": 0.0,
+        "bar223": 0.0,
+        "bar4": 0.0,
+        "bar513": 0.0,
+        "bar8": 0.6,
+        "click": 0.6,
+        "level": 1.71,
+        "perc": 1.0,
+        "percDecay": 0.2,
+        "percHarm": 1.0,
+        "rotary": 0.0
+      }
+    },
+    {
+      "id": "choir.ah",
+      "kind": "choir",
+      "name": {
+        "es": "Coro en ah",
+        "en": "Choir ahs"
+      },
+      "tags": [
+        "choir",
+        "warm",
+        "orchestral"
+      ],
+      "params": {
+        "level": -6.32,
+        "voices": 5.0,
+        "vowel": 0.0
+      }
+    },
+    {
+      "id": "choir.oh",
+      "kind": "choir",
+      "name": {
+        "es": "Coro en oh",
+        "en": "Choir ohs"
+      },
+      "tags": [
+        "choir",
+        "dark",
+        "calm"
+      ],
+      "params": {
+        "gender": -2.0,
+        "level": -10.35,
+        "voices": 4.0,
+        "vowel": 3.0
+      }
+    },
+    {
+      "id": "choir.ninos",
+      "kind": "choir",
+      "name": {
+        "es": "Coro de niños",
+        "en": "Boys choir"
+      },
+      "tags": [
+        "choir",
+        "bright",
+        "orchestral"
+      ],
+      "params": {
+        "breath": 0.15,
+        "bright": 0.7,
+        "gender": 5.0,
+        "level": -4.73,
+        "vowel": 0.5
+      }
+    },
+    {
+      "id": "choir.graves",
+      "kind": "choir",
+      "name": {
+        "es": "Voces graves",
+        "en": "Low voices"
+      },
+      "tags": [
+        "choir",
+        "dark"
+      ],
+      "params": {
+        "gender": -5.0,
+        "level": -6.16,
+        "voices": 4.0,
+        "vowel": 4.0
+      }
+    },
+    {
+      "id": "choir.aire",
+      "kind": "choir",
+      "name": {
+        "es": "Voces de aire",
+        "en": "Breathy voices"
+      },
+      "tags": [
+        "choir",
+        "dreamy",
+        "soft"
+      ],
+      "params": {
+        "attack": 0.4,
+        "breath": 0.8,
+        "level": -8.77,
+        "release": 1.5,
+        "vowel": 1.0
+      }
+    },
+    {
+      "id": "choir.sola",
+      "kind": "choir",
+      "name": {
+        "es": "Voz sola",
+        "en": "Solo voice"
+      },
+      "tags": [
+        "choir",
+        "calm"
+      ],
+      "params": {
+        "attack": 0.06,
+        "level": -6.53,
+        "vibDepth": 30.0,
+        "voices": 1.0,
+        "width": 0.2
+      }
+    },
+    {
+      "id": "brass.seccion",
+      "kind": "synth",
+      "name": {
+        "es": "Sección de metales",
+        "en": "Brass section"
+      },
+      "tags": [
+        "brass",
+        "bright",
+        "orchestral"
+      ],
+      "params": {
+        "attack": 0.03,
+        "cutoff": 900.0,
+        "detune1": 0.15,
+        "filterAttack": 0.06,
+        "filterDecay": 0.4,
+        "filterEnv": 2.5,
+        "filterSustain": 0.6,
+        "level": -2.35,
+        "release": 0.15,
+        "sustain": 0.9,
+        "voices1": 3.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "brass.suave",
+      "kind": "synth",
+      "name": {
+        "es": "Metal suave",
+        "en": "Soft brass"
+      },
+      "tags": [
+        "brass",
+        "warm",
+        "calm"
+      ],
+      "params": {
+        "attack": 0.06,
+        "cutoff": 600.0,
+        "detune1": 0.12,
+        "filterAttack": 0.12,
+        "filterDecay": 0.6,
+        "filterEnv": 1.8,
+        "filterSustain": 0.7,
+        "filterType": 1.0,
+        "level": -1.7,
+        "release": 0.2,
+        "sustain": 0.9,
+        "voices1": 2.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "brass.fm",
+      "kind": "fm",
+      "name": {
+        "es": "Trompeta FM",
+        "en": "FM brass"
+      },
+      "tags": [
+        "brass",
+        "bright",
+        "retro"
+      ],
+      "params": {
+        "algo": 3.0,
+        "attack1": 0.02,
+        "attack2": 0.05,
+        "decay2": 0.5,
+        "feedback": 0.35,
+        "level": -6.25,
+        "level2": 0.6,
+        "release1": 0.12,
+        "sustain1": 0.9,
+        "sustain2": 0.7
+      }
+    },
+    {
+      "id": "brass.grave",
+      "kind": "synth",
+      "name": {
+        "es": "Metal grave",
+        "en": "Low brass"
+      },
+      "tags": [
+        "brass",
+        "dark",
+        "orchestral"
+      ],
+      "params": {
+        "attack": 0.05,
+        "cutoff": 400.0,
+        "filterAttack": 0.08,
+        "filterDecay": 0.5,
+        "filterEnv": 1.5,
+        "filterSustain": 0.7,
+        "filterType": 1.0,
+        "level": -1.05,
+        "release": 0.2,
+        "sub": 0.2,
+        "sustain": 0.9,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "stab.acorde",
+      "kind": "synth",
+      "name": {
+        "es": "Golpe de acorde",
+        "en": "Chord stab"
+      },
+      "tags": [
+        "brass",
+        "bright",
+        "house"
+      ],
+      "params": {
+        "cutoff": 2500.0,
+        "decay": 0.25,
+        "detune1": 0.25,
+        "filterDecay": 0.15,
+        "filterEnv": 2.0,
+        "level": 3.82,
+        "release": 0.12,
+        "sustain": 0.0,
+        "voices1": 5.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "stab.rave",
+      "kind": "synth",
+      "name": {
+        "es": "Golpe de rave",
+        "en": "Rave stab"
+      },
+      "tags": [
+        "brass",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "cutoff": 1800.0,
+        "decay": 0.3,
+        "filterDecay": 0.2,
+        "filterDrive": 0.5,
+        "filterEnv": 1.5,
+        "filterType": 1.0,
+        "level": 6.51,
+        "mix2": 0.7,
+        "pitch2": 7.0,
+        "release": 0.12,
+        "reso": 0.3,
+        "sustain": 0.0,
+        "voices1": 3.0,
+        "wave1": 0.0,
+        "wave2": 0.0
+      }
+    },
+    {
+      "id": "stab.orquesta",
+      "kind": "synth",
+      "name": {
+        "es": "Golpe de orquesta",
+        "en": "Orchestra hit"
+      },
+      "tags": [
+        "brass",
+        "hard",
+        "orchestral"
+      ],
+      "params": {
+        "cutoff": 3500.0,
+        "decay": 0.5,
+        "detune1": 0.3,
+        "filterDecay": 0.3,
+        "filterEnv": 1.0,
+        "level": 1.16,
+        "mix2": 0.5,
+        "noise": 0.15,
+        "pitch2": 12.0,
+        "release": 0.3,
+        "sub": 0.4,
+        "sustain": 0.0,
+        "voices1": 7.0,
+        "voices2": 3.0,
+        "wave1": 0.0,
+        "wave2": 0.0
+      }
+    },
+    {
+      "id": "strings.conjunto",
+      "kind": "synth",
+      "name": {
+        "es": "Conjunto de cuerdas",
+        "en": "String ensemble"
+      },
+      "tags": [
+        "strings",
+        "warm",
+        "orchestral"
+      ],
+      "params": {
+        "attack": 0.18,
+        "cutoff": 3200.0,
+        "detune1": 0.3,
+        "level": -1.99,
+        "lfo1Delay": 0.3,
+        "lfo1Pitch": 6.0,
+        "lfo1Rate": 5.5,
+        "release": 0.5,
+        "sustain": 0.9,
+        "voices1": 7.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "strings.lentas",
+      "kind": "synth",
+      "name": {
+        "es": "Cuerdas lentas",
+        "en": "Slow strings"
+      },
+      "tags": [
+        "strings",
+        "calm",
+        "orchestral"
+      ],
+      "params": {
+        "attack": 0.7,
+        "cutoff": 2200.0,
+        "detune1": 0.3,
+        "level": -1.63,
+        "lfo1Delay": 0.4,
+        "lfo1Pitch": 6.0,
+        "lfo1Rate": 5.5,
+        "release": 1.2,
+        "sustain": 0.9,
+        "voices1": 7.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "strings.cortas",
+      "kind": "synth",
+      "name": {
+        "es": "Cuerdas cortas",
+        "en": "Short strings"
+      },
+      "tags": [
+        "strings",
+        "hard",
+        "orchestral"
+      ],
+      "params": {
+        "attack": 0.015,
+        "cutoff": 3500.0,
+        "decay": 0.25,
+        "detune1": 0.25,
+        "filterDecay": 0.2,
+        "filterEnv": 1.0,
+        "level": 4.45,
+        "release": 0.15,
+        "sustain": 0.15,
+        "voices1": 5.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "strings.pizzicato",
+      "kind": "pluck",
+      "name": {
+        "es": "Pizzicato",
+        "en": "Pizzicato"
+      },
+      "tags": [
+        "strings",
+        "pluck",
+        "orchestral"
+      ],
+      "params": {
+        "body": 0.7,
+        "bright": 0.4,
+        "damp": 0.8,
+        "decay": 0.35,
+        "level": 2.06,
+        "model": 0.0
+      }
+    },
+    {
+      "id": "strings.chelo",
+      "kind": "synth",
+      "name": {
+        "es": "Chelo solo",
+        "en": "Solo cello"
+      },
+      "tags": [
+        "strings",
+        "warm",
+        "orchestral"
+      ],
+      "params": {
+        "attack": 0.09,
+        "cutoff": 1400.0,
+        "glide": 0.04,
+        "level": 0.18,
+        "lfo1Delay": 0.25,
+        "lfo1Pitch": 12.0,
+        "lfo1Rate": 5.5,
+        "mix2": 0.25,
+        "mode": 2.0,
+        "pulse2": 0.3,
+        "release": 0.25,
+        "reso": 0.25,
+        "sustain": 0.9,
+        "wave1": 0.0,
+        "wave2": 1.0
+      }
+    },
+    {
+      "id": "strings.tremolo",
+      "kind": "synth",
+      "name": {
+        "es": "Cuerdas en trémolo",
+        "en": "Tremolo strings"
+      },
+      "tags": [
+        "strings",
+        "dark",
+        "orchestral"
+      ],
+      "params": {
+        "attack": 0.08,
+        "cutoff": 2800.0,
+        "detune1": 0.3,
+        "level": 1.02,
+        "lfo1Amp": 0.6,
+        "lfo1Rate": 11.0,
+        "lfo1Wave": 1.0,
+        "release": 0.4,
+        "sustain": 0.9,
+        "voices1": 5.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "fx.subida-de-ruido",
+      "kind": "drum",
+      "name": {
+        "es": "Subida de ruido",
+        "en": "Noise riser"
+      },
+      "tags": [
+        "fx",
+        "house",
+        "techno"
+      ],
+      "params": {
+        "decay": 0.8,
+        "level": -2.93,
+        "model": 16.0
+      }
+    },
+    {
+      "id": "fx.impacto",
+      "kind": "drum",
+      "name": {
+        "es": "Impacto",
+        "en": "Impact"
+      },
+      "tags": [
+        "fx",
+        "dark",
+        "hard"
+      ],
+      "params": {
+        "level": -5.38,
+        "model": 15.0
+      }
+    },
+    {
+      "id": "fx.barrido-arriba",
+      "kind": "synth",
+      "name": {
+        "es": "Barrido hacia arriba",
+        "en": "Sweep up"
+      },
+      "tags": [
+        "fx",
+        "bright"
+      ],
+      "params": {
+        "attack": 2.5,
+        "cutoff": 300.0,
+        "filterAttack": 3.5,
+        "filterEnv": 5.0,
+        "filterSustain": 1.0,
+        "filterType": 2.0,
+        "keyTrack": 0.0,
+        "level": 7.35,
+        "mix1": 0.0,
+        "noise": 1.0,
+        "release": 0.3,
+        "reso": 0.5,
+        "sustain": 1.0
+      }
+    },
+    {
+      "id": "fx.barrido-abajo",
+      "kind": "synth",
+      "name": {
+        "es": "Barrido hacia abajo",
+        "en": "Sweep down"
+      },
+      "tags": [
+        "fx",
+        "dark"
+      ],
+      "params": {
+        "cutoff": 200.0,
+        "decay": 3.0,
+        "filterAttack": 0.005,
+        "filterDecay": 3.0,
+        "filterEnv": 6.0,
+        "filterSustain": 0.0,
+        "filterType": 1.0,
+        "keyTrack": 0.0,
+        "level": 4.72,
+        "mix1": 0.0,
+        "noise": 1.0,
+        "release": 1.0,
+        "sustain": 0.0
+      }
+    },
+    {
+      "id": "fx.caida-de-tono",
+      "kind": "synth",
+      "name": {
+        "es": "Caída de tono",
+        "en": "Pitch drop"
+      },
+      "tags": [
+        "fx",
+        "dark"
+      ],
+      "params": {
+        "bend": 24.0,
+        "bendTime": 1.2,
+        "cutoff": 3000.0,
+        "decay": 1.6,
+        "level": 1.39,
+        "release": 0.4,
+        "sustain": 0.0,
+        "voices1": 3.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "fx.laser",
+      "kind": "synth",
+      "name": {
+        "es": "Láser",
+        "en": "Laser zap"
+      },
+      "tags": [
+        "fx",
+        "retro",
+        "bright"
+      ],
+      "params": {
+        "bend": 24.0,
+        "bendTime": 0.12,
+        "decay": 0.2,
+        "filterType": 4.0,
+        "level": 0.09,
+        "release": 0.08,
+        "sustain": 0.0,
+        "wave1": 1.0
+      }
+    },
+    {
+      "id": "fx.subida-de-tono",
+      "kind": "synth",
+      "name": {
+        "es": "Subida de tono",
+        "en": "Pitch riser"
+      },
+      "tags": [
+        "fx",
+        "bright",
+        "techno"
+      ],
+      "params": {
+        "attack": 1.5,
+        "bend": -12.0,
+        "bendTime": 2.0,
+        "cutoff": 1200.0,
+        "detune1": 0.4,
+        "filterAttack": 2.0,
+        "filterEnv": 2.5,
+        "filterSustain": 1.0,
+        "level": -3.69,
+        "release": 0.2,
+        "sustain": 1.0,
+        "voices1": 5.0,
+        "wave1": 0.0
+      }
+    },
+    {
+      "id": "fx.viento",
+      "kind": "synth",
+      "name": {
+        "es": "Viento",
+        "en": "Wind"
+      },
+      "tags": [
+        "fx",
+        "calm",
+        "dreamy"
+      ],
+      "params": {
+        "attack": 1.0,
+        "cutoff": 800.0,
+        "filterDrive": 0.6,
+        "filterType": 2.0,
+        "keyTrack": 0.0,
+        "level": 11.41,
+        "lfo2Cutoff": 1.5,
+        "lfo2Rate": 0.2,
+        "mix1": 0.0,
+        "noise": 1.0,
+        "release": 2.0,
+        "reso": 0.35,
+        "sustain": 1.0
+      }
+    },
+    {
+      "id": "fx.golpe-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Golpe grave",
+        "en": "Sub boom"
+      },
+      "tags": [
+        "fx",
+        "dark",
+        "trap"
+      ],
+      "params": {
+        "bend": 0.9,
+        "decay": 1.0,
+        "drive": 0.1,
+        "level": -8.68,
+        "model": 0.0,
+        "punch": 0.3,
+        "tune": -7.0
+      }
+    }
+  ]
+}

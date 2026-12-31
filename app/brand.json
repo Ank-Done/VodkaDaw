@@ -1,0 +1,7 @@
+{
+  "name": "VodkaDaw",
+  "id": "app.vodkadaw.studio",
+  "fileType": "vodka",
+  "what": { "es": "Estudio de música", "en": "Music studio" },
+  "fileWhat": { "es": "Proyecto de VodkaDaw", "en": "VodkaDaw project" }
+}

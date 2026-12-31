@@ -1,0 +1,128 @@
+//! How a unit (an instrument or an effect) describes itself. The screens draw every knob from this and know no
+//! parameter by heart; the engine reads the same list to know which number of a unit is which.
+use serde::Serialize;
+
+/// A text in both languages of the program.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Text {
+    pub es: String,
+    pub en: String,
+}
+pub fn text(es: &str, en: &str) -> Text {
+    Text { es: es.to_string(), en: en.to_string() }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Curve {
+    Lin,
+    /// The knob moves in equal ratios: for frequencies and times.
+    Log,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Param {
+    /// Never changes its meaning once a version is out: projects and presets name parameters by it.
+    pub id: &'static str,
+    pub name: Text,
+    /// Which box of the panel it belongs in: "osc1", "filter", "amp" ...
+    pub group: &'static str,
+    pub min: f32,
+    pub max: f32,
+    pub default: f32,
+    /// "Hz", "s", "dB", "st" (semitones), "ct" (cents), "oct", or "" for a share (0 to 1) and for plain numbers.
+    pub unit: &'static str,
+    pub curve: Curve,
+    /// A list to choose from: the value is the index.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub choices: Vec<Text>,
+    /// Whole numbers only (a number of voices, an octave). Choices are always whole.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub whole: bool,
+}
+
+impl Param {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(id: &'static str, es: &str, en: &str, group: &'static str, min: f32, max: f32, default: f32, unit: &'static str, curve: Curve, choices: &[(&str, &str)]) -> Param {
+        let choices: Vec<Text> = choices.iter().map(|(es, en)| text(es, en)).collect();
+        // "n" marks a whole number without it showing as a unit.
+        let (unit, whole) = if unit == "n" { ("", true) } else { (unit, !choices.is_empty()) };
+        Param { id, name: text(es, en), group, min, max, default, unit, curve, choices, whole }
+    }
+    /// A value of a project or a preset, brought into what the unit can work with.
+    pub fn clean(&self, v: f32) -> f32 {
+        let v = if v.is_finite() { v.clamp(self.min, self.max) } else { self.default };
+        if self.whole { v.round() } else { v }
+    }
+    /// From a place on the knob, 0 to 1, to the value: what an automation point means.
+    pub fn at(&self, unit: f32) -> f32 {
+        let u = unit.clamp(0.0, 1.0);
+        let v = if self.curve == Curve::Log && self.min > 0.0 { self.min * (self.max / self.min).powf(u) } else { self.min + (self.max - self.min) * u };
+        self.clean(v)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Unit {
+    pub kind: &'static str,
+    pub name: Text,
+    pub what: Text,
+    /// "instrument" or "effect".
+    pub group: &'static str,
+    /// For effects: how much of it a new slot should mix in. A reverb at 1 would drown its strip.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mix: Option<f32>,
+    pub params: Vec<Param>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
+pub struct Preset {
+    pub id: String,
+    pub kind: String,
+    pub name: TextIn,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub params: std::collections::BTreeMap<String, f32>,
+}
+/// `Text` as it stands in the preset files.
+#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
+pub struct TextIn {
+    pub es: String,
+    pub en: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Catalog {
+    pub units: Vec<Unit>,
+    pub presets: Vec<Preset>,
+}
+impl Catalog {
+    pub fn unit(&self, kind: &str) -> Option<&Unit> {
+        self.units.iter().find(|u| u.kind == kind)
+    }
+}
+
+/// Numbers the names of a unit's parameters: `A = 0, B = 1, ...`.
+#[macro_export]
+macro_rules! count_up {
+    ($n:expr;) => {};
+    ($n:expr; $head:ident $($tail:ident)*) => {
+        pub const $head: usize = $n;
+        $crate::count_up!($n + 1; $($tail)*);
+    };
+}
+
+/// Writes a unit's parameters once and gets both the list for the catalog and a constant for each, so that the
+/// sound code can never read the wrong place.
+///
+/// `NAME = "id", "español", "English", "group", min, max, default, "unit", Lin|Log [, [("opción", "choice"), ...]];`
+#[macro_export]
+macro_rules! params {
+    ($( $c:ident = $id:literal, $es:literal, $en:literal, $group:literal, $min:expr, $max:expr, $def:expr, $unit:literal, $curve:ident $(, [$(($ces:literal, $cen:literal)),+ $(,)?])? ;)+) => {
+        $crate::count_up!(0usize; $($c)+);
+        pub fn params() -> Vec<$crate::units::spec::Param> {
+            vec![$( $crate::units::spec::Param::new($id, $es, $en, $group, $min as f32, $max as f32, $def as f32, $unit, $crate::units::spec::Curve::$curve, &[$($(($ces, $cen)),+)?]) ),+]
+        }
+    };
+}

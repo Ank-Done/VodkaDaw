@@ -1,0 +1,71 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "VodkaDaw",
+  "version": "0.2.0",
+  "identifier": "app.vodkadaw.studio",
+  "build": {
+    "frontendDist": "../ui/dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'",
+      "capabilities": [
+        "main"
+      ],
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "VodkaDaw",
+    "category": "Music",
+    "shortDescription": "VodkaDaw: a music studio",
+    "longDescription": "VodkaDaw is a music studio: steps, piano roll, playlist and mixer, with its own instruments and effects.",
+    "copyright": "MIT licence",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "resources": {
+      "../../demos/": "demos/"
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "vodka",
+          "redoble"
+        ],
+        "name": "VodkaDaw project",
+        "description": "VodkaDaw project",
+        "mimeType": "application/x-vodkadaw",
+        "role": "Editor"
+      }
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "allowDowngrades": false,
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "SpanishInternational"
+        ],
+        "displayLanguageSelector": true,
+        "installerIcon": "icons/icon.ico",
+        "startMenuFolder": "VodkaDaw"
+      }
+    }
+  }
+}

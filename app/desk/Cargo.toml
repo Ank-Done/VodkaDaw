@@ -1,0 +1,24 @@
+# Everything of the program that needs no window: the sound card, the worker that compiles projects, files,
+# export, MIDI. The window program (app/src-tauri) only hands its commands to this crate and its events to the
+# screens. Without the window library it builds in a fraction of the memory, and it can be tried without a window.
+[package]
+name = "vodkadaw-desk"
+description = "VodkaDaw without its window: sound card, project worker, files, export and MIDI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+vodkadaw-engine = { path = "../../engine" }
+serde.workspace = true
+serde_json.workspace = true
+cpal = "0.18"
+symphonia = { version = "0.6", default-features = false, features = ["mp3", "aac", "isomp4", "flac", "ogg", "vorbis", "wav", "pcm", "id3v2", "id3v1"] }
+# Stored only when we write; deflate so that a project somebody zipped again still opens.
+zip = { version = "2", default-features = false, features = ["deflate"] }
+midir = "0.11"
+
+# To ask Windows to let the sound's thread through (Pro Audio task).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_Security_Cryptography"] }

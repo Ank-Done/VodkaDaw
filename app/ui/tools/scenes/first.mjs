@@ -1,0 +1,28 @@
+// The first start, as a new person meets it: a finished loop, three hints, and Space plays at the first press.
+export default async ({ page, shot, sleep, ui, check, calls }) => {
+  await sleep(700)
+  await shot('1-open')
+  let u = await ui()
+  check('the first hint is up', u.hint === 0 && await page.locator('.tour').count() === 1)
+  await page.keyboard.press('Space')
+  await sleep(600)
+  const state = await page.evaluate(() => window.__vodkadaw.bridge.calls.filter(c => c.cmd === 'transport').map(c => c.args[0]))
+  u = await ui()
+  check('Space plays the loop at the first press, with the hint still up', state.at(-1) === 'play' && u.hint === 0, JSON.stringify(state))
+  await shot('2-playing')
+  await page.getByRole('button', { name: /Next|Siguiente/ }).click()
+  await sleep(200)
+  await shot('3-knob')
+  await page.getByRole('button', { name: /Next|Siguiente/ }).click()
+  await sleep(200)
+  await shot('4-song')
+  await page.getByRole('button', { name: /Got it|Entendido/ }).click()
+  u = await ui()
+  check('after the third hint they are gone', u.hint === 3 && await page.locator('.tour').count() === 0)
+  await page.keyboard.press('Space')
+  // The keys list and the two dialogs.
+  await page.keyboard.press('?')
+  await sleep(200)
+  await shot('5-keys')
+  await page.keyboard.press('Escape')
+}

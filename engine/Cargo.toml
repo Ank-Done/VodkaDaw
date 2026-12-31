@@ -1,0 +1,10 @@
+[package]
+name = "vodkadaw-engine"
+description = "Everything that makes sound in VodkaDaw: project, sequencer, instruments, effects, mixer, export"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
