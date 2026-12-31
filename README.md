@@ -11,6 +11,8 @@ VodkaDaw is only a name. It was first called Redoble; projects saved as `.redobl
 - **Instruments**: a drum synthesiser with 47 models, a two-oscillator synth, a four-operator FM synth, plucked
   strings and mallets, an organ, a choir, a sampler. 409 sounds on shelves (kicks, snares, toms, basses, leads,
   pads...) and 14 drum kits. Rest the mouse on a sound to hear it.
+- **Recorded instruments**: 47, from free recordings: violins, cellos, saxophones, flutes, clarinets, brass, guitars
+  and basses. They come with the installer, not with this repository; `docs/packs.md` and `docs/licences.md` say more.
 - **Effects**: equaliser, filter, compressor, ducker (side chain), reverb, delay, chorus, phaser, drive, gate,
   stereo width, limiter, voice tuner.
 - **Lines**: any knob can move by itself while the song plays. Draw its line in the Song view, or record the knob.

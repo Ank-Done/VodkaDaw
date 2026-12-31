@@ -1,6 +1,6 @@
 {
   "name": "vodkadaw",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Make music in VodkaDaw from Claude Code: write drums, bass, chords and melodies, arrange and mix a song, and measure how it sounds. Works on the song that is open in VodkaDaw or on a project file.",
   "license": "MIT",
   "keywords": [
