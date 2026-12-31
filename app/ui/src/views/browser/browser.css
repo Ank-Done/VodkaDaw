@@ -1,0 +1,7 @@
+/* The shelves of the sound browser: a shelf inside a shelf stands one step in, and so do its sounds. */
+.list-head.sub { padding-left: 24px; color: var(--text3); font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 12px; }
+.list-head.sub:hover { color: var(--text); }
+.list-row.deep { padding-left: 40px; }
+/* The credit of a recorded instrument, under the sound that was just heard. */
+.side.left .credit { margin: 0; padding: 2px 10px 6px 12px; color: var(--text3); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; user-select: text; }
+.side.left .credit.deep { padding-left: 40px; }

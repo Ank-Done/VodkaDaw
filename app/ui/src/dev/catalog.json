@@ -7,8 +7,8 @@
         "en": "Drum"
       },
       "what": {
-        "es": "Una voz de batería hecha con un modelo: bombo, 808, tarola, palmada, platillos, toms, metales, güiro, impactos y subidas. Las notas la afinan.",
-        "en": "One drum voice made from a model: kick, 808, snare, clap, cymbals, toms, metal, güiro, impacts and risers. The notes tune it."
+        "es": "Una voz de batería hecha con un modelo: bombos, 808, tarolas, palmadas, platillos, toms, percusión de mano, maderas, metales, impactos y subidas. Las notas la afinan.",
+        "en": "One drum voice made from a model: kicks, 808, snares, claps, cymbals, toms, hand percussion, wood, metal, impacts and risers. The notes tune it."
       },
       "group": "instrument",
       "params": [
@@ -20,7 +20,7 @@
           },
           "group": "main",
           "min": 0.0,
-          "max": 17.0,
+          "max": 46.0,
           "default": 0.0,
           "unit": "",
           "curve": "lin",
@@ -96,6 +96,122 @@
             {
               "es": "Güiro",
               "en": "Güiro"
+            },
+            {
+              "es": "Bombo acústico",
+              "en": "Acoustic kick"
+            },
+            {
+              "es": "Bombo duro",
+              "en": "Hard kick"
+            },
+            {
+              "es": "Tarola acústica",
+              "en": "Acoustic snare"
+            },
+            {
+              "es": "Tarola seca",
+              "en": "Tight snare"
+            },
+            {
+              "es": "Escobilla",
+              "en": "Brush"
+            },
+            {
+              "es": "Chasquido",
+              "en": "Finger snap"
+            },
+            {
+              "es": "Baqueta cruzada",
+              "en": "Side stick"
+            },
+            {
+              "es": "Tom acústico",
+              "en": "Acoustic tom"
+            },
+            {
+              "es": "Bongó",
+              "en": "Bongo"
+            },
+            {
+              "es": "Yembé",
+              "en": "Djembe"
+            },
+            {
+              "es": "Timbal",
+              "en": "Timbale"
+            },
+            {
+              "es": "Clave",
+              "en": "Clave"
+            },
+            {
+              "es": "Caja china",
+              "en": "Wood block"
+            },
+            {
+              "es": "Triángulo",
+              "en": "Triangle"
+            },
+            {
+              "es": "Agogó",
+              "en": "Agogo"
+            },
+            {
+              "es": "Cajón",
+              "en": "Cajon"
+            },
+            {
+              "es": "Cabasa",
+              "en": "Cabasa"
+            },
+            {
+              "es": "Maraca",
+              "en": "Maraca"
+            },
+            {
+              "es": "Quijada",
+              "en": "Vibraslap"
+            },
+            {
+              "es": "Zap",
+              "en": "Zap"
+            },
+            {
+              "es": "Tambor de tronco",
+              "en": "Log drum"
+            },
+            {
+              "es": "Taiko",
+              "en": "Taiko"
+            },
+            {
+              "es": "Timbal de orquesta",
+              "en": "Timpani"
+            },
+            {
+              "es": "Contratiempo de pedal",
+              "en": "Pedal hat"
+            },
+            {
+              "es": "Platillo splash",
+              "en": "Splash"
+            },
+            {
+              "es": "Platillo china",
+              "en": "China"
+            },
+            {
+              "es": "Pandero",
+              "en": "Tambourine"
+            },
+            {
+              "es": "Contratiempo de ruido",
+              "en": "Noise hat"
+            },
+            {
+              "es": "Contratiempo de cristal",
+              "en": "Glass hat"
             }
           ],
           "whole": true
@@ -2656,6 +2772,237 @@
       ]
     },
     {
+      "kind": "multi",
+      "name": {
+        "es": "Instrumento grabado",
+        "en": "Recorded instrument"
+      },
+      "what": {
+        "es": "Toca un instrumento real hecho de grabaciones (un paquete): cada tecla y cada fuerza tienen la suya. Con ataque, soltar, vibrato, brillo y ligado.",
+        "en": "Plays a real instrument made of recordings (a pack): every key and every strength has its own. With attack, release, vibrato, brightness and legato."
+      },
+      "group": "instrument",
+      "params": [
+        {
+          "id": "attack",
+          "name": {
+            "es": "Ataque",
+            "en": "Attack"
+          },
+          "group": "amp",
+          "min": 0.001,
+          "max": 4.0,
+          "default": 0.004,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "release",
+          "name": {
+            "es": "Soltar",
+            "en": "Release"
+          },
+          "group": "amp",
+          "min": 0.005,
+          "max": 8.0,
+          "default": 0.25,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "bright",
+          "name": {
+            "es": "Brillo",
+            "en": "Brightness"
+          },
+          "group": "tone",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "velBright",
+          "name": {
+            "es": "Brillo por fuerza",
+            "en": "Brightness by velocity"
+          },
+          "group": "tone",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.3,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "blend",
+          "name": {
+            "es": "Mezcla entre grabaciones",
+            "en": "Blend between recordings"
+          },
+          "group": "tone",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "vibrato",
+          "name": {
+            "es": "Vibrato",
+            "en": "Vibrato"
+          },
+          "group": "vibrato",
+          "min": 0.0,
+          "max": 100.0,
+          "default": 0.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "vibRate",
+          "name": {
+            "es": "Velocidad del vibrato",
+            "en": "Vibrato rate"
+          },
+          "group": "vibrato",
+          "min": 0.5,
+          "max": 12.0,
+          "default": 5.5,
+          "unit": "Hz",
+          "curve": "log"
+        },
+        {
+          "id": "vibDelay",
+          "name": {
+            "es": "Retardo del vibrato",
+            "en": "Vibrato delay"
+          },
+          "group": "vibrato",
+          "min": 0.0,
+          "max": 2.0,
+          "default": 0.25,
+          "unit": "s",
+          "curve": "lin"
+        },
+        {
+          "id": "legato",
+          "name": {
+            "es": "Ligado",
+            "en": "Legato"
+          },
+          "group": "play",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "No",
+              "en": "Off"
+            },
+            {
+              "es": "Sí",
+              "en": "On"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "glide",
+          "name": {
+            "es": "Paso entre notas",
+            "en": "Note change"
+          },
+          "group": "play",
+          "min": 0.005,
+          "max": 0.5,
+          "default": 0.06,
+          "unit": "s",
+          "curve": "log"
+        },
+        {
+          "id": "robin",
+          "name": {
+            "es": "Tomas en turno",
+            "en": "Takes in turn"
+          },
+          "group": "play",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "No",
+              "en": "Off"
+            },
+            {
+              "es": "Sí",
+              "en": "On"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "pitch",
+          "name": {
+            "es": "Tono",
+            "en": "Pitch"
+          },
+          "group": "play",
+          "min": -24.0,
+          "max": 24.0,
+          "default": 0.0,
+          "unit": "st",
+          "curve": "lin"
+        },
+        {
+          "id": "fine",
+          "name": {
+            "es": "Afinación fina",
+            "en": "Fine tune"
+          },
+          "group": "play",
+          "min": -100.0,
+          "max": 100.0,
+          "default": 0.0,
+          "unit": "ct",
+          "curve": "lin"
+        },
+        {
+          "id": "velocity",
+          "name": {
+            "es": "Fuerza",
+            "en": "Velocity"
+          },
+          "group": "out",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "level",
+          "name": {
+            "es": "Salida",
+            "en": "Output"
+          },
+          "group": "out",
+          "min": -24.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "dB",
+          "curve": "lin"
+        }
+      ]
+    },
+    {
       "kind": "eq",
       "name": {
         "es": "Ecualizador",
@@ -4197,6 +4544,225 @@
       ]
     }
   ],
+  "groups": [
+    {
+      "id": "drums",
+      "name": {
+        "es": "Batería y percusión",
+        "en": "Drums"
+      }
+    },
+    {
+      "id": "drums.kicks",
+      "name": {
+        "es": "Bombos",
+        "en": "Kicks"
+      }
+    },
+    {
+      "id": "drums.snares",
+      "name": {
+        "es": "Tarolas",
+        "en": "Snares"
+      }
+    },
+    {
+      "id": "drums.claps",
+      "name": {
+        "es": "Palmadas y chasquidos",
+        "en": "Claps and snaps"
+      }
+    },
+    {
+      "id": "drums.rims",
+      "name": {
+        "es": "Aros y maderas",
+        "en": "Rims and sticks"
+      }
+    },
+    {
+      "id": "drums.closed-hats",
+      "name": {
+        "es": "Contratiempos cerrados",
+        "en": "Closed hats"
+      }
+    },
+    {
+      "id": "drums.open-hats",
+      "name": {
+        "es": "Contratiempos abiertos",
+        "en": "Open hats"
+      }
+    },
+    {
+      "id": "drums.cymbals",
+      "name": {
+        "es": "Platillos",
+        "en": "Cymbals"
+      }
+    },
+    {
+      "id": "drums.toms",
+      "name": {
+        "es": "Toms",
+        "en": "Toms"
+      }
+    },
+    {
+      "id": "drums.latin",
+      "name": {
+        "es": "Percusión latina y de mano",
+        "en": "Latin and hand percussion"
+      }
+    },
+    {
+      "id": "drums.shakers",
+      "name": {
+        "es": "Sonajas y maracas",
+        "en": "Shakers"
+      }
+    },
+    {
+      "id": "drums.other",
+      "name": {
+        "es": "Otras percusiones",
+        "en": "Other drums"
+      }
+    },
+    {
+      "id": "bass",
+      "name": {
+        "es": "Bajos",
+        "en": "Bass"
+      }
+    },
+    {
+      "id": "bass.sub",
+      "name": {
+        "es": "Subgraves y 808",
+        "en": "Sub and 808"
+      }
+    },
+    {
+      "id": "bass.synth",
+      "name": {
+        "es": "Bajos de sintetizador",
+        "en": "Synth bass"
+      }
+    },
+    {
+      "id": "bass.plucked",
+      "name": {
+        "es": "Bajos pulsados y eléctricos",
+        "en": "Plucked and electric bass"
+      }
+    },
+    {
+      "id": "guitar",
+      "name": {
+        "es": "Guitarras",
+        "en": "Guitar"
+      }
+    },
+    {
+      "id": "keys",
+      "name": {
+        "es": "Teclados",
+        "en": "Keys"
+      }
+    },
+    {
+      "id": "leads",
+      "name": {
+        "es": "Sintetizadores solistas",
+        "en": "Synth leads"
+      }
+    },
+    {
+      "id": "pads",
+      "name": {
+        "es": "Colchones",
+        "en": "Pads"
+      }
+    },
+    {
+      "id": "plucks",
+      "name": {
+        "es": "Sonidos pulsados",
+        "en": "Plucks"
+      }
+    },
+    {
+      "id": "bells",
+      "name": {
+        "es": "Campanas y láminas",
+        "en": "Bells and mallets"
+      }
+    },
+    {
+      "id": "strings",
+      "name": {
+        "es": "Cuerdas",
+        "en": "Strings"
+      }
+    },
+    {
+      "id": "winds",
+      "name": {
+        "es": "Vientos",
+        "en": "Winds"
+      }
+    },
+    {
+      "id": "winds.sax",
+      "name": {
+        "es": "Saxofones",
+        "en": "Saxophones"
+      }
+    },
+    {
+      "id": "winds.flutes",
+      "name": {
+        "es": "Flautas",
+        "en": "Flutes"
+      }
+    },
+    {
+      "id": "winds.other",
+      "name": {
+        "es": "Otros vientos",
+        "en": "Other winds"
+      }
+    },
+    {
+      "id": "brass",
+      "name": {
+        "es": "Metales",
+        "en": "Brass"
+      }
+    },
+    {
+      "id": "voices",
+      "name": {
+        "es": "Voces",
+        "en": "Voices"
+      }
+    },
+    {
+      "id": "organs",
+      "name": {
+        "es": "Órganos",
+        "en": "Organs"
+      }
+    },
+    {
+      "id": "fx",
+      "name": {
+        "es": "Efectos de sonido",
+        "en": "Effects"
+      }
+    }
+  ],
   "presets": [
     {
       "id": "drum.kick",
@@ -4212,7 +4778,8 @@
       "params": {
         "level": -3.73,
         "model": 0.0
-      }
+      },
+      "group": "drums.kicks"
     },
     {
       "id": "drum.snare",
@@ -4228,7 +4795,8 @@
       "params": {
         "level": -4.74,
         "model": 2.0
-      }
+      },
+      "group": "drums.snares"
     },
     {
       "id": "drum.clap",
@@ -4244,7 +4812,8 @@
       "params": {
         "level": -3.88,
         "model": 3.0
-      }
+      },
+      "group": "drums.claps"
     },
     {
       "id": "drum.closed-hat",
@@ -4260,7 +4829,8 @@
       "params": {
         "level": -0.95,
         "model": 5.0
-      }
+      },
+      "group": "drums.closed-hats"
     },
     {
       "id": "drum.open-hat",
@@ -4276,7 +4846,8 @@
       "params": {
         "level": -5.47,
         "model": 6.0
-      }
+      },
+      "group": "drums.open-hats"
     },
     {
       "id": "drum.tom",
@@ -4292,7 +4863,8 @@
       "params": {
         "level": -4.75,
         "model": 9.0
-      }
+      },
+      "group": "drums.toms"
     },
     {
       "id": "drum.rim",
@@ -4308,7 +4880,8 @@
       "params": {
         "level": -1.79,
         "model": 4.0
-      }
+      },
+      "group": "drums.rims"
     },
     {
       "id": "drum.crash",
@@ -4325,7 +4898,8 @@
         "decay": 0.38,
         "level": -5.01,
         "model": 8.0
-      }
+      },
+      "group": "drums.cymbals"
     },
     {
       "id": "drum.cencerro",
@@ -4342,7 +4916,8 @@
       "params": {
         "level": -4.18,
         "model": 11.0
-      }
+      },
+      "group": "drums.latin"
     },
     {
       "id": "drum.guiro",
@@ -4359,7 +4934,8 @@
       "params": {
         "level": -5.37,
         "model": 17.0
-      }
+      },
+      "group": "drums.latin"
     },
     {
       "id": "kit.house.kick",
@@ -4380,7 +4956,8 @@
         "model": 0.0,
         "punch": 0.6,
         "tune": -1.0
-      }
+      },
+      "group": "drums.kicks"
     },
     {
       "id": "kit.house.clap",
@@ -4398,7 +4975,8 @@
         "decay": 0.55,
         "level": -4.04,
         "model": 3.0
-      }
+      },
+      "group": "drums.claps"
     },
     {
       "id": "kit.house.snare",
@@ -4418,7 +4996,8 @@
         "model": 2.0,
         "noise": 0.6,
         "tune": 1.0
-      }
+      },
+      "group": "drums.snares"
     },
     {
       "id": "kit.house.hat",
@@ -4437,7 +5016,8 @@
         "level": 0.09,
         "model": 5.0,
         "tone": 0.65
-      }
+      },
+      "group": "drums.closed-hats"
     },
     {
       "id": "kit.house.open-hat",
@@ -4455,7 +5035,8 @@
         "decay": 0.6,
         "level": -5.54,
         "model": 6.0
-      }
+      },
+      "group": "drums.open-hats"
     },
     {
       "id": "kit.house.shaker",
@@ -4472,7 +5053,8 @@
       "params": {
         "level": -7.62,
         "model": 10.0
-      }
+      },
+      "group": "drums.shakers"
     },
     {
       "id": "kit.techno.kick",
@@ -4493,7 +5075,8 @@
         "model": 0.0,
         "punch": 0.7,
         "tune": -2.0
-      }
+      },
+      "group": "drums.kicks"
     },
     {
       "id": "kit.techno.clap",
@@ -4512,7 +5095,8 @@
         "drive": 0.5,
         "level": -5.19,
         "model": 3.0
-      }
+      },
+      "group": "drums.claps"
     },
     {
       "id": "kit.techno.hat",
@@ -4531,7 +5115,8 @@
         "level": 0.96,
         "model": 5.0,
         "tone": 0.8
-      }
+      },
+      "group": "drums.closed-hats"
     },
     {
       "id": "kit.techno.open-hat",
@@ -4550,7 +5135,8 @@
         "level": -5.14,
         "model": 6.0,
         "tone": 0.7
-      }
+      },
+      "group": "drums.open-hats"
     },
     {
       "id": "kit.techno.tick",
@@ -4567,7 +5153,8 @@
       "params": {
         "level": -1.95,
         "model": 13.0
-      }
+      },
+      "group": "drums.other"
     },
     {
       "id": "kit.techno.ride",
@@ -4585,7 +5172,8 @@
         "decay": 0.3,
         "level": -4.72,
         "model": 7.0
-      }
+      },
+      "group": "drums.cymbals"
     },
     {
       "id": "kit.trap.kick",
@@ -4605,7 +5193,8 @@
         "level": -4.25,
         "model": 0.0,
         "punch": 0.8
-      }
+      },
+      "group": "drums.kicks"
     },
     {
       "id": "kit.trap.808",
@@ -4624,7 +5213,8 @@
         "drive": 0.45,
         "level": -4.62,
         "model": 1.0
-      }
+      },
+      "group": "drums.kicks"
     },
     {
       "id": "kit.trap.snare",
@@ -4644,7 +5234,8 @@
         "model": 2.0,
         "tone": 0.7,
         "tune": 3.0
-      }
+      },
+      "group": "drums.snares"
     },
     {
       "id": "kit.trap.clap",
@@ -4663,7 +5254,8 @@
         "level": -3.92,
         "model": 3.0,
         "tone": 0.6
-      }
+      },
+      "group": "drums.claps"
     },
     {
       "id": "kit.trap.hat",
@@ -4682,7 +5274,8 @@
         "level": 1.16,
         "model": 5.0,
         "tone": 0.75
-      }
+      },
+      "group": "drums.closed-hats"
     },
     {
       "id": "kit.trap.open-hat",
@@ -4701,7 +5294,8 @@
         "level": -5.33,
         "model": 6.0,
         "tone": 0.6
-      }
+      },
+      "group": "drums.open-hats"
     },
     {
       "id": "kit.dnb.kick",
@@ -4722,7 +5316,8 @@
         "model": 0.0,
         "punch": 0.8,
         "tune": 2.0
-      }
+      },
+      "group": "drums.kicks"
     },
     {
       "id": "kit.dnb.snare",
@@ -4743,7 +5338,8 @@
         "model": 2.0,
         "noise": 0.65,
         "tune": 2.0
-      }
+      },
+      "group": "drums.snares"
     },
     {
       "id": "kit.dnb.hat",
@@ -4762,7 +5358,8 @@
         "level": 0.46,
         "model": 5.0,
         "tone": 0.7
-      }
+      },
+      "group": "drums.closed-hats"
     },
     {
       "id": "kit.dnb.open-hat",
@@ -4780,7 +5377,8 @@
         "decay": 0.4,
         "level": -5.38,
         "model": 6.0
-      }
+      },
+      "group": "drums.open-hats"
     },
     {
       "id": "kit.dnb.ride",
@@ -4799,7 +5397,8 @@
         "level": -4.47,
         "model": 7.0,
         "tone": 0.6
-      }
+      },
+      "group": "drums.cymbals"
     },
     {
       "id": "kit.breaks.kick",
@@ -4819,7 +5418,8 @@
         "level": -4.17,
         "model": 0.0,
         "tone": 0.6
-      }
+      },
+      "group": "drums.kicks"
     },
     {
       "id": "kit.breaks.snare",
@@ -4840,7 +5440,8 @@
         "model": 2.0,
         "noise": 0.7,
         "tune": -1.0
-      }
+      },
+      "group": "drums.snares"
     },
     {
       "id": "kit.breaks.hat",
@@ -4858,7 +5459,8 @@
         "decay": 0.4,
         "level": -0.46,
         "model": 5.0
-      }
+      },
+      "group": "drums.closed-hats"
     },
     {
       "id": "kit.breaks.open-hat",
@@ -4877,7 +5479,8 @@
         "level": -5.58,
         "model": 6.0,
         "tone": 0.45
-      }
+      },
+      "group": "drums.open-hats"
     },
     {
       "id": "kit.breaks.crash",
@@ -4895,7 +5498,8 @@
         "decay": 0.34,
         "level": -5.0,
         "model": 8.0
-      }
+      },
+      "group": "drums.cymbals"
     },
     {
       "id": "kit.lofi.kick",
@@ -4917,7 +5521,8 @@
         "punch": 0.25,
         "tone": 0.2,
         "tune": -3.0
-      }
+      },
+      "group": "drums.kicks"
     },
     {
       "id": "kit.lofi.snare",
@@ -4937,7 +5542,8 @@
         "noise": 0.4,
         "tone": 0.25,
         "tune": -2.0
-      }
+      },
+      "group": "drums.snares"
     },
     {
       "id": "kit.lofi.hat",
@@ -4956,7 +5562,8 @@
         "level": -0.32,
         "model": 5.0,
         "tone": 0.25
-      }
+      },
+      "group": "drums.closed-hats"
     },
     {
       "id": "kit.lofi.rim",
@@ -4975,7 +5582,8 @@
         "model": 4.0,
         "tone": 0.3,
         "tune": -2.0
-      }
+      },
+      "group": "drums.rims"
     },
     {
       "id": "kit.lofi.shaker",
@@ -4993,7 +5601,8 @@
         "level": -7.32,
         "model": 10.0,
         "tone": 0.3
-      }
+      },
+      "group": "drums.shakers"
     },
     {
       "id": "kit.latin.kick",
@@ -5014,7 +5623,8 @@
         "level": -3.42,
         "model": 0.0,
         "punch": 0.4
-      }
+      },
+      "group": "drums.kicks"
     },
     {
       "id": "kit.latin.conga-alta",
@@ -5030,10 +5640,11 @@
         "kit:latin"
       ],
       "params": {
-        "level": -5.04,
+        "level": -14.9,
         "model": 12.0,
         "tune": 5.0
-      }
+      },
+      "group": "drums.latin"
     },
     {
       "id": "kit.latin.conga-baja",
@@ -5050,10 +5661,11 @@
       ],
       "params": {
         "decay": 0.6,
-        "level": -4.9,
+        "level": -15.0,
         "model": 12.0,
         "tune": -2.0
-      }
+      },
+      "group": "drums.latin"
     },
     {
       "id": "kit.latin.cencerro",
@@ -5071,7 +5683,8 @@
       "params": {
         "level": -4.18,
         "model": 11.0
-      }
+      },
+      "group": "drums.latin"
     },
     {
       "id": "kit.latin.guiro",
@@ -5089,7 +5702,8 @@
       "params": {
         "level": -5.37,
         "model": 17.0
-      }
+      },
+      "group": "drums.latin"
     },
     {
       "id": "kit.latin.maraca",
@@ -5108,7 +5722,8 @@
         "decay": 0.4,
         "level": -7.23,
         "model": 10.0
-      }
+      },
+      "group": "drums.shakers"
     },
     {
       "id": "kit.latin.clave",
@@ -5129,7 +5744,8 @@
         "model": 4.0,
         "tone": 0.7,
         "tune": 7.0
-      }
+      },
+      "group": "drums.latin"
     },
     {
       "id": "kit.latin.timbal",
@@ -5146,11 +5762,4071 @@
       ],
       "params": {
         "decay": 0.3,
-        "level": -4.95,
+        "level": -14.81,
         "model": 9.0,
         "tone": 0.7,
         "tune": 9.0
-      }
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "kit.acustico.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo acústico",
+        "en": "Acoustic kick"
+      },
+      "tags": [
+        "drums",
+        "kit:acustico"
+      ],
+      "params": {
+        "decay": 0.45,
+        "level": -0.22,
+        "model": 18.0,
+        "punch": 0.7,
+        "tone": 0.6,
+        "tune": 1.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kit.acustico.snare",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola acústica",
+        "en": "Acoustic snare"
+      },
+      "tags": [
+        "drums",
+        "kit:acustico"
+      ],
+      "params": {
+        "decay": 0.5,
+        "level": -4.82,
+        "model": 20.0,
+        "noise": 0.55,
+        "tone": 0.55,
+        "tune": 1.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "kit.acustico.baqueta",
+      "kind": "drum",
+      "name": {
+        "es": "Baqueta cruzada",
+        "en": "Side stick"
+      },
+      "tags": [
+        "drums",
+        "kit:acustico"
+      ],
+      "params": {
+        "decay": 0.45,
+        "level": -7.91,
+        "model": 24.0,
+        "tune": 1.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "kit.acustico.hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo acústico",
+        "en": "Acoustic hat"
+      },
+      "tags": [
+        "drums",
+        "kit:acustico"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -0.66,
+        "model": 5.0,
+        "noise": 0.55,
+        "punch": 0.6,
+        "tone": 0.55,
+        "tune": -1.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "kit.acustico.pedal",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo de pedal",
+        "en": "Pedal hat"
+      },
+      "tags": [
+        "drums",
+        "kit:acustico"
+      ],
+      "params": {
+        "decay": 0.45,
+        "level": -1.07,
+        "model": 41.0,
+        "tune": 1.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "kit.acustico.open-hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo abierto acústico",
+        "en": "Acoustic open hat"
+      },
+      "tags": [
+        "drums",
+        "kit:acustico"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -5.58,
+        "model": 6.0,
+        "tune": -1.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "kit.acustico.tom-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Tom agudo acústico",
+        "en": "Acoustic high tom"
+      },
+      "tags": [
+        "drums",
+        "kit:acustico"
+      ],
+      "params": {
+        "decay": 0.45,
+        "level": -2.97,
+        "model": 25.0,
+        "tune": 5.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "kit.acustico.tom-medio",
+      "kind": "drum",
+      "name": {
+        "es": "Tom medio acústico",
+        "en": "Acoustic mid tom"
+      },
+      "tags": [
+        "drums",
+        "kit:acustico"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -2.99,
+        "model": 25.0,
+        "tune": -1.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "kit.acustico.tom-suelo",
+      "kind": "drum",
+      "name": {
+        "es": "Tom de suelo acústico",
+        "en": "Acoustic floor tom"
+      },
+      "tags": [
+        "drums",
+        "kit:acustico"
+      ],
+      "params": {
+        "decay": 0.7,
+        "level": -2.45,
+        "model": 25.0,
+        "tune": -9.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "kit.acustico.crash",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de choque acústico",
+        "en": "Acoustic crash"
+      },
+      "tags": [
+        "drums",
+        "kit:acustico"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -6.99,
+        "model": 8.0,
+        "tone": 0.55
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "kit.acustico.ride",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de ritmo acústico",
+        "en": "Acoustic ride"
+      },
+      "tags": [
+        "drums",
+        "kit:acustico"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -3.5,
+        "model": 7.0,
+        "tone": 0.45
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "kit.rock.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo de rock",
+        "en": "Rock kick"
+      },
+      "tags": [
+        "drums",
+        "kit:rock"
+      ],
+      "params": {
+        "decay": 0.55,
+        "drive": 0.8,
+        "level": -2.1,
+        "model": 18.0,
+        "noise": 0.9,
+        "punch": 1.0,
+        "tone": 0.9,
+        "tune": -1.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kit.rock.snare",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola de rock",
+        "en": "Rock snare"
+      },
+      "tags": [
+        "drums",
+        "kit:rock"
+      ],
+      "params": {
+        "decay": 0.7,
+        "drive": 0.8,
+        "level": -8.6,
+        "model": 20.0,
+        "noise": 0.9,
+        "punch": 0.9,
+        "tune": -3.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "kit.rock.hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo de rock",
+        "en": "Rock hat"
+      },
+      "tags": [
+        "drums",
+        "kit:rock"
+      ],
+      "params": {
+        "decay": 0.5,
+        "level": -2.53,
+        "model": 5.0,
+        "noise": 0.7,
+        "tone": 0.45,
+        "tune": -3.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "kit.rock.open-hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo abierto de rock",
+        "en": "Rock open hat"
+      },
+      "tags": [
+        "drums",
+        "kit:rock"
+      ],
+      "params": {
+        "decay": 0.7,
+        "level": -7.26,
+        "model": 6.0,
+        "noise": 0.7,
+        "tune": -3.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "kit.rock.tom-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Tom agudo de rock",
+        "en": "Rock high tom"
+      },
+      "tags": [
+        "drums",
+        "kit:rock"
+      ],
+      "params": {
+        "decay": 0.5,
+        "drive": 0.6,
+        "level": -3.79,
+        "model": 25.0,
+        "punch": 0.9,
+        "tune": 3.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "kit.rock.tom-suelo",
+      "kind": "drum",
+      "name": {
+        "es": "Tom de suelo de rock",
+        "en": "Rock floor tom"
+      },
+      "tags": [
+        "drums",
+        "kit:rock"
+      ],
+      "params": {
+        "decay": 0.75,
+        "drive": 0.6,
+        "level": -3.06,
+        "model": 25.0,
+        "punch": 0.9,
+        "tune": -10.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "kit.rock.crash",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de choque de rock",
+        "en": "Rock crash"
+      },
+      "tags": [
+        "drums",
+        "kit:rock"
+      ],
+      "params": {
+        "decay": 0.7,
+        "level": -8.73,
+        "model": 8.0,
+        "noise": 0.7,
+        "tune": -2.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "kit.rock.china",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo china de rock",
+        "en": "Rock china"
+      },
+      "tags": [
+        "drums",
+        "kit:rock"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -9.68,
+        "model": 43.0,
+        "tune": -2.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "kit.electro.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo electro",
+        "en": "Electro kick"
+      },
+      "tags": [
+        "drums",
+        "synthwave",
+        "kit:electro"
+      ],
+      "params": {
+        "bend": 0.9,
+        "decay": 0.45,
+        "level": -4.76,
+        "model": 0.0,
+        "punch": 0.6,
+        "tone": 0.6,
+        "tune": 3.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kit.electro.snare",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola electro",
+        "en": "Electro snare"
+      },
+      "tags": [
+        "drums",
+        "synthwave",
+        "kit:electro"
+      ],
+      "params": {
+        "bend": 0.7,
+        "decay": 0.5,
+        "level": -4.61,
+        "model": 21.0,
+        "noise": 0.7,
+        "tune": -2.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "kit.electro.clap",
+      "kind": "drum",
+      "name": {
+        "es": "Palmada electro",
+        "en": "Electro clap"
+      },
+      "tags": [
+        "drums",
+        "synthwave",
+        "kit:electro"
+      ],
+      "params": {
+        "decay": 0.35,
+        "drive": 0.5,
+        "level": -5.5,
+        "model": 3.0,
+        "tone": 0.7,
+        "tune": 2.0
+      },
+      "group": "drums.claps"
+    },
+    {
+      "id": "kit.electro.hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo electro",
+        "en": "Electro hat"
+      },
+      "tags": [
+        "drums",
+        "synthwave",
+        "kit:electro"
+      ],
+      "params": {
+        "decay": 0.15,
+        "level": 4.75,
+        "model": 5.0,
+        "noise": 0.2,
+        "tone": 0.7,
+        "tune": 6.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "kit.electro.open-hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo abierto electro",
+        "en": "Electro open hat"
+      },
+      "tags": [
+        "drums",
+        "synthwave",
+        "kit:electro"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -2.79,
+        "model": 6.0,
+        "noise": 0.2,
+        "tune": 5.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "kit.electro.tom",
+      "kind": "drum",
+      "name": {
+        "es": "Tom electro",
+        "en": "Electro tom"
+      },
+      "tags": [
+        "drums",
+        "synthwave",
+        "kit:electro"
+      ],
+      "params": {
+        "bend": 0.75,
+        "decay": 0.6,
+        "level": -4.86,
+        "model": 9.0,
+        "tune": -2.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "kit.electro.zap",
+      "kind": "drum",
+      "name": {
+        "es": "Zap electro",
+        "en": "Electro zap"
+      },
+      "tags": [
+        "drums",
+        "synthwave",
+        "kit:electro"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -17.36,
+        "model": 37.0,
+        "tune": 3.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "kit.electro.cencerro",
+      "kind": "drum",
+      "name": {
+        "es": "Cencerro electro",
+        "en": "Electro cowbell"
+      },
+      "tags": [
+        "drums",
+        "synthwave",
+        "kit:electro"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -3.58,
+        "model": 11.0,
+        "tune": 3.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "kit.afro.tronco",
+      "kind": "drum",
+      "name": {
+        "es": "Tambor de tronco afro",
+        "en": "Afro log drum"
+      },
+      "tags": [
+        "drums",
+        "kit:afro"
+      ],
+      "params": {
+        "decay": 0.55,
+        "drive": 0.6,
+        "level": -16.22,
+        "model": 38.0,
+        "tune": -2.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "kit.afro.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo afro",
+        "en": "Afro kick"
+      },
+      "tags": [
+        "drums",
+        "kit:afro"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": -3.23,
+        "model": 0.0,
+        "punch": 0.45,
+        "tone": 0.35,
+        "tune": -1.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kit.afro.chasquido",
+      "kind": "drum",
+      "name": {
+        "es": "Chasquido afro",
+        "en": "Afro snap"
+      },
+      "tags": [
+        "drums",
+        "kit:afro"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": 6.8,
+        "model": 23.0,
+        "tune": 2.0
+      },
+      "group": "drums.claps"
+    },
+    {
+      "id": "kit.afro.shaker",
+      "kind": "drum",
+      "name": {
+        "es": "Shaker afro",
+        "en": "Afro shaker"
+      },
+      "tags": [
+        "drums",
+        "kit:afro"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -6.71,
+        "model": 10.0,
+        "punch": 0.6,
+        "tone": 0.7,
+        "tune": 3.0
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "kit.afro.cabasa",
+      "kind": "drum",
+      "name": {
+        "es": "Cabasa afro",
+        "en": "Afro cabasa"
+      },
+      "tags": [
+        "drums",
+        "kit:afro"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -1.39,
+        "model": 34.0,
+        "tone": 0.65,
+        "tune": -6.0
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "kit.afro.conga-alta",
+      "kind": "drum",
+      "name": {
+        "es": "Conga alta afro",
+        "en": "Afro high conga"
+      },
+      "tags": [
+        "drums",
+        "kit:afro"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -14.25,
+        "model": 12.0,
+        "tune": 4.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "kit.afro.conga-baja",
+      "kind": "drum",
+      "name": {
+        "es": "Conga baja afro",
+        "en": "Afro low conga"
+      },
+      "tags": [
+        "drums",
+        "kit:afro"
+      ],
+      "params": {
+        "decay": 0.5,
+        "level": -14.64,
+        "model": 12.0,
+        "tune": -4.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "kit.afro.aro",
+      "kind": "drum",
+      "name": {
+        "es": "Aro afro",
+        "en": "Afro rim"
+      },
+      "tags": [
+        "drums",
+        "kit:afro"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -6.91,
+        "model": 24.0,
+        "tune": -3.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "kit.afro.hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo afro",
+        "en": "Afro hat"
+      },
+      "tags": [
+        "drums",
+        "kit:afro"
+      ],
+      "params": {
+        "decay": 0.22,
+        "level": 0.23,
+        "model": 5.0,
+        "noise": 0.7,
+        "punch": 0.3,
+        "tune": 2.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "kit.urbano.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo urbano",
+        "en": "Urban kick"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "kit:urbano"
+      ],
+      "params": {
+        "decay": 0.4,
+        "drive": 0.55,
+        "level": -4.16,
+        "model": 0.0,
+        "punch": 0.75,
+        "tone": 0.45,
+        "tune": -2.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kit.urbano.808",
+      "kind": "drum",
+      "name": {
+        "es": "808 urbano",
+        "en": "Urban 808"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "kit:urbano"
+      ],
+      "params": {
+        "decay": 0.55,
+        "drive": 0.7,
+        "level": -5.52,
+        "model": 1.0,
+        "punch": 0.7,
+        "tone": 0.7,
+        "tune": 2.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kit.urbano.snare",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola urbana",
+        "en": "Urban snare"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "kit:urbano"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": -4.14,
+        "model": 21.0,
+        "punch": 0.8,
+        "tone": 0.7,
+        "tune": 2.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "kit.urbano.timbal",
+      "kind": "drum",
+      "name": {
+        "es": "Timbal urbano",
+        "en": "Urban timbale"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "kit:urbano"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -13.79,
+        "model": 28.0,
+        "tune": 2.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "kit.urbano.aro",
+      "kind": "drum",
+      "name": {
+        "es": "Aro urbano",
+        "en": "Urban rim"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "kit:urbano"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": -0.33,
+        "model": 4.0,
+        "tune": 3.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "kit.urbano.hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo urbano",
+        "en": "Urban hat"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "kit:urbano"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": 2.17,
+        "model": 5.0,
+        "noise": 0.4,
+        "tone": 0.75,
+        "tune": 4.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "kit.urbano.open-hat",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo abierto urbano",
+        "en": "Urban open hat"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "kit:urbano"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": -4.44,
+        "model": 6.0,
+        "tone": 0.7,
+        "tune": 3.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "kit.urbano.cencerro",
+      "kind": "drum",
+      "name": {
+        "es": "Cencerro urbano",
+        "en": "Urban cowbell"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "kit:urbano"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -3.37,
+        "model": 11.0,
+        "tune": -3.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "kit.jazz.kick",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo de jazz",
+        "en": "Jazz kick"
+      },
+      "tags": [
+        "drums",
+        "calm",
+        "kit:jazz"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -1.72,
+        "model": 18.0,
+        "noise": 0.25,
+        "punch": 0.3,
+        "tone": 0.35,
+        "tune": 7.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kit.jazz.snare",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola de jazz",
+        "en": "Jazz snare"
+      },
+      "tags": [
+        "drums",
+        "calm",
+        "kit:jazz"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -4.53,
+        "model": 20.0,
+        "noise": 0.45,
+        "punch": 0.35,
+        "tune": 3.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "kit.jazz.escobilla",
+      "kind": "drum",
+      "name": {
+        "es": "Escobilla de jazz",
+        "en": "Jazz brush"
+      },
+      "tags": [
+        "drums",
+        "calm",
+        "kit:jazz"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -0.01,
+        "model": 22.0,
+        "tone": 0.45
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "kit.jazz.baqueta",
+      "kind": "drum",
+      "name": {
+        "es": "Baqueta cruzada de jazz",
+        "en": "Jazz side stick"
+      },
+      "tags": [
+        "drums",
+        "calm",
+        "kit:jazz"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -8.81,
+        "model": 24.0,
+        "tune": -2.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "kit.jazz.pedal",
+      "kind": "drum",
+      "name": {
+        "es": "Pedal de jazz",
+        "en": "Jazz pedal hat"
+      },
+      "tags": [
+        "drums",
+        "calm",
+        "kit:jazz"
+      ],
+      "params": {
+        "decay": 0.45,
+        "level": -0.5,
+        "model": 41.0,
+        "tune": -2.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "kit.jazz.ride",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de ritmo de jazz",
+        "en": "Jazz ride"
+      },
+      "tags": [
+        "drums",
+        "calm",
+        "kit:jazz"
+      ],
+      "params": {
+        "decay": 0.65,
+        "level": -4.56,
+        "model": 7.0,
+        "punch": 0.7,
+        "tone": 0.55,
+        "tune": 1.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "kit.jazz.tom",
+      "kind": "drum",
+      "name": {
+        "es": "Tom de jazz",
+        "en": "Jazz tom"
+      },
+      "tags": [
+        "drums",
+        "calm",
+        "kit:jazz"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -3.18,
+        "model": 25.0,
+        "punch": 0.3,
+        "tune": 3.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "kit.jazz.crash",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de choque de jazz",
+        "en": "Jazz crash"
+      },
+      "tags": [
+        "drums",
+        "calm",
+        "kit:jazz"
+      ],
+      "params": {
+        "decay": 0.65,
+        "level": -6.39,
+        "model": 8.0,
+        "punch": 0.3,
+        "tone": 0.4,
+        "tune": 2.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "kick.profundo",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo profundo",
+        "en": "Deep kick"
+      },
+      "tags": [
+        "drums",
+        "dark"
+      ],
+      "params": {
+        "bend": 0.45,
+        "decay": 0.62,
+        "drive": 0.2,
+        "level": -2.38,
+        "model": 0.0,
+        "punch": 0.35,
+        "tone": 0.3,
+        "tune": -4.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.corto",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo corto con golpe",
+        "en": "Short punchy kick"
+      },
+      "tags": [
+        "drums",
+        "hard",
+        "house"
+      ],
+      "params": {
+        "bend": 0.6,
+        "decay": 0.25,
+        "drive": 0.4,
+        "level": -4.36,
+        "model": 0.0,
+        "punch": 0.8,
+        "tone": 0.6,
+        "tune": 2.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.suave",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo suave",
+        "en": "Soft round kick"
+      },
+      "tags": [
+        "drums",
+        "soft",
+        "lofi"
+      ],
+      "params": {
+        "bend": 0.3,
+        "decay": 0.45,
+        "drive": 0.05,
+        "level": -1.19,
+        "model": 0.0,
+        "noise": 0.1,
+        "punch": 0.15,
+        "tone": 0.2,
+        "tune": -1.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.clic",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo con clic",
+        "en": "Clicky kick"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "techno"
+      ],
+      "params": {
+        "bend": 0.9,
+        "decay": 0.22,
+        "drive": 0.3,
+        "level": -3.93,
+        "model": 0.0,
+        "noise": 1.0,
+        "punch": 1.0,
+        "tone": 1.0,
+        "tune": -1.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.sucio",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo sucio",
+        "en": "Dirty kick"
+      },
+      "tags": [
+        "drums",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "decay": 0.5,
+        "drive": 1.0,
+        "level": -4.74,
+        "model": 0.0,
+        "noise": 0.7,
+        "punch": 0.6,
+        "tune": -2.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.largo",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo largo",
+        "en": "Long boomy kick"
+      },
+      "tags": [
+        "drums",
+        "dark",
+        "trap"
+      ],
+      "params": {
+        "bend": 0.55,
+        "decay": 0.85,
+        "level": -2.97,
+        "model": 0.0,
+        "punch": 0.4,
+        "tone": 0.25,
+        "tune": -5.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo agudo",
+        "en": "High tight kick"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "bend": 0.35,
+        "decay": 0.2,
+        "level": -3.89,
+        "model": 0.0,
+        "punch": 0.7,
+        "tune": 7.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.electro",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo electro",
+        "en": "Electro kick"
+      },
+      "tags": [
+        "drums",
+        "retro",
+        "synthwave"
+      ],
+      "params": {
+        "bend": 1.0,
+        "decay": 0.4,
+        "level": -4.8,
+        "model": 0.0,
+        "punch": 0.5,
+        "tone": 0.7,
+        "tune": 4.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.minimal",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo mínimo",
+        "en": "Minimal kick"
+      },
+      "tags": [
+        "drums",
+        "soft",
+        "techno"
+      ],
+      "params": {
+        "bend": 0.25,
+        "decay": 0.15,
+        "drive": 0.0,
+        "level": 0.32,
+        "model": 0.0,
+        "noise": 0.0,
+        "punch": 0.3,
+        "tone": 0.3
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.disco",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo disco",
+        "en": "Disco kick"
+      },
+      "tags": [
+        "drums",
+        "warm",
+        "house"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -0.05,
+        "model": 18.0,
+        "noise": 0.3,
+        "punch": 0.6,
+        "tune": 2.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.rock",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo de rock",
+        "en": "Rock kick"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.5,
+        "drive": 0.5,
+        "level": -1.29,
+        "model": 18.0,
+        "noise": 0.7,
+        "punch": 0.9,
+        "tone": 0.8
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.abierto",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo abierto",
+        "en": "Open ringing kick"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "decay": 0.8,
+        "level": -1.93,
+        "model": 18.0,
+        "noise": 0.35,
+        "punch": 0.4,
+        "tune": 4.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.apagado",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo apagado",
+        "en": "Muffled kick"
+      },
+      "tags": [
+        "drums",
+        "soft",
+        "lofi"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": 1.51,
+        "model": 18.0,
+        "noise": 0.15,
+        "punch": 0.5,
+        "tone": 0.1,
+        "tune": -2.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.metal",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo de metal",
+        "en": "Metal kick"
+      },
+      "tags": [
+        "drums",
+        "hard",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.25,
+        "drive": 0.7,
+        "level": -1.05,
+        "model": 18.0,
+        "noise": 1.0,
+        "punch": 1.0,
+        "tone": 1.0,
+        "tune": 3.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.duro",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo duro",
+        "en": "Hard kick"
+      },
+      "tags": [
+        "drums",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "level": -3.95,
+        "model": 19.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.distorsion",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo distorsionado",
+        "en": "Distorted long kick"
+      },
+      "tags": [
+        "drums",
+        "hard",
+        "dark"
+      ],
+      "params": {
+        "bend": 0.7,
+        "decay": 0.8,
+        "drive": 0.8,
+        "level": -4.59,
+        "model": 19.0,
+        "tune": -3.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.industrial",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo industrial",
+        "en": "Industrial kick"
+      },
+      "tags": [
+        "drums",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "decay": 0.35,
+        "drive": 1.0,
+        "level": -4.96,
+        "model": 19.0,
+        "noise": 1.0,
+        "punch": 0.9,
+        "tone": 0.9,
+        "tune": 2.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.chillon",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo con caída larga",
+        "en": "Screaming kick"
+      },
+      "tags": [
+        "drums",
+        "hard",
+        "bright"
+      ],
+      "params": {
+        "bend": 1.0,
+        "decay": 0.7,
+        "drive": 0.6,
+        "level": -5.64,
+        "model": 19.0,
+        "punch": 1.0,
+        "tune": 5.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.808-corto",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo 808 corto",
+        "en": "Short 808 kick"
+      },
+      "tags": [
+        "drums",
+        "trap",
+        "retro"
+      ],
+      "params": {
+        "decay": 0.25,
+        "drive": 0.3,
+        "level": -4.6,
+        "model": 1.0,
+        "punch": 0.7
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.808-golpe",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo 808 con golpe",
+        "en": "Punchy 808 kick"
+      },
+      "tags": [
+        "drums",
+        "trap",
+        "hard"
+      ],
+      "params": {
+        "bend": 0.8,
+        "decay": 0.5,
+        "drive": 0.5,
+        "level": -5.2,
+        "model": 1.0,
+        "punch": 1.0,
+        "tone": 0.7
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "kick.sub",
+      "kind": "drum",
+      "name": {
+        "es": "Bombo subgrave",
+        "en": "Sub kick"
+      },
+      "tags": [
+        "drums",
+        "dark",
+        "trap"
+      ],
+      "params": {
+        "bend": 0.2,
+        "decay": 0.6,
+        "drive": 0.0,
+        "level": -0.62,
+        "model": 1.0,
+        "punch": 0.1,
+        "tone": 0.1,
+        "tune": -5.0
+      },
+      "group": "drums.kicks"
+    },
+    {
+      "id": "snare.gorda",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola gorda",
+        "en": "Fat snare"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -5.25,
+        "model": 2.0,
+        "noise": 0.6,
+        "punch": 0.6,
+        "tone": 0.4,
+        "tune": -4.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.aguda",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola aguda",
+        "en": "High snare"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -3.92,
+        "model": 2.0,
+        "tone": 0.7,
+        "tune": 5.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.ruido",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola de ruido",
+        "en": "Noise snare"
+      },
+      "tags": [
+        "drums",
+        "retro"
+      ],
+      "params": {
+        "bend": 0.2,
+        "decay": 0.45,
+        "level": -6.0,
+        "model": 2.0,
+        "noise": 1.0,
+        "punch": 0.3,
+        "tone": 0.8
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.tonal",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola con tono",
+        "en": "Tonal snare"
+      },
+      "tags": [
+        "drums",
+        "retro",
+        "synthwave"
+      ],
+      "params": {
+        "bend": 0.8,
+        "decay": 0.5,
+        "level": -4.83,
+        "model": 2.0,
+        "noise": 0.15,
+        "punch": 0.7,
+        "tone": 0.4
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.larga",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola larga",
+        "en": "Long snare"
+      },
+      "tags": [
+        "drums",
+        "wide"
+      ],
+      "params": {
+        "decay": 0.85,
+        "level": -6.25,
+        "model": 2.0,
+        "noise": 0.7,
+        "tone": 0.6
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.sucia",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola sucia",
+        "en": "Crunchy snare"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.4,
+        "drive": 1.0,
+        "level": -4.41,
+        "model": 2.0,
+        "tune": -2.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.acustica",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola acústica",
+        "en": "Acoustic snare"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "level": -4.47,
+        "model": 20.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.profunda",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola profunda",
+        "en": "Deep acoustic snare"
+      },
+      "tags": [
+        "drums",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -5.49,
+        "model": 20.0,
+        "noise": 0.6,
+        "tone": 0.35,
+        "tune": -5.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.piccolo",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola piccolo",
+        "en": "Piccolo snare"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -3.83,
+        "model": 20.0,
+        "punch": 0.7,
+        "tone": 0.7,
+        "tune": 6.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.seca-acustica",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola acústica seca",
+        "en": "Dry acoustic snare"
+      },
+      "tags": [
+        "drums",
+        "soft"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": -2.61,
+        "model": 20.0,
+        "noise": 0.35,
+        "tone": 0.45
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.rock",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola de rock",
+        "en": "Rock snare"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.65,
+        "drive": 0.6,
+        "level": -7.68,
+        "model": 20.0,
+        "noise": 0.8,
+        "punch": 1.0,
+        "tone": 0.6,
+        "tune": -2.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.cables",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola de cables sueltos",
+        "en": "Loose wires snare"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "lofi"
+      ],
+      "params": {
+        "decay": 0.75,
+        "level": -8.89,
+        "model": 20.0,
+        "noise": 1.0,
+        "punch": 0.3,
+        "tone": 0.8,
+        "tune": 1.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.seca",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola seca",
+        "en": "Tight snare"
+      },
+      "tags": [
+        "drums",
+        "hard",
+        "house"
+      ],
+      "params": {
+        "level": -3.24,
+        "model": 21.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.electro",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola electro",
+        "en": "Electro snare"
+      },
+      "tags": [
+        "drums",
+        "retro",
+        "synthwave"
+      ],
+      "params": {
+        "bend": 0.9,
+        "decay": 0.55,
+        "level": -3.97,
+        "model": 21.0,
+        "noise": 0.6,
+        "tone": 0.4,
+        "tune": -3.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.chasquido",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola chasqueante",
+        "en": "Snappy snare"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "trap"
+      ],
+      "params": {
+        "decay": 0.25,
+        "level": -6.04,
+        "model": 21.0,
+        "noise": 0.8,
+        "punch": 1.0,
+        "tone": 0.9,
+        "tune": 4.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.dura",
+      "kind": "drum",
+      "name": {
+        "es": "Tarola dura",
+        "en": "Hard snare"
+      },
+      "tags": [
+        "drums",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "decay": 0.45,
+        "drive": 1.0,
+        "level": -5.64,
+        "model": 21.0,
+        "noise": 0.7,
+        "tune": -1.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.escobilla",
+      "kind": "drum",
+      "name": {
+        "es": "Golpe de escobilla",
+        "en": "Brush hit"
+      },
+      "tags": [
+        "drums",
+        "soft",
+        "calm"
+      ],
+      "params": {
+        "level": 0.31,
+        "model": 22.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.escobilla-larga",
+      "kind": "drum",
+      "name": {
+        "es": "Barrido de escobilla",
+        "en": "Brush sweep"
+      },
+      "tags": [
+        "drums",
+        "soft",
+        "calm"
+      ],
+      "params": {
+        "decay": 0.9,
+        "level": -3.78,
+        "model": 22.0,
+        "noise": 0.7,
+        "punch": 0.1,
+        "tone": 0.35
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "snare.escobilla-corta",
+      "kind": "drum",
+      "name": {
+        "es": "Toque de escobilla",
+        "en": "Brush tap"
+      },
+      "tags": [
+        "drums",
+        "soft",
+        "lofi"
+      ],
+      "params": {
+        "decay": 0.25,
+        "level": 3.56,
+        "model": 22.0,
+        "noise": 0.4,
+        "punch": 1.0,
+        "tone": 0.7,
+        "tune": 3.0
+      },
+      "group": "drums.snares"
+    },
+    {
+      "id": "clap.grande",
+      "kind": "drum",
+      "name": {
+        "es": "Palmada grande",
+        "en": "Big clap"
+      },
+      "tags": [
+        "drums",
+        "wide"
+      ],
+      "params": {
+        "decay": 0.75,
+        "level": -6.32,
+        "model": 3.0,
+        "noise": 0.6,
+        "tone": 0.4,
+        "width": 0.9
+      },
+      "group": "drums.claps"
+    },
+    {
+      "id": "clap.corta",
+      "kind": "drum",
+      "name": {
+        "es": "Palmada corta",
+        "en": "Short clap"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": -1.94,
+        "model": 3.0,
+        "tone": 0.6
+      },
+      "group": "drums.claps"
+    },
+    {
+      "id": "clap.aguda",
+      "kind": "drum",
+      "name": {
+        "es": "Palmada aguda",
+        "en": "High clap"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -5.1,
+        "model": 3.0,
+        "tone": 0.8,
+        "tune": 6.0
+      },
+      "group": "drums.claps"
+    },
+    {
+      "id": "clap.grave",
+      "kind": "drum",
+      "name": {
+        "es": "Palmada grave",
+        "en": "Low clap"
+      },
+      "tags": [
+        "drums",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -2.26,
+        "model": 3.0,
+        "tone": 0.3,
+        "tune": -6.0
+      },
+      "group": "drums.claps"
+    },
+    {
+      "id": "clap.dura",
+      "kind": "drum",
+      "name": {
+        "es": "Palmada aplastada",
+        "en": "Crushed clap"
+      },
+      "tags": [
+        "drums",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "decay": 0.45,
+        "drive": 1.0,
+        "level": -8.1,
+        "model": 3.0,
+        "tone": 0.55
+      },
+      "group": "drums.claps"
+    },
+    {
+      "id": "clap.sala",
+      "kind": "drum",
+      "name": {
+        "es": "Palmada de sala",
+        "en": "Room clap"
+      },
+      "tags": [
+        "drums",
+        "wide",
+        "calm"
+      ],
+      "params": {
+        "decay": 1.0,
+        "level": -7.85,
+        "model": 3.0,
+        "noise": 0.9,
+        "tune": -2.0,
+        "width": 1.0
+      },
+      "group": "drums.claps"
+    },
+    {
+      "id": "clap.chasquido",
+      "kind": "drum",
+      "name": {
+        "es": "Chasquido de dedos",
+        "en": "Finger snap"
+      },
+      "tags": [
+        "drums",
+        "soft"
+      ],
+      "params": {
+        "level": 5.84,
+        "model": 23.0
+      },
+      "group": "drums.claps"
+    },
+    {
+      "id": "clap.chasquido-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Chasquido grave",
+        "en": "Low snap"
+      },
+      "tags": [
+        "drums",
+        "dark",
+        "lofi"
+      ],
+      "params": {
+        "decay": 0.7,
+        "level": 5.51,
+        "model": 23.0,
+        "tone": 0.35,
+        "tune": -10.0
+      },
+      "group": "drums.claps"
+    },
+    {
+      "id": "clap.chasquido-seco",
+      "kind": "drum",
+      "name": {
+        "es": "Chasquido seco",
+        "en": "Dry snap"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": 7.79,
+        "model": 23.0,
+        "noise": 0.35,
+        "punch": 1.0,
+        "tune": 4.0
+      },
+      "group": "drums.claps"
+    },
+    {
+      "id": "rim.baqueta",
+      "kind": "drum",
+      "name": {
+        "es": "Baqueta cruzada",
+        "en": "Side stick"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "level": -8.4,
+        "model": 24.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "rim.baqueta-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Baqueta cruzada grave",
+        "en": "Low side stick"
+      },
+      "tags": [
+        "drums",
+        "dark",
+        "lofi"
+      ],
+      "params": {
+        "decay": 0.65,
+        "level": -9.35,
+        "model": 24.0,
+        "tone": 0.35,
+        "tune": -7.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "rim.baqueta-seca",
+      "kind": "drum",
+      "name": {
+        "es": "Baqueta cruzada seca",
+        "en": "Dry side stick"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": -5.34,
+        "model": 24.0,
+        "noise": 0.2,
+        "punch": 0.8,
+        "tune": 4.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "rim.agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Aro agudo",
+        "en": "High rim"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -1.17,
+        "model": 4.0,
+        "tone": 0.7,
+        "tune": 7.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "rim.grave",
+      "kind": "drum",
+      "name": {
+        "es": "Aro grave",
+        "en": "Low rim"
+      },
+      "tags": [
+        "drums",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -3.29,
+        "model": 4.0,
+        "tone": 0.3,
+        "tune": -7.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "rim.tic",
+      "kind": "drum",
+      "name": {
+        "es": "Tic",
+        "en": "Tick"
+      },
+      "tags": [
+        "drums",
+        "techno"
+      ],
+      "params": {
+        "level": -1.78,
+        "model": 13.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "rim.tic-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Tic grave",
+        "en": "Low tick"
+      },
+      "tags": [
+        "drums",
+        "dark",
+        "techno"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -2.37,
+        "model": 13.0,
+        "tone": 0.35,
+        "tune": -9.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "rim.caja-china-aguda",
+      "kind": "drum",
+      "name": {
+        "es": "Caja china aguda",
+        "en": "High wood block"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "latin"
+      ],
+      "params": {
+        "level": -9.25,
+        "model": 30.0,
+        "tune": 5.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "rim.caja-china-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Caja china grave",
+        "en": "Low wood block"
+      },
+      "tags": [
+        "drums",
+        "warm",
+        "latin"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -9.09,
+        "model": 30.0,
+        "tune": -7.0
+      },
+      "group": "drums.rims"
+    },
+    {
+      "id": "hat.fino",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo fino",
+        "en": "Thin hat"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": 0.93,
+        "model": 5.0,
+        "tone": 0.8,
+        "tune": 5.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.oscuro",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo oscuro",
+        "en": "Dark hat"
+      },
+      "tags": [
+        "drums",
+        "dark",
+        "lofi"
+      ],
+      "params": {
+        "decay": 0.5,
+        "level": -1.29,
+        "model": 5.0,
+        "tone": 0.2,
+        "tune": -5.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.corto",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo corto",
+        "en": "Tight hat"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.05,
+        "level": 1.17,
+        "model": 5.0,
+        "punch": 0.7,
+        "tone": 0.6
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.largo",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo suelto",
+        "en": "Loose hat"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "decay": 0.8,
+        "level": -3.55,
+        "model": 5.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.ruido",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo de ruido",
+        "en": "Noisy hat"
+      },
+      "tags": [
+        "drums",
+        "retro"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -4.82,
+        "model": 5.0,
+        "noise": 1.0,
+        "tone": 0.8,
+        "tune": -3.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.metalico",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo metálico",
+        "en": "Metallic hat"
+      },
+      "tags": [
+        "drums",
+        "retro",
+        "techno"
+      ],
+      "params": {
+        "decay": 0.65,
+        "level": 1.84,
+        "model": 5.0,
+        "noise": 0.0,
+        "tune": 2.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.brillante",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo brillante",
+        "en": "Bright hat"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "house"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": -1.42,
+        "model": 5.0,
+        "punch": 0.8,
+        "tone": 1.0,
+        "tune": 8.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.suave",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo suave",
+        "en": "Soft hat"
+      },
+      "tags": [
+        "drums",
+        "soft",
+        "calm"
+      ],
+      "params": {
+        "decay": 0.25,
+        "level": 1.46,
+        "model": 5.0,
+        "noise": 0.6,
+        "punch": 0.0,
+        "tone": 0.3,
+        "tune": 4.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo diminuto",
+        "en": "Tiny hat"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "trap"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": 0.62,
+        "model": 5.0,
+        "tone": 0.7,
+        "tune": 10.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.ancho",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo ancho",
+        "en": "Wide hat"
+      },
+      "tags": [
+        "drums",
+        "wide"
+      ],
+      "params": {
+        "decay": 0.55,
+        "level": 0.53,
+        "model": 5.0,
+        "noise": 0.3,
+        "tone": 0.65,
+        "tune": 1.0,
+        "width": 1.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.ruido-puro",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo de puro ruido",
+        "en": "Pure noise hat"
+      },
+      "tags": [
+        "drums",
+        "retro",
+        "lofi"
+      ],
+      "params": {
+        "level": -8.87,
+        "model": 45.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.ruido-corto",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo de ruido corto",
+        "en": "Short noise hat"
+      },
+      "tags": [
+        "drums",
+        "retro",
+        "trap"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": -6.48,
+        "model": 45.0,
+        "tune": 5.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.cristal",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo de cristal",
+        "en": "Glass hat"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "dreamy"
+      ],
+      "params": {
+        "level": -12.78,
+        "model": 46.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.cristal-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo de cristal grave",
+        "en": "Low glass hat"
+      },
+      "tags": [
+        "drums",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -13.74,
+        "model": 46.0,
+        "tune": -7.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.pedal",
+      "kind": "drum",
+      "name": {
+        "es": "Contratiempo de pedal",
+        "en": "Pedal hat"
+      },
+      "tags": [
+        "drums",
+        "soft"
+      ],
+      "params": {
+        "level": -0.99,
+        "model": 41.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.pedal-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Pedal grave",
+        "en": "Low pedal hat"
+      },
+      "tags": [
+        "drums",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.65,
+        "level": -1.72,
+        "model": 41.0,
+        "tone": 0.35,
+        "tune": -6.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "hat.pedal-seco",
+      "kind": "drum",
+      "name": {
+        "es": "Pedal seco",
+        "en": "Dry pedal hat"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.1,
+        "level": 0.19,
+        "model": 41.0,
+        "punch": 0.8,
+        "tone": 0.7,
+        "tune": 7.0
+      },
+      "group": "drums.closed-hats"
+    },
+    {
+      "id": "openhat.largo",
+      "kind": "drum",
+      "name": {
+        "es": "Abierto largo",
+        "en": "Long open hat"
+      },
+      "tags": [
+        "drums",
+        "wide"
+      ],
+      "params": {
+        "decay": 0.85,
+        "level": -6.15,
+        "model": 6.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "openhat.corto",
+      "kind": "drum",
+      "name": {
+        "es": "Abierto corto",
+        "en": "Short open hat"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": -4.3,
+        "model": 6.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "openhat.oscuro",
+      "kind": "drum",
+      "name": {
+        "es": "Abierto oscuro",
+        "en": "Dark open hat"
+      },
+      "tags": [
+        "drums",
+        "dark"
+      ],
+      "params": {
+        "level": -5.54,
+        "model": 6.0,
+        "tone": 0.2,
+        "tune": -5.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "openhat.brillante",
+      "kind": "drum",
+      "name": {
+        "es": "Abierto brillante",
+        "en": "Bright open hat"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "level": -4.88,
+        "model": 6.0,
+        "tone": 0.9,
+        "tune": 4.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "openhat.siseo",
+      "kind": "drum",
+      "name": {
+        "es": "Abierto con siseo",
+        "en": "Sizzling open hat"
+      },
+      "tags": [
+        "drums",
+        "retro"
+      ],
+      "params": {
+        "decay": 0.65,
+        "level": -9.3,
+        "model": 6.0,
+        "noise": 1.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "openhat.metalico",
+      "kind": "drum",
+      "name": {
+        "es": "Abierto metálico",
+        "en": "Metallic open hat"
+      },
+      "tags": [
+        "drums",
+        "retro",
+        "techno"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -0.7,
+        "model": 6.0,
+        "noise": 0.0,
+        "tune": -2.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "openhat.medio",
+      "kind": "drum",
+      "name": {
+        "es": "Medio abierto",
+        "en": "Half-open hat"
+      },
+      "tags": [
+        "drums",
+        "house"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -5.25,
+        "model": 6.0,
+        "punch": 0.8,
+        "tone": 0.6,
+        "tune": 2.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "openhat.suave",
+      "kind": "drum",
+      "name": {
+        "es": "Abierto suave",
+        "en": "Soft open hat"
+      },
+      "tags": [
+        "drums",
+        "soft",
+        "calm"
+      ],
+      "params": {
+        "decay": 0.7,
+        "level": -5.53,
+        "model": 6.0,
+        "punch": 0.0,
+        "tone": 0.35
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "openhat.ruido-puro",
+      "kind": "drum",
+      "name": {
+        "es": "Abierto de puro ruido",
+        "en": "Pure noise open hat"
+      },
+      "tags": [
+        "drums",
+        "retro",
+        "lofi"
+      ],
+      "params": {
+        "decay": 0.95,
+        "level": -9.77,
+        "model": 45.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "openhat.cristal",
+      "kind": "drum",
+      "name": {
+        "es": "Abierto de cristal",
+        "en": "Glass open hat"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "dreamy"
+      ],
+      "params": {
+        "decay": 1.0,
+        "level": -15.22,
+        "model": 46.0
+      },
+      "group": "drums.open-hats"
+    },
+    {
+      "id": "cymbal.ride",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de ritmo",
+        "en": "Ride"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "level": -3.33,
+        "model": 7.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "cymbal.ride-campana",
+      "kind": "drum",
+      "name": {
+        "es": "Campana del platillo",
+        "en": "Ride bell"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -5.46,
+        "model": 7.0,
+        "noise": 0.1,
+        "punch": 1.0,
+        "tone": 0.6,
+        "tune": 2.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "cymbal.ride-oscuro",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de ritmo oscuro",
+        "en": "Dark ride"
+      },
+      "tags": [
+        "drums",
+        "dark",
+        "calm"
+      ],
+      "params": {
+        "decay": 0.7,
+        "level": -3.46,
+        "model": 7.0,
+        "tone": 0.25,
+        "tune": -5.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "cymbal.crash-largo",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de choque largo",
+        "en": "Long crash"
+      },
+      "tags": [
+        "drums",
+        "wide"
+      ],
+      "params": {
+        "decay": 0.8,
+        "level": -7.11,
+        "model": 8.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "cymbal.crash-oscuro",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de choque oscuro",
+        "en": "Dark crash"
+      },
+      "tags": [
+        "drums",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -6.78,
+        "model": 8.0,
+        "tone": 0.25,
+        "tune": -5.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "cymbal.crash-corto",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo de choque corto",
+        "en": "Short crash"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.28,
+        "level": -6.76,
+        "model": 8.0,
+        "tune": -1.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "cymbal.splash",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo splash",
+        "en": "Splash"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "level": -10.01,
+        "model": 42.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "cymbal.splash-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Splash pequeño",
+        "en": "Small splash"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": -9.46,
+        "model": 42.0,
+        "tone": 0.8,
+        "tune": 6.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "cymbal.china",
+      "kind": "drum",
+      "name": {
+        "es": "Platillo china",
+        "en": "China"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "level": -9.81,
+        "model": 43.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "cymbal.china-grave",
+      "kind": "drum",
+      "name": {
+        "es": "China grave",
+        "en": "Low china"
+      },
+      "tags": [
+        "drums",
+        "dark",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.7,
+        "level": -9.49,
+        "model": 43.0,
+        "tone": 0.35,
+        "tune": -5.0
+      },
+      "group": "drums.cymbals"
+    },
+    {
+      "id": "tom.grave",
+      "kind": "drum",
+      "name": {
+        "es": "Tom grave",
+        "en": "Low tom"
+      },
+      "tags": [
+        "drums",
+        "retro"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -4.27,
+        "model": 9.0,
+        "tune": -7.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "tom.agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Tom agudo",
+        "en": "High tom"
+      },
+      "tags": [
+        "drums",
+        "retro"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -4.84,
+        "model": 9.0,
+        "tune": 7.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "tom.electro-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Tom electro grave",
+        "en": "Low electro tom"
+      },
+      "tags": [
+        "drums",
+        "synthwave"
+      ],
+      "params": {
+        "bend": 1.0,
+        "decay": 0.5,
+        "level": -4.62,
+        "model": 9.0,
+        "punch": 0.7,
+        "tune": -5.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "tom.electro-medio",
+      "kind": "drum",
+      "name": {
+        "es": "Tom electro medio",
+        "en": "Mid electro tom"
+      },
+      "tags": [
+        "drums",
+        "synthwave"
+      ],
+      "params": {
+        "bend": 1.0,
+        "decay": 0.45,
+        "level": -4.89,
+        "model": 9.0,
+        "punch": 0.7,
+        "tune": 1.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "tom.electro-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Tom electro agudo",
+        "en": "High electro tom"
+      },
+      "tags": [
+        "drums",
+        "synthwave"
+      ],
+      "params": {
+        "bend": 1.0,
+        "decay": 0.3,
+        "level": -4.74,
+        "model": 9.0,
+        "punch": 0.7,
+        "tune": 9.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "tom.suelo",
+      "kind": "drum",
+      "name": {
+        "es": "Tom de suelo",
+        "en": "Floor tom"
+      },
+      "tags": [
+        "drums",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.8,
+        "level": -2.06,
+        "model": 25.0,
+        "tone": 0.35,
+        "tune": -12.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "tom.acustico-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Tom acústico grave",
+        "en": "Low acoustic tom"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "decay": 0.65,
+        "level": -2.63,
+        "model": 25.0,
+        "tune": -7.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "tom.acustico-medio",
+      "kind": "drum",
+      "name": {
+        "es": "Tom acústico medio",
+        "en": "Mid acoustic tom"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "level": -2.89,
+        "model": 25.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "tom.acustico-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Tom acústico agudo",
+        "en": "High acoustic tom"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "decay": 0.4,
+        "level": -2.84,
+        "model": 25.0,
+        "tune": 6.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "tom.seco-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Tom seco grave",
+        "en": "Dry low tom"
+      },
+      "tags": [
+        "drums",
+        "lofi"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": -1.06,
+        "model": 25.0,
+        "noise": 0.2,
+        "tune": -5.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "tom.seco-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Tom seco agudo",
+        "en": "Dry high tom"
+      },
+      "tags": [
+        "drums",
+        "lofi"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": -1.7,
+        "model": 25.0,
+        "noise": 0.2,
+        "tune": 4.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "tom.roto",
+      "kind": "drum",
+      "name": {
+        "es": "Rototom",
+        "en": "Roto tom"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -2.79,
+        "model": 25.0,
+        "punch": 0.8,
+        "tone": 0.8,
+        "tune": 10.0
+      },
+      "group": "drums.toms"
+    },
+    {
+      "id": "perc.conga-abierta",
+      "kind": "drum",
+      "name": {
+        "es": "Conga abierta",
+        "en": "Open conga"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "warm"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -15.04,
+        "model": 12.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.conga-apagada",
+      "kind": "drum",
+      "name": {
+        "es": "Conga apagada",
+        "en": "Muted conga"
+      },
+      "tags": [
+        "drums",
+        "latin"
+      ],
+      "params": {
+        "decay": 0.15,
+        "level": -12.73,
+        "model": 12.0,
+        "punch": 0.8,
+        "tone": 0.3
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.conga-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Tumbadora",
+        "en": "Low conga"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -14.79,
+        "model": 12.0,
+        "tune": -7.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.bongo-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Bongó agudo",
+        "en": "High bongo"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "bright"
+      ],
+      "params": {
+        "level": -11.79,
+        "model": 26.0,
+        "tune": 4.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.bongo-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Bongó grave",
+        "en": "Low bongo"
+      },
+      "tags": [
+        "drums",
+        "latin"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -12.31,
+        "model": 26.0,
+        "tune": -4.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.yembe-bajo",
+      "kind": "drum",
+      "name": {
+        "es": "Yembé grave",
+        "en": "Djembe bass"
+      },
+      "tags": [
+        "drums",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -12.61,
+        "model": 27.0,
+        "noise": 0.2,
+        "punch": 0.3,
+        "tone": 0.1,
+        "tune": -7.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.yembe-tono",
+      "kind": "drum",
+      "name": {
+        "es": "Yembé abierto",
+        "en": "Djembe tone"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "level": -12.88,
+        "model": 27.0,
+        "tone": 0.45
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.yembe-golpe",
+      "kind": "drum",
+      "name": {
+        "es": "Yembé seco",
+        "en": "Djembe slap"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.3,
+        "level": -12.4,
+        "model": 27.0,
+        "noise": 0.9,
+        "punch": 1.0,
+        "tone": 1.0,
+        "tune": 5.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.timbal-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Timbal agudo",
+        "en": "High timbale"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "bright"
+      ],
+      "params": {
+        "level": -14.29,
+        "model": 28.0,
+        "tune": 4.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.timbal-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Timbal grave",
+        "en": "Low timbale"
+      },
+      "tags": [
+        "drums",
+        "latin"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -13.95,
+        "model": 28.0,
+        "tune": -5.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.clave",
+      "kind": "drum",
+      "name": {
+        "es": "Claves",
+        "en": "Claves"
+      },
+      "tags": [
+        "drums",
+        "latin"
+      ],
+      "params": {
+        "level": -10.42,
+        "model": 29.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.agogo-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Agogó agudo",
+        "en": "High agogo"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "bright"
+      ],
+      "params": {
+        "level": -15.61,
+        "model": 32.0,
+        "tune": 5.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.agogo-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Agogó grave",
+        "en": "Low agogo"
+      },
+      "tags": [
+        "drums",
+        "latin"
+      ],
+      "params": {
+        "level": -14.62,
+        "model": 32.0,
+        "tune": -2.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.cajon-bajo",
+      "kind": "drum",
+      "name": {
+        "es": "Cajón grave",
+        "en": "Cajon bass"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "level": -11.88,
+        "model": 33.0,
+        "noise": 0.2,
+        "tone": 0.2
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.cajon-golpe",
+      "kind": "drum",
+      "name": {
+        "es": "Cajón seco",
+        "en": "Cajon slap"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -12.91,
+        "model": 33.0,
+        "noise": 1.0,
+        "punch": 1.0,
+        "tone": 0.9,
+        "tune": 12.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.cencerro-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Cencerro grave",
+        "en": "Low cowbell"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -3.83,
+        "model": 11.0,
+        "tune": -7.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "perc.guiro-corto",
+      "kind": "drum",
+      "name": {
+        "es": "Güiro corto",
+        "en": "Short güiro"
+      },
+      "tags": [
+        "drums",
+        "latin"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": -1.79,
+        "model": 17.0
+      },
+      "group": "drums.latin"
+    },
+    {
+      "id": "shaker.corto",
+      "kind": "drum",
+      "name": {
+        "es": "Shaker corto",
+        "en": "Short shaker"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "decay": 0.2,
+        "level": -4.33,
+        "model": 10.0,
+        "punch": 0.8
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "shaker.largo",
+      "kind": "drum",
+      "name": {
+        "es": "Shaker largo",
+        "en": "Long shaker"
+      },
+      "tags": [
+        "drums",
+        "soft"
+      ],
+      "params": {
+        "decay": 0.8,
+        "level": -10.03,
+        "model": 10.0,
+        "punch": 0.2
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "shaker.grave",
+      "kind": "drum",
+      "name": {
+        "es": "Shaker grave",
+        "en": "Low shaker"
+      },
+      "tags": [
+        "drums",
+        "dark",
+        "lofi"
+      ],
+      "params": {
+        "level": -6.3,
+        "model": 10.0,
+        "tone": 0.3,
+        "tune": -7.0
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "shaker.maraca",
+      "kind": "drum",
+      "name": {
+        "es": "Maraca",
+        "en": "Maraca"
+      },
+      "tags": [
+        "drums",
+        "latin"
+      ],
+      "params": {
+        "level": -7.18,
+        "model": 35.0
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "shaker.maraca-grande",
+      "kind": "drum",
+      "name": {
+        "es": "Maraca grande",
+        "en": "Big maraca"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.7,
+        "level": -9.34,
+        "model": 35.0,
+        "tone": 0.3,
+        "tune": -8.0
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "shaker.cabasa",
+      "kind": "drum",
+      "name": {
+        "es": "Cabasa",
+        "en": "Cabasa"
+      },
+      "tags": [
+        "drums",
+        "latin"
+      ],
+      "params": {
+        "level": -2.46,
+        "model": 34.0
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "shaker.cabasa-larga",
+      "kind": "drum",
+      "name": {
+        "es": "Cabasa larga",
+        "en": "Long cabasa"
+      },
+      "tags": [
+        "drums",
+        "latin",
+        "soft"
+      ],
+      "params": {
+        "decay": 0.85,
+        "level": -4.75,
+        "model": 34.0,
+        "tone": 0.4
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "shaker.pandero",
+      "kind": "drum",
+      "name": {
+        "es": "Pandero",
+        "en": "Tambourine"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "level": -2.54,
+        "model": 44.0
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "shaker.pandero-largo",
+      "kind": "drum",
+      "name": {
+        "es": "Pandero agitado",
+        "en": "Tambourine shake"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "wide"
+      ],
+      "params": {
+        "decay": 0.85,
+        "level": -4.61,
+        "model": 44.0,
+        "noise": 0.8
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "shaker.pandero-grave",
+      "kind": "drum",
+      "name": {
+        "es": "Pandero grave",
+        "en": "Low tambourine"
+      },
+      "tags": [
+        "drums",
+        "dark"
+      ],
+      "params": {
+        "decay": 0.65,
+        "level": -2.15,
+        "model": 44.0,
+        "tone": 0.35,
+        "tune": -10.0
+      },
+      "group": "drums.shakers"
+    },
+    {
+      "id": "otro.triangulo",
+      "kind": "drum",
+      "name": {
+        "es": "Triángulo abierto",
+        "en": "Open triangle"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "orchestral"
+      ],
+      "params": {
+        "decay": 0.8,
+        "level": -17.74,
+        "model": 31.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.triangulo-apagado",
+      "kind": "drum",
+      "name": {
+        "es": "Triángulo apagado",
+        "en": "Muted triangle"
+      },
+      "tags": [
+        "drums",
+        "bright",
+        "orchestral"
+      ],
+      "params": {
+        "decay": 0.0,
+        "level": -14.51,
+        "model": 31.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.quijada",
+      "kind": "drum",
+      "name": {
+        "es": "Quijada",
+        "en": "Vibraslap"
+      },
+      "tags": [
+        "drums",
+        "latin"
+      ],
+      "params": {
+        "level": -7.33,
+        "model": 36.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.zap",
+      "kind": "drum",
+      "name": {
+        "es": "Zap",
+        "en": "Zap"
+      },
+      "tags": [
+        "drums",
+        "retro",
+        "synthwave"
+      ],
+      "params": {
+        "level": -17.41,
+        "model": 37.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.zap-largo",
+      "kind": "drum",
+      "name": {
+        "es": "Tom láser",
+        "en": "Laser tom"
+      },
+      "tags": [
+        "drums",
+        "retro",
+        "synthwave"
+      ],
+      "params": {
+        "bend": 0.8,
+        "decay": 0.8,
+        "level": -18.18,
+        "model": 37.0,
+        "tune": -5.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.tronco",
+      "kind": "drum",
+      "name": {
+        "es": "Tambor de tronco",
+        "en": "Log drum"
+      },
+      "tags": [
+        "drums",
+        "warm"
+      ],
+      "params": {
+        "level": -15.85,
+        "model": 38.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.tronco-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Tambor de tronco agudo",
+        "en": "High log drum"
+      },
+      "tags": [
+        "drums",
+        "warm",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -16.35,
+        "model": 38.0,
+        "tune": 7.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.taiko",
+      "kind": "drum",
+      "name": {
+        "es": "Taiko",
+        "en": "Taiko"
+      },
+      "tags": [
+        "drums",
+        "dark",
+        "orchestral"
+      ],
+      "params": {
+        "level": -14.4,
+        "model": 39.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.taiko-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Taiko pequeño",
+        "en": "Small taiko"
+      },
+      "tags": [
+        "drums",
+        "orchestral"
+      ],
+      "params": {
+        "decay": 0.35,
+        "level": -14.99,
+        "model": 39.0,
+        "tune": 7.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.timbal-orquesta",
+      "kind": "drum",
+      "name": {
+        "es": "Timbal de orquesta",
+        "en": "Timpani"
+      },
+      "tags": [
+        "drums",
+        "dark",
+        "orchestral"
+      ],
+      "params": {
+        "level": -14.93,
+        "model": 40.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.timbal-orquesta-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "Timbal de orquesta agudo",
+        "en": "High timpani"
+      },
+      "tags": [
+        "drums",
+        "orchestral"
+      ],
+      "params": {
+        "decay": 0.45,
+        "level": -15.34,
+        "model": 40.0,
+        "tune": 5.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.metal",
+      "kind": "drum",
+      "name": {
+        "es": "Golpe de metal",
+        "en": "Metal hit"
+      },
+      "tags": [
+        "drums",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "level": -9.9,
+        "model": 14.0,
+        "tone": 0.0
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.tubo",
+      "kind": "drum",
+      "name": {
+        "es": "Tubo",
+        "en": "Pipe"
+      },
+      "tags": [
+        "drums",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.6,
+        "level": -11.18,
+        "model": 14.0,
+        "tone": 0.5
+      },
+      "group": "drums.other"
+    },
+    {
+      "id": "otro.placa",
+      "kind": "drum",
+      "name": {
+        "es": "Placa",
+        "en": "Plate"
+      },
+      "tags": [
+        "drums",
+        "hard"
+      ],
+      "params": {
+        "level": -9.51,
+        "model": 14.0,
+        "tone": 1.0,
+        "tune": -5.0
+      },
+      "group": "drums.other"
     },
     {
       "id": "bass.redondo",
@@ -5176,7 +9852,8 @@
         "sustain": 0.8,
         "wave1": 3.0,
         "wave2": 2.0
-      }
+      },
+      "group": "bass.synth"
     },
     {
       "id": "bass.sub",
@@ -5196,11 +9873,12 @@
         "decay": 0.4,
         "filterType": 4.0,
         "glide": 0.05,
-        "level": 2.55,
+        "level": 10.29,
         "release": 0.15,
         "sustain": 1.0,
         "wave1": 3.0
-      }
+      },
+      "group": "bass.sub"
     },
     {
       "id": "bass.acido",
@@ -5230,7 +9908,8 @@
         "reso": 0.72,
         "sustain": 0.7,
         "wave1": 0.0
-      }
+      },
+      "group": "bass.synth"
     },
     {
       "id": "bass.reese",
@@ -5262,7 +9941,8 @@
         "voices1": 2.0,
         "wave1": 0.0,
         "wave2": 0.0
-      }
+      },
+      "group": "bass.synth"
     },
     {
       "id": "bass.sierra",
@@ -5289,7 +9969,8 @@
         "sub": 0.35,
         "sustain": 0.8,
         "wave1": 0.0
-      }
+      },
+      "group": "bass.synth"
     },
     {
       "id": "bass.cuadrado",
@@ -5313,7 +9994,8 @@
         "sub": 0.3,
         "sustain": 0.8,
         "wave1": 1.0
-      }
+      },
+      "group": "bass.synth"
     },
     {
       "id": "bass.punteado",
@@ -5340,7 +10022,8 @@
         "sustain": 0.25,
         "wave1": 0.0,
         "wave2": 1.0
-      }
+      },
+      "group": "bass.plucked"
     },
     {
       "id": "bass.fm",
@@ -5363,7 +10046,8 @@
         "release1": 0.12,
         "sustain1": 0.7,
         "sustain2": 0.1
-      }
+      },
+      "group": "bass.plucked"
     },
     {
       "id": "bass.goma",
@@ -5388,7 +10072,8 @@
         "release1": 0.12,
         "sustain1": 0.3,
         "sustain2": 0.0
-      }
+      },
+      "group": "bass.plucked"
     },
     {
       "id": "bass.808-largo",
@@ -5408,7 +10093,8 @@
         "level": -1.15,
         "model": 1.0,
         "tone": 0.4
-      }
+      },
+      "group": "bass.sub"
     },
     {
       "id": "bass.808-sucio",
@@ -5428,7 +10114,8 @@
         "level": -2.38,
         "model": 1.0,
         "tone": 0.7
-      }
+      },
+      "group": "bass.sub"
     },
     {
       "id": "bass.tambaleante",
@@ -5455,7 +10142,8 @@
         "sustain": 1.0,
         "wave1": 0.0,
         "wave2": 1.0
-      }
+      },
+      "group": "bass.synth"
     },
     {
       "id": "bass.dedos",
@@ -5482,7 +10170,753 @@
         "release": 0.12,
         "stiff": 0.05,
         "width": 0.0
-      }
+      },
+      "group": "bass.plucked"
+    },
+    {
+      "id": "bass.sub-largo",
+      "kind": "synth",
+      "name": {
+        "es": "Subgrave de cola larga",
+        "en": "Long tail sub"
+      },
+      "tags": [
+        "bass",
+        "dark",
+        "trap"
+      ],
+      "params": {
+        "attack": 0.02,
+        "decay": 2.5,
+        "filterType": 4.0,
+        "level": 9.56,
+        "release": 1.2,
+        "sustain": 0.4,
+        "velocity": 0.3,
+        "wave1": 3.0
+      },
+      "group": "bass.sub"
+    },
+    {
+      "id": "bass.sub-calido",
+      "kind": "synth",
+      "name": {
+        "es": "Subgrave cálido",
+        "en": "Warm sub"
+      },
+      "tags": [
+        "bass",
+        "warm",
+        "lofi"
+      ],
+      "params": {
+        "attack": 0.008,
+        "cutoff": 600.0,
+        "filterType": 0.0,
+        "keyTrack": 0.6,
+        "level": 12.0,
+        "mix1": 1.0,
+        "release": 0.12,
+        "sub": 1.0,
+        "subOct": 0.0,
+        "sustain": 1.0,
+        "wave1": 2.0
+      },
+      "group": "bass.sub"
+    },
+    {
+      "id": "bass.sub-golpe",
+      "kind": "synth",
+      "name": {
+        "es": "Subgrave con golpe",
+        "en": "Sub with knock"
+      },
+      "tags": [
+        "bass",
+        "hard",
+        "trap"
+      ],
+      "params": {
+        "attack": 0.002,
+        "bend": 14.0,
+        "bendTime": 0.03,
+        "decay": 0.5,
+        "filterType": 4.0,
+        "level": 10.44,
+        "release": 0.1,
+        "sustain": 0.8,
+        "wave1": 3.0
+      },
+      "group": "bass.sub"
+    },
+    {
+      "id": "bass.sub-octava",
+      "kind": "synth",
+      "name": {
+        "es": "Subgrave con octava",
+        "en": "Octave sub"
+      },
+      "tags": [
+        "bass",
+        "warm",
+        "house"
+      ],
+      "params": {
+        "attack": 0.004,
+        "filterType": 4.0,
+        "level": 8.48,
+        "mix2": 0.35,
+        "pitch2": 12.0,
+        "release": 0.1,
+        "sustain": 1.0,
+        "wave1": 3.0,
+        "wave2": 3.0
+      },
+      "group": "bass.sub"
+    },
+    {
+      "id": "bass.sub-saturado",
+      "kind": "synth",
+      "name": {
+        "es": "Subgrave saturado",
+        "en": "Saturated sub"
+      },
+      "tags": [
+        "bass",
+        "hard",
+        "dnb"
+      ],
+      "params": {
+        "attack": 0.004,
+        "cutoff": 450.0,
+        "filterDrive": 0.9,
+        "filterType": 1.0,
+        "keyTrack": 0.5,
+        "level": 12.0,
+        "release": 0.1,
+        "sustain": 1.0,
+        "wave1": 3.0
+      },
+      "group": "bass.sub"
+    },
+    {
+      "id": "bass.sub-fm",
+      "kind": "fm",
+      "name": {
+        "es": "Subgrave FM",
+        "en": "FM sub"
+      },
+      "tags": [
+        "bass",
+        "dark",
+        "dnb"
+      ],
+      "params": {
+        "algo": 3.0,
+        "decay1": 0.6,
+        "decay2": 0.35,
+        "level": 8.91,
+        "level2": 0.4,
+        "ratio2": 2.0,
+        "release1": 0.1,
+        "sustain1": 0.3,
+        "sustain2": 0.25
+      },
+      "group": "bass.sub"
+    },
+    {
+      "id": "bass.808-agudo",
+      "kind": "drum",
+      "name": {
+        "es": "808 una octava arriba",
+        "en": "High 808"
+      },
+      "tags": [
+        "bass",
+        "bright",
+        "trap"
+      ],
+      "params": {
+        "decay": 0.5,
+        "drive": 0.5,
+        "level": -3.63,
+        "model": 1.0,
+        "punch": 0.6,
+        "tone": 0.8,
+        "tune": 12.0
+      },
+      "group": "bass.sub"
+    },
+    {
+      "id": "bass.808-distorsion",
+      "kind": "drum",
+      "name": {
+        "es": "808 distorsionado",
+        "en": "Distorted 808"
+      },
+      "tags": [
+        "bass",
+        "hard",
+        "trap"
+      ],
+      "params": {
+        "bend": 0.7,
+        "decay": 0.95,
+        "drive": 1.0,
+        "level": -2.74,
+        "model": 1.0,
+        "punch": 0.7,
+        "tone": 1.0
+      },
+      "group": "bass.sub"
+    },
+    {
+      "id": "bass.tronco",
+      "kind": "drum",
+      "name": {
+        "es": "Bajo de tronco",
+        "en": "Log drum bass"
+      },
+      "tags": [
+        "bass",
+        "warm"
+      ],
+      "params": {
+        "decay": 0.6,
+        "drive": 0.5,
+        "level": -0.39,
+        "model": 38.0,
+        "tune": -7.0
+      },
+      "group": "bass.sub"
+    },
+    {
+      "id": "bass.gordo",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo gordo",
+        "en": "Fat bass"
+      },
+      "tags": [
+        "bass",
+        "warm",
+        "house"
+      ],
+      "params": {
+        "cutoff": 420.0,
+        "detune1": 0.15,
+        "filterDecay": 0.25,
+        "filterEnv": 2.0,
+        "filterType": 1.0,
+        "level": 0.56,
+        "release": 0.1,
+        "reso": 0.25,
+        "sub": 0.6,
+        "sustain": 0.8,
+        "voices1": 2.0,
+        "wave1": 0.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.pulso",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo de pulso",
+        "en": "Pulse bass"
+      },
+      "tags": [
+        "bass",
+        "retro",
+        "synthwave"
+      ],
+      "params": {
+        "cutoff": 700.0,
+        "filterDecay": 0.2,
+        "filterEnv": 1.5,
+        "filterType": 1.0,
+        "level": 1.15,
+        "pulse1": 0.25,
+        "release": 0.1,
+        "reso": 0.2,
+        "sustain": 0.7,
+        "wave1": 1.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.hueco",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo hueco",
+        "en": "Hollow bass"
+      },
+      "tags": [
+        "bass",
+        "soft",
+        "lofi"
+      ],
+      "params": {
+        "cutoff": 900.0,
+        "filterType": 0.0,
+        "level": 2.73,
+        "mix2": 0.6,
+        "release": 0.12,
+        "sustain": 0.8,
+        "wave1": 1.0,
+        "wave2": 2.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.zumbido",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo zumbón",
+        "en": "Buzz bass"
+      },
+      "tags": [
+        "bass",
+        "bright",
+        "techno"
+      ],
+      "params": {
+        "cutoff": 2600.0,
+        "filterDrive": 0.5,
+        "filterType": 0.0,
+        "level": 5.65,
+        "release": 0.08,
+        "reso": 0.1,
+        "sustain": 0.9,
+        "wave1": 0.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.hablado",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo que habla",
+        "en": "Talking bass"
+      },
+      "tags": [
+        "bass",
+        "hard",
+        "house"
+      ],
+      "params": {
+        "cutoff": 500.0,
+        "filterDecay": 0.35,
+        "filterEnv": 3.0,
+        "filterType": 2.0,
+        "keyTrack": 0.5,
+        "level": 12.0,
+        "release": 0.1,
+        "reso": 0.6,
+        "sustain": 0.8,
+        "wave1": 0.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.resonante",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo resonante",
+        "en": "Resonant bass"
+      },
+      "tags": [
+        "bass",
+        "bright",
+        "techno"
+      ],
+      "params": {
+        "cutoff": 180.0,
+        "decay": 0.3,
+        "filterDecay": 0.12,
+        "filterEnv": 4.5,
+        "filterType": 1.0,
+        "level": 1.61,
+        "release": 0.08,
+        "reso": 0.85,
+        "sustain": 0.5,
+        "wave1": 0.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.rodante",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo rodante",
+        "en": "Rolling bass"
+      },
+      "tags": [
+        "bass",
+        "dark",
+        "techno"
+      ],
+      "params": {
+        "cutoff": 250.0,
+        "decay": 0.16,
+        "filterDecay": 0.1,
+        "filterEnv": 1.2,
+        "filterType": 1.0,
+        "level": 6.25,
+        "mix2": 0.5,
+        "release": 0.06,
+        "sustain": 0.2,
+        "wave1": 0.0,
+        "wave2": 1.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.grunido",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo que gruñe",
+        "en": "Growl bass"
+      },
+      "tags": [
+        "bass",
+        "hard",
+        "dnb"
+      ],
+      "params": {
+        "cutoff": 600.0,
+        "detune1": 0.5,
+        "filterDrive": 0.7,
+        "filterType": 1.0,
+        "level": 4.67,
+        "lfo1Cutoff": 2.0,
+        "lfo1Rate": 6.0,
+        "release": 0.12,
+        "reso": 0.5,
+        "sustain": 1.0,
+        "voices1": 3.0,
+        "wave1": 0.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.ochentas",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo de los ochenta",
+        "en": "Eighties bass"
+      },
+      "tags": [
+        "bass",
+        "retro",
+        "synthwave"
+      ],
+      "params": {
+        "cutoff": 600.0,
+        "filterDecay": 0.18,
+        "filterEnv": 2.5,
+        "filterType": 1.0,
+        "level": 1.83,
+        "mix2": 0.5,
+        "pitch2": -12.0,
+        "pulse1": 0.35,
+        "release": 0.15,
+        "reso": 0.35,
+        "sustain": 0.5,
+        "wave1": 1.0,
+        "wave2": 0.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.organo",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo de órgano",
+        "en": "Organ bass"
+      },
+      "tags": [
+        "bass",
+        "warm",
+        "house"
+      ],
+      "params": {
+        "attack": 0.002,
+        "filterType": 4.0,
+        "level": 0.41,
+        "mix2": 0.5,
+        "pitch2": 12.0,
+        "release": 0.06,
+        "sustain": 1.0,
+        "wave1": 3.0,
+        "wave2": 2.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.oscuro",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo oscuro",
+        "en": "Dark drone bass"
+      },
+      "tags": [
+        "bass",
+        "dark"
+      ],
+      "params": {
+        "attack": 0.05,
+        "cutoff": 140.0,
+        "detune1": 0.2,
+        "filterType": 1.0,
+        "level": 1.46,
+        "release": 0.3,
+        "reso": 0.1,
+        "sub": 0.8,
+        "sustain": 1.0,
+        "voices1": 2.0,
+        "wave1": 0.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.cuadrado-sub",
+      "kind": "synth",
+      "name": {
+        "es": "Bajo cuadrado con sub",
+        "en": "Square sub bass"
+      },
+      "tags": [
+        "bass",
+        "retro",
+        "dnb"
+      ],
+      "params": {
+        "cutoff": 600.0,
+        "filterDecay": 0.4,
+        "filterEnv": 0.8,
+        "filterType": 1.0,
+        "level": -1.6,
+        "release": 0.1,
+        "sub": 0.7,
+        "subOct": 1.0,
+        "sustain": 0.9,
+        "wave1": 1.0
+      },
+      "group": "bass.synth"
+    },
+    {
+      "id": "bass.slap",
+      "kind": "pluck",
+      "name": {
+        "es": "Bajo con slap",
+        "en": "Slap bass"
+      },
+      "tags": [
+        "bass",
+        "bright",
+        "hard"
+      ],
+      "params": {
+        "body": 0.3,
+        "bright": 0.9,
+        "damp": 0.2,
+        "decay": 1.2,
+        "detune": 0.0,
+        "level": 5.6,
+        "model": 0.0,
+        "pos": 0.08,
+        "stiff": 0.3,
+        "width": 0.0
+      },
+      "group": "bass.plucked"
+    },
+    {
+      "id": "bass.puas",
+      "kind": "pluck",
+      "name": {
+        "es": "Bajo con púa",
+        "en": "Picked bass"
+      },
+      "tags": [
+        "bass",
+        "bright"
+      ],
+      "params": {
+        "body": 0.4,
+        "bright": 0.65,
+        "damp": 0.35,
+        "decay": 1.4,
+        "detune": 0.0,
+        "level": 5.21,
+        "model": 0.0,
+        "pos": 0.12,
+        "stiff": 0.15,
+        "width": 0.0
+      },
+      "group": "bass.plucked"
+    },
+    {
+      "id": "bass.contrabajo",
+      "kind": "pluck",
+      "name": {
+        "es": "Contrabajo",
+        "en": "Upright bass"
+      },
+      "tags": [
+        "bass",
+        "warm",
+        "calm"
+      ],
+      "params": {
+        "body": 0.9,
+        "bright": 0.2,
+        "damp": 0.7,
+        "decay": 0.7,
+        "detune": 0.0,
+        "level": 6.19,
+        "model": 0.0,
+        "pos": 0.4,
+        "stiff": 0.0,
+        "width": 0.0
+      },
+      "group": "bass.plucked"
+    },
+    {
+      "id": "bass.apagado",
+      "kind": "pluck",
+      "name": {
+        "es": "Bajo apagado",
+        "en": "Muted bass"
+      },
+      "tags": [
+        "bass",
+        "soft",
+        "lofi"
+      ],
+      "params": {
+        "body": 0.5,
+        "bright": 0.35,
+        "damp": 0.9,
+        "decay": 0.25,
+        "detune": 0.0,
+        "level": 6.2,
+        "model": 0.0,
+        "pos": 0.2,
+        "width": 0.0
+      },
+      "group": "bass.plucked"
+    },
+    {
+      "id": "bass.sin-trastes",
+      "kind": "pluck",
+      "name": {
+        "es": "Bajo sin trastes",
+        "en": "Fretless bass"
+      },
+      "tags": [
+        "bass",
+        "warm",
+        "soft"
+      ],
+      "params": {
+        "body": 0.6,
+        "bright": 0.3,
+        "damp": 0.3,
+        "decay": 2.0,
+        "detune": 0.1,
+        "level": 3.15,
+        "model": 0.0,
+        "pos": 0.45,
+        "stiff": 0.0,
+        "width": 0.0
+      },
+      "group": "bass.plucked"
+    },
+    {
+      "id": "bass.fm-duro",
+      "kind": "fm",
+      "name": {
+        "es": "Bajo FM duro",
+        "en": "Hard FM bass"
+      },
+      "tags": [
+        "bass",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "algo": 0.0,
+        "decay1": 1.0,
+        "decay2": 0.25,
+        "decay3": 0.15,
+        "decay4": 0.08,
+        "level": -0.68,
+        "level2": 0.7,
+        "level3": 0.5,
+        "level4": 0.3,
+        "ratio2": 1.0,
+        "ratio3": 2.0,
+        "ratio4": 3.0,
+        "release1": 0.1,
+        "sustain1": 0.6,
+        "sustain2": 0.2,
+        "sustain3": 0.1
+      },
+      "group": "bass.plucked"
+    },
+    {
+      "id": "bass.donk",
+      "kind": "fm",
+      "name": {
+        "es": "Bajo donk",
+        "en": "Donk bass"
+      },
+      "tags": [
+        "bass",
+        "bright",
+        "house"
+      ],
+      "params": {
+        "algo": 3.0,
+        "decay1": 0.35,
+        "decay2": 0.09,
+        "level": 5.13,
+        "level2": 0.85,
+        "ratio2": 2.0,
+        "release1": 0.1,
+        "sustain1": 0.0,
+        "sustain2": 0.0
+      },
+      "group": "bass.plucked"
+    },
+    {
+      "id": "bass.fm-organo",
+      "kind": "fm",
+      "name": {
+        "es": "Bajo FM de órgano",
+        "en": "FM organ bass"
+      },
+      "tags": [
+        "bass",
+        "warm",
+        "retro"
+      ],
+      "params": {
+        "algo": 7.0,
+        "decay2": 1.0,
+        "decay3": 1.0,
+        "level": 2.91,
+        "level2": 0.6,
+        "level3": 0.35,
+        "ratio2": 2.0,
+        "ratio3": 3.0,
+        "release1": 0.08,
+        "sustain1": 0.9,
+        "sustain2": 0.8,
+        "sustain3": 0.7
+      },
+      "group": "bass.plucked"
     },
     {
       "id": "lead.sierra",
@@ -5509,7 +10943,8 @@
         "sustain": 0.85,
         "voices1": 3.0,
         "wave1": 0.0
-      }
+      },
+      "group": "leads"
     },
     {
       "id": "lead.cuadrado",
@@ -5532,7 +10967,8 @@
         "release": 0.1,
         "sustain": 0.85,
         "wave1": 1.0
-      }
+      },
+      "group": "leads"
     },
     {
       "id": "lead.super",
@@ -5550,7 +10986,7 @@
       "params": {
         "cutoff": 7000.0,
         "detune1": 0.45,
-        "level": -3.52,
+        "level": 1.22,
         "mix2": 0.35,
         "pitch2": 12.0,
         "release": 0.25,
@@ -5560,7 +10996,8 @@
         "voices2": 5.0,
         "wave1": 0.0,
         "wave2": 0.0
-      }
+      },
+      "group": "leads"
     },
     {
       "id": "lead.silbido",
@@ -5586,7 +11023,8 @@
         "release": 0.12,
         "sustain": 0.9,
         "wave1": 3.0
-      }
+      },
+      "group": "winds.other"
     },
     {
       "id": "lead.pulso",
@@ -5610,7 +11048,8 @@
         "reso": 0.3,
         "sustain": 0.85,
         "wave1": 1.0
-      }
+      },
+      "group": "leads"
     },
     {
       "id": "lead.chillon",
@@ -5640,7 +11079,8 @@
         "sustain": 0.9,
         "wave1": 0.0,
         "wave2": 0.0
-      }
+      },
+      "group": "leads"
     },
     {
       "id": "lead.fm",
@@ -5656,7 +11096,7 @@
       ],
       "params": {
         "algo": 3.0,
-        "level": -4.67,
+        "level": -0.1,
         "level2": 0.5,
         "level3": 0.2,
         "ratio3": 3.0,
@@ -5665,7 +11105,8 @@
         "sustain2": 0.5,
         "sustain3": 0.3,
         "vibDepth": 10.0
-      }
+      },
+      "group": "leads"
     },
     {
       "id": "lead.flauta",
@@ -5692,7 +11133,8 @@
         "release": 0.15,
         "sustain": 0.9,
         "wave1": 2.0
-      }
+      },
+      "group": "winds.flutes"
     },
     {
       "id": "lead.deslizante",
@@ -5720,7 +11162,8 @@
         "sustain": 0.9,
         "wave1": 3.0,
         "wave2": 0.0
-      }
+      },
+      "group": "leads"
     },
     {
       "id": "lead.chip",
@@ -5743,7 +11186,330 @@
         "release": 0.03,
         "sustain": 0.9,
         "wave1": 1.0
-      }
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.quintas",
+      "kind": "synth",
+      "name": {
+        "es": "Solista en quintas",
+        "en": "Fifths lead"
+      },
+      "tags": [
+        "lead",
+        "bright",
+        "house"
+      ],
+      "params": {
+        "cutoff": 3500.0,
+        "filterType": 0.0,
+        "level": 0.58,
+        "mix2": 0.7,
+        "pitch2": 7.0,
+        "release": 0.2,
+        "sustain": 0.8,
+        "wave1": 0.0,
+        "wave2": 0.0
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.octavas",
+      "kind": "synth",
+      "name": {
+        "es": "Solista en octavas",
+        "en": "Octave lead"
+      },
+      "tags": [
+        "lead",
+        "retro",
+        "synthwave"
+      ],
+      "params": {
+        "cutoff": 5000.0,
+        "filterType": 0.0,
+        "level": -2.62,
+        "mix2": 0.6,
+        "pitch2": 12.0,
+        "release": 0.15,
+        "sustain": 0.8,
+        "wave1": 1.0,
+        "wave2": 0.0
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.trance",
+      "kind": "synth",
+      "name": {
+        "es": "Solista de trance",
+        "en": "Trance lead"
+      },
+      "tags": [
+        "lead",
+        "wide",
+        "bright"
+      ],
+      "params": {
+        "cutoff": 6000.0,
+        "decay": 0.6,
+        "detune1": 0.45,
+        "detune2": 0.4,
+        "filterDecay": 0.4,
+        "filterEnv": 1.5,
+        "filterType": 0.0,
+        "level": 1.9,
+        "mix2": 0.5,
+        "pitch2": 12.0,
+        "release": 0.4,
+        "sustain": 0.6,
+        "voices1": 7.0,
+        "voices2": 5.0,
+        "wave1": 0.0,
+        "wave2": 0.0
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.terciopelo",
+      "kind": "synth",
+      "name": {
+        "es": "Solista de terciopelo",
+        "en": "Velvet lead"
+      },
+      "tags": [
+        "lead",
+        "soft",
+        "calm"
+      ],
+      "params": {
+        "attack": 0.03,
+        "cutoff": 1800.0,
+        "filterType": 0.0,
+        "glide": 0.12,
+        "level": 2.63,
+        "lfo1Delay": 0.4,
+        "lfo1Pitch": 12.0,
+        "release": 0.25,
+        "sustain": 0.9,
+        "wave1": 2.0
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.acido",
+      "kind": "synth",
+      "name": {
+        "es": "Solista ácido",
+        "en": "Acid lead"
+      },
+      "tags": [
+        "lead",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "cutoff": 700.0,
+        "filterDecay": 0.2,
+        "filterEnv": 3.0,
+        "filterType": 1.0,
+        "glide": 0.05,
+        "keyTrack": 0.6,
+        "level": -0.43,
+        "release": 0.1,
+        "reso": 0.8,
+        "sustain": 0.8,
+        "wave1": 0.0
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.resonante",
+      "kind": "synth",
+      "name": {
+        "es": "Solista resonante",
+        "en": "Resonant lead"
+      },
+      "tags": [
+        "lead",
+        "retro"
+      ],
+      "params": {
+        "cutoff": 900.0,
+        "filterType": 1.0,
+        "keyTrack": 0.7,
+        "level": -4.43,
+        "lfo2Cutoff": 1.5,
+        "lfo2Rate": 0.3,
+        "pulse1": 0.3,
+        "release": 0.2,
+        "reso": 0.65,
+        "sustain": 0.8,
+        "wave1": 1.0
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.ancho-pulso",
+      "kind": "synth",
+      "name": {
+        "es": "Solista de pulso ancho",
+        "en": "Moving pulse lead"
+      },
+      "tags": [
+        "lead",
+        "wide",
+        "synthwave"
+      ],
+      "params": {
+        "cutoff": 5000.0,
+        "detune1": 0.2,
+        "filterType": 0.0,
+        "level": -1.54,
+        "lfo2Pulse": 0.35,
+        "lfo2Rate": 1.2,
+        "release": 0.2,
+        "sustain": 0.8,
+        "voices1": 2.0,
+        "wave1": 1.0
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.cuerno",
+      "kind": "synth",
+      "name": {
+        "es": "Solista de cuerno",
+        "en": "Synth horn lead"
+      },
+      "tags": [
+        "lead",
+        "warm"
+      ],
+      "params": {
+        "attack": 0.04,
+        "cutoff": 600.0,
+        "filterAttack": 0.08,
+        "filterDecay": 0.4,
+        "filterEnv": 2.5,
+        "filterSustain": 0.5,
+        "filterType": 1.0,
+        "level": 2.85,
+        "lfo1Delay": 0.5,
+        "lfo1Pitch": 8.0,
+        "release": 0.15,
+        "sustain": 0.9,
+        "wave1": 0.0
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.sucio",
+      "kind": "synth",
+      "name": {
+        "es": "Solista sucio",
+        "en": "Dirty lead"
+      },
+      "tags": [
+        "lead",
+        "hard"
+      ],
+      "params": {
+        "cutoff": 1800.0,
+        "filterDrive": 1.0,
+        "filterType": 1.0,
+        "level": 7.29,
+        "mix2": 0.7,
+        "noise": 0.1,
+        "pitch2": -12.0,
+        "release": 0.12,
+        "reso": 0.3,
+        "sustain": 0.9,
+        "wave1": 0.0,
+        "wave2": 0.0
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.nasal",
+      "kind": "synth",
+      "name": {
+        "es": "Solista nasal",
+        "en": "Nasal band lead"
+      },
+      "tags": [
+        "lead",
+        "bright"
+      ],
+      "params": {
+        "cutoff": 1800.0,
+        "detune1": 0.2,
+        "filterType": 2.0,
+        "keyTrack": 1.0,
+        "level": 12.0,
+        "release": 0.15,
+        "reso": 0.5,
+        "sustain": 0.9,
+        "voices1": 3.0,
+        "wave1": 0.0
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.fm-cristal",
+      "kind": "fm",
+      "name": {
+        "es": "Solista FM de cristal",
+        "en": "Glass FM lead"
+      },
+      "tags": [
+        "lead",
+        "bright",
+        "calm"
+      ],
+      "params": {
+        "algo": 3.0,
+        "decay2": 1.0,
+        "level": -2.74,
+        "level2": 0.3,
+        "ratio2": 2.0,
+        "release1": 0.3,
+        "sustain1": 0.85,
+        "sustain2": 0.5,
+        "vibDepth": 10.0
+      },
+      "group": "leads"
+    },
+    {
+      "id": "lead.fm-metal",
+      "kind": "fm",
+      "name": {
+        "es": "Solista FM metálico",
+        "en": "Metal FM lead"
+      },
+      "tags": [
+        "lead",
+        "hard",
+        "retro"
+      ],
+      "params": {
+        "algo": 0.0,
+        "feedback": 0.4,
+        "level": -3.72,
+        "level2": 0.6,
+        "level3": 0.5,
+        "level4": 0.4,
+        "ratio2": 1.0,
+        "ratio3": 3.0,
+        "ratio4": 1.0,
+        "release1": 0.15,
+        "sustain1": 0.9,
+        "sustain2": 0.6,
+        "sustain3": 0.5,
+        "sustain4": 0.4
+      },
+      "group": "leads"
     },
     {
       "id": "pad.calido",
@@ -5770,7 +11536,8 @@
         "sustain": 0.8,
         "voices1": 5.0,
         "wave1": 0.0
-      }
+      },
+      "group": "pads"
     },
     {
       "id": "pad.cristal",
@@ -5796,7 +11563,8 @@
         "voices1": 3.0,
         "wave1": 2.0,
         "wave2": 1.0
-      }
+      },
+      "group": "pads"
     },
     {
       "id": "pad.oscuro",
@@ -5823,7 +11591,8 @@
         "sustain": 0.9,
         "voices1": 3.0,
         "wave1": 0.0
-      }
+      },
+      "group": "pads"
     },
     {
       "id": "pad.que-se-abre",
@@ -5851,7 +11620,8 @@
         "sustain": 0.9,
         "voices1": 7.0,
         "wave1": 0.0
-      }
+      },
+      "group": "pads"
     },
     {
       "id": "pad.aire",
@@ -5879,7 +11649,8 @@
         "reso": 0.15,
         "sustain": 0.9,
         "wave1": 3.0
-      }
+      },
+      "group": "pads"
     },
     {
       "id": "pad.pulsante",
@@ -5904,7 +11675,8 @@
         "sustain": 0.9,
         "voices1": 3.0,
         "wave1": 1.0
-      }
+      },
+      "group": "pads"
     },
     {
       "id": "pad.fm",
@@ -5941,7 +11713,8 @@
         "sustain2": 0.6,
         "sustain3": 0.9,
         "sustain4": 0.5
-      }
+      },
+      "group": "pads"
     },
     {
       "id": "pad.cinta",
@@ -5967,7 +11740,8 @@
         "voices1": 2.0,
         "wave1": 0.0,
         "wave2": 2.0
-      }
+      },
+      "group": "pads"
     },
     {
       "id": "pad.noche",
@@ -5995,7 +11769,8 @@
         "voices2": 3.0,
         "wave1": 0.0,
         "wave2": 0.0
-      }
+      },
+      "group": "pads"
     },
     {
       "id": "pad.cielo",
@@ -6021,7 +11796,291 @@
         "sustain": 0.9,
         "voices1": 5.0,
         "wave1": 0.0
-      }
+      },
+      "group": "pads"
+    },
+    {
+      "id": "pad.cuerdas",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón de cuerdas",
+        "en": "String machine pad"
+      },
+      "tags": [
+        "pad",
+        "warm",
+        "retro"
+      ],
+      "params": {
+        "attack": 0.25,
+        "cutoff": 3500.0,
+        "detune1": 0.4,
+        "filterType": 0.0,
+        "level": -3.85,
+        "lfo2Pulse": 0.3,
+        "lfo2Rate": 0.4,
+        "mix2": 0.3,
+        "release": 0.9,
+        "sustain": 0.9,
+        "voices1": 7.0,
+        "wave1": 0.0,
+        "wave2": 1.0
+      },
+      "group": "pads"
+    },
+    {
+      "id": "pad.vocal",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón vocal",
+        "en": "Vocal pad"
+      },
+      "tags": [
+        "pad",
+        "soft",
+        "dreamy"
+      ],
+      "params": {
+        "attack": 0.5,
+        "cutoff": 900.0,
+        "detune1": 0.3,
+        "filterType": 2.0,
+        "keyTrack": 0.2,
+        "level": 7.52,
+        "release": 1.2,
+        "reso": 0.45,
+        "sustain": 1.0,
+        "voices1": 5.0,
+        "wave1": 0.0
+      },
+      "group": "pads"
+    },
+    {
+      "id": "pad.barrido",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón que barre",
+        "en": "Sweeping pad"
+      },
+      "tags": [
+        "pad",
+        "wide",
+        "techno"
+      ],
+      "params": {
+        "attack": 0.8,
+        "cutoff": 400.0,
+        "detune1": 0.35,
+        "filterType": 1.0,
+        "level": 1.41,
+        "lfo2Cutoff": 2.5,
+        "lfo2Rate": 0.08,
+        "release": 1.5,
+        "reso": 0.4,
+        "sustain": 1.0,
+        "voices1": 5.0,
+        "wave1": 0.0
+      },
+      "group": "pads"
+    },
+    {
+      "id": "pad.hielo",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón de hielo",
+        "en": "Ice pad"
+      },
+      "tags": [
+        "pad",
+        "bright",
+        "dreamy"
+      ],
+      "params": {
+        "attack": 1.0,
+        "cutoff": 800.0,
+        "detune1": 0.5,
+        "filterType": 3.0,
+        "level": 3.29,
+        "mix2": 0.5,
+        "pitch2": 12.0,
+        "release": 1.8,
+        "sustain": 1.0,
+        "voices1": 5.0,
+        "wave1": 2.0,
+        "wave2": 0.0
+      },
+      "group": "pads"
+    },
+    {
+      "id": "pad.pulso-lento",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón de pulso lento",
+        "en": "Slow pulse pad"
+      },
+      "tags": [
+        "pad",
+        "retro",
+        "synthwave"
+      ],
+      "params": {
+        "attack": 0.4,
+        "cutoff": 2500.0,
+        "detune1": 0.25,
+        "filterType": 0.0,
+        "level": -6.41,
+        "lfo2Pulse": 0.4,
+        "lfo2Rate": 0.25,
+        "release": 1.0,
+        "sustain": 0.9,
+        "voices1": 3.0,
+        "wave1": 1.0
+      },
+      "group": "pads"
+    },
+    {
+      "id": "pad.quintas",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón en quintas",
+        "en": "Fifths pad"
+      },
+      "tags": [
+        "pad",
+        "wide",
+        "calm"
+      ],
+      "params": {
+        "attack": 0.8,
+        "cutoff": 1200.0,
+        "detune1": 0.3,
+        "filterType": 1.0,
+        "level": -4.99,
+        "mix2": 0.6,
+        "pitch2": 7.0,
+        "release": 1.4,
+        "sustain": 1.0,
+        "voices1": 5.0,
+        "wave1": 0.0,
+        "wave2": 0.0
+      },
+      "group": "pads"
+    },
+    {
+      "id": "pad.profundo",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón profundo",
+        "en": "Deep pad"
+      },
+      "tags": [
+        "pad",
+        "dark",
+        "calm"
+      ],
+      "params": {
+        "attack": 1.2,
+        "cutoff": 500.0,
+        "filterType": 0.0,
+        "level": -8.76,
+        "mix2": 0.6,
+        "release": 2.0,
+        "sub": 0.6,
+        "sustain": 1.0,
+        "wave1": 3.0,
+        "wave2": 2.0
+      },
+      "group": "pads"
+    },
+    {
+      "id": "pad.bruma",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón de bruma",
+        "en": "Mist pad"
+      },
+      "tags": [
+        "pad",
+        "dreamy",
+        "soft"
+      ],
+      "params": {
+        "attack": 1.5,
+        "cutoff": 1500.0,
+        "filterType": 2.0,
+        "level": 11.24,
+        "lfo2Cutoff": 1.5,
+        "lfo2Rate": 0.12,
+        "mix1": 0.4,
+        "noise": 0.5,
+        "release": 2.0,
+        "reso": 0.3,
+        "sustain": 1.0,
+        "wave1": 0.0
+      },
+      "group": "pads"
+    },
+    {
+      "id": "pad.fm-cristal",
+      "kind": "fm",
+      "name": {
+        "es": "Colchón FM de cristal",
+        "en": "Glass FM pad"
+      },
+      "tags": [
+        "pad",
+        "bright",
+        "dreamy"
+      ],
+      "params": {
+        "algo": 4.0,
+        "attack1": 0.8,
+        "attack2": 1.2,
+        "attack3": 0.8,
+        "attack4": 1.5,
+        "fine3": 6.0,
+        "level": -5.02,
+        "level2": 0.25,
+        "level3": 0.5,
+        "level4": 0.2,
+        "ratio2": 2.0,
+        "ratio3": 1.0,
+        "ratio4": 5.0,
+        "release1": 1.5,
+        "release3": 1.5,
+        "sustain1": 0.9,
+        "sustain2": 0.6,
+        "sustain3": 0.9,
+        "sustain4": 0.4
+      },
+      "group": "pads"
+    },
+    {
+      "id": "pad.tremolo",
+      "kind": "synth",
+      "name": {
+        "es": "Colchón con trémolo",
+        "en": "Tremolo pad"
+      },
+      "tags": [
+        "pad",
+        "warm",
+        "lofi"
+      ],
+      "params": {
+        "attack": 0.3,
+        "cutoff": 1800.0,
+        "detune1": 0.25,
+        "filterType": 0.0,
+        "level": 1.11,
+        "lfo1Amp": 0.8,
+        "lfo1Rate": 5.0,
+        "release": 0.8,
+        "sustain": 1.0,
+        "voices1": 3.0,
+        "wave1": 0.0
+      },
+      "group": "pads"
     },
     {
       "id": "pluck.corto",
@@ -6045,7 +12104,8 @@
         "release": 0.15,
         "sustain": 0.0,
         "wave1": 0.0
-      }
+      },
+      "group": "plucks"
     },
     {
       "id": "pluck.brillante",
@@ -6072,7 +12132,8 @@
         "voices1": 3.0,
         "wave1": 0.0,
         "wave2": 1.0
-      }
+      },
+      "group": "plucks"
     },
     {
       "id": "pluck.cuerda",
@@ -6091,7 +12152,8 @@
         "decay": 1.2,
         "level": 1.96,
         "model": 0.0
-      }
+      },
+      "group": "guitar"
     },
     {
       "id": "pluck.nailon",
@@ -6113,7 +12175,8 @@
         "level": 0.46,
         "model": 0.0,
         "pos": 0.3
-      }
+      },
+      "group": "guitar"
     },
     {
       "id": "pluck.arpa",
@@ -6135,7 +12198,8 @@
         "model": 0.0,
         "pos": 0.45,
         "stiff": 0.0
-      }
+      },
+      "group": "plucks"
     },
     {
       "id": "pluck.seco",
@@ -6160,7 +12224,8 @@
         "release": 0.08,
         "sustain": 0.0,
         "wave1": 1.0
-      }
+      },
+      "group": "plucks"
     },
     {
       "id": "pluck.fm",
@@ -6183,7 +12248,8 @@
         "release1": 0.2,
         "sustain1": 0.0,
         "sustain2": 0.0
-      }
+      },
+      "group": "plucks"
     },
     {
       "id": "pluck.koto",
@@ -6200,11 +12266,190 @@
         "bright": 0.8,
         "damp": 0.3,
         "decay": 0.9,
-        "level": 1.35,
+        "level": 5.51,
         "model": 0.0,
         "pos": 0.08,
         "stiff": 0.3
-      }
+      },
+      "group": "plucks"
+    },
+    {
+      "id": "pluck.campanilla",
+      "kind": "synth",
+      "name": {
+        "es": "Pulsado de campanilla",
+        "en": "Chime pluck"
+      },
+      "tags": [
+        "pluck",
+        "bright",
+        "dreamy"
+      ],
+      "params": {
+        "decay": 0.35,
+        "filterType": 4.0,
+        "level": 2.6,
+        "mix2": 0.4,
+        "pitch2": 19.0,
+        "release": 0.35,
+        "sustain": 0.0,
+        "wave1": 2.0,
+        "wave2": 3.0
+      },
+      "group": "plucks"
+    },
+    {
+      "id": "pluck.acido",
+      "kind": "synth",
+      "name": {
+        "es": "Pulsado ácido",
+        "en": "Squelchy pluck"
+      },
+      "tags": [
+        "pluck",
+        "hard",
+        "techno"
+      ],
+      "params": {
+        "cutoff": 300.0,
+        "decay": 0.3,
+        "filterDecay": 0.15,
+        "filterEnv": 4.0,
+        "filterType": 1.0,
+        "level": 0.69,
+        "release": 0.2,
+        "reso": 0.75,
+        "sustain": 0.0,
+        "wave1": 0.0
+      },
+      "group": "plucks"
+    },
+    {
+      "id": "pluck.super",
+      "kind": "synth",
+      "name": {
+        "es": "Pulsado de siete sierras",
+        "en": "Supersaw pluck"
+      },
+      "tags": [
+        "pluck",
+        "wide",
+        "house"
+      ],
+      "params": {
+        "cutoff": 700.0,
+        "decay": 0.4,
+        "detune1": 0.4,
+        "filterDecay": 0.25,
+        "filterEnv": 3.0,
+        "filterType": 0.0,
+        "level": 4.61,
+        "release": 0.3,
+        "sustain": 0.0,
+        "voices1": 7.0,
+        "wave1": 0.0
+      },
+      "group": "plucks"
+    },
+    {
+      "id": "pluck.mazo",
+      "kind": "synth",
+      "name": {
+        "es": "Pulsado de mazo",
+        "en": "Synth mallet"
+      },
+      "tags": [
+        "pluck",
+        "warm",
+        "calm"
+      ],
+      "params": {
+        "bend": 3.0,
+        "bendTime": 0.01,
+        "decay": 0.25,
+        "filterType": 4.0,
+        "level": 2.84,
+        "mix2": 0.25,
+        "pitch2": 24.0,
+        "release": 0.25,
+        "sustain": 0.0,
+        "wave1": 3.0,
+        "wave2": 3.0
+      },
+      "group": "plucks"
+    },
+    {
+      "id": "pluck.fm-metal",
+      "kind": "fm",
+      "name": {
+        "es": "Pulsado FM metálico",
+        "en": "Metallic FM pluck"
+      },
+      "tags": [
+        "pluck",
+        "bright",
+        "retro"
+      ],
+      "params": {
+        "algo": 3.0,
+        "decay1": 0.3,
+        "decay2": 0.12,
+        "level": -0.99,
+        "level2": 0.7,
+        "ratio2": 3.5,
+        "release1": 0.3,
+        "sustain1": 0.0,
+        "sustain2": 0.0
+      },
+      "group": "plucks"
+    },
+    {
+      "id": "pluck.chip",
+      "kind": "synth",
+      "name": {
+        "es": "Pulsado de 8 bits",
+        "en": "Chip pluck"
+      },
+      "tags": [
+        "pluck",
+        "retro",
+        "bright"
+      ],
+      "params": {
+        "decay": 0.18,
+        "filterType": 4.0,
+        "level": 2.38,
+        "pulse1": 0.25,
+        "release": 0.1,
+        "sustain": 0.0,
+        "wave1": 1.0
+      },
+      "group": "plucks"
+    },
+    {
+      "id": "pluck.fino",
+      "kind": "synth",
+      "name": {
+        "es": "Pulsado fino",
+        "en": "Thin pluck"
+      },
+      "tags": [
+        "pluck",
+        "soft",
+        "lofi"
+      ],
+      "params": {
+        "cutoff": 2500.0,
+        "decay": 0.2,
+        "filterType": 2.0,
+        "keyTrack": 0.8,
+        "level": 12.0,
+        "release": 0.2,
+        "reso": 0.4,
+        "sustain": 0.0,
+        "wave1": 0.0
+      },
+      "group": "plucks"
     },
     {
       "id": "keys.piano-electrico",
@@ -6235,7 +12480,8 @@
         "sustain3": 0.3,
         "sustain4": 0.0,
         "vel2": 0.9
-      }
+      },
+      "group": "keys"
     },
     {
       "id": "keys.piano-suave",
@@ -6267,7 +12513,8 @@
         "sustain2": 0.05,
         "sustain3": 0.25,
         "sustain4": 0.0
-      }
+      },
+      "group": "keys"
     },
     {
       "id": "keys.clavinet",
@@ -6291,7 +12538,8 @@
         "release": 0.06,
         "sustain": 0.2,
         "wave1": 1.0
-      }
+      },
+      "group": "keys"
     },
     {
       "id": "keys.piano-sintetico",
@@ -6317,7 +12565,8 @@
         "sustain": 0.15,
         "wave1": 0.0,
         "wave2": 1.0
-      }
+      },
+      "group": "keys"
     },
     {
       "id": "keys.piano-house",
@@ -6343,7 +12592,8 @@
         "sustain": 0.2,
         "wave1": 2.0,
         "wave2": 0.0
-      }
+      },
+      "group": "keys"
     },
     {
       "id": "keys.lenguetas",
@@ -6367,7 +12617,8 @@
         "release1": 0.15,
         "sustain1": 0.25,
         "sustain2": 0.2
-      }
+      },
+      "group": "keys"
     },
     {
       "id": "keys.digital",
@@ -6398,7 +12649,8 @@
         "sustain2": 0.1,
         "sustain3": 0.1,
         "sustain4": 0.0
-      }
+      },
+      "group": "keys"
     },
     {
       "id": "keys.clavecin",
@@ -6417,11 +12669,12 @@
         "damp": 0.2,
         "decay": 1.4,
         "detune": 0.3,
-        "level": 1.23,
+        "level": 5.38,
         "model": 0.0,
         "pos": 0.06,
         "stiff": 0.15
-      }
+      },
+      "group": "keys"
     },
     {
       "id": "keys.gastadas",
@@ -6446,7 +12699,164 @@
         "sustain": 0.3,
         "wave1": 2.0,
         "wave2": 3.0
-      }
+      },
+      "group": "keys"
+    },
+    {
+      "id": "keys.piano-brillante",
+      "kind": "fm",
+      "name": {
+        "es": "Piano eléctrico brillante",
+        "en": "Bright electric piano"
+      },
+      "tags": [
+        "keys",
+        "bright",
+        "house"
+      ],
+      "params": {
+        "algo": 4.0,
+        "decay1": 2.0,
+        "decay2": 0.5,
+        "decay3": 2.0,
+        "decay4": 0.15,
+        "fine3": 5.0,
+        "level": -1.24,
+        "level2": 0.6,
+        "level3": 0.6,
+        "level4": 0.5,
+        "ratio3": 1.0,
+        "ratio4": 7.0,
+        "sustain1": 0.2,
+        "sustain2": 0.1,
+        "sustain3": 0.2,
+        "sustain4": 0.0,
+        "vel2": 0.9
+      },
+      "group": "keys"
+    },
+    {
+      "id": "keys.clav-suave",
+      "kind": "pluck",
+      "name": {
+        "es": "Clave de teclado suave",
+        "en": "Soft plucked keys"
+      },
+      "tags": [
+        "keys",
+        "soft",
+        "retro"
+      ],
+      "params": {
+        "body": 0.2,
+        "bright": 0.8,
+        "damp": 0.5,
+        "decay": 0.8,
+        "detune": 0.0,
+        "level": 5.51,
+        "model": 0.0,
+        "pos": 0.06,
+        "stiff": 0.2
+      },
+      "group": "keys"
+    },
+    {
+      "id": "keys.celesta",
+      "kind": "pluck",
+      "name": {
+        "es": "Celesta",
+        "en": "Celesta"
+      },
+      "tags": [
+        "keys",
+        "bright",
+        "orchestral"
+      ],
+      "params": {
+        "body": 0.3,
+        "bright": 0.5,
+        "damp": 0.3,
+        "decay": 1.2,
+        "level": -4.98,
+        "model": 2.0
+      },
+      "group": "keys"
+    },
+    {
+      "id": "keys.piano-juguete",
+      "kind": "pluck",
+      "name": {
+        "es": "Piano de juguete",
+        "en": "Toy piano"
+      },
+      "tags": [
+        "keys",
+        "bright",
+        "lofi"
+      ],
+      "params": {
+        "bright": 0.8,
+        "damp": 0.4,
+        "decay": 0.6,
+        "level": -7.99,
+        "model": 3.0,
+        "stiff": 0.6
+      },
+      "group": "keys"
+    },
+    {
+      "id": "keys.sintetico-suave",
+      "kind": "synth",
+      "name": {
+        "es": "Teclado sintético suave",
+        "en": "Soft synth keys"
+      },
+      "tags": [
+        "keys",
+        "soft",
+        "calm"
+      ],
+      "params": {
+        "cutoff": 2500.0,
+        "decay": 0.8,
+        "filterDecay": 0.5,
+        "filterEnv": 1.0,
+        "filterType": 0.0,
+        "level": 5.28,
+        "mix2": 0.3,
+        "release": 0.4,
+        "sustain": 0.4,
+        "wave1": 2.0,
+        "wave2": 1.0
+      },
+      "group": "keys"
+    },
+    {
+      "id": "keys.acordeon",
+      "kind": "synth",
+      "name": {
+        "es": "Acordeón sintético",
+        "en": "Synth accordion"
+      },
+      "tags": [
+        "keys",
+        "warm",
+        "latin"
+      ],
+      "params": {
+        "attack": 0.04,
+        "cutoff": 3000.0,
+        "filterType": 0.0,
+        "fine2": 12.0,
+        "level": -8.19,
+        "mix2": 0.6,
+        "pulse1": 0.3,
+        "release": 0.08,
+        "sustain": 1.0,
+        "wave1": 1.0,
+        "wave2": 0.0
+      },
+      "group": "keys"
     },
     {
       "id": "bell.campana",
@@ -6463,7 +12873,8 @@
         "decay": 4.0,
         "level": -13.69,
         "model": 4.0
-      }
+      },
+      "group": "bells"
     },
     {
       "id": "bell.cristal",
@@ -6482,7 +12893,8 @@
         "decay": 2.2,
         "level": -11.98,
         "model": 3.0
-      }
+      },
+      "group": "bells"
     },
     {
       "id": "bell.caja-de-musica",
@@ -6501,7 +12913,8 @@
         "decay": 1.6,
         "level": -7.25,
         "model": 2.0
-      }
+      },
+      "group": "bells"
     },
     {
       "id": "bell.marimba",
@@ -6521,7 +12934,8 @@
         "decay": 0.9,
         "level": -5.88,
         "model": 1.0
-      }
+      },
+      "group": "bells"
     },
     {
       "id": "bell.vibrafono",
@@ -6541,7 +12955,8 @@
         "level": -6.3,
         "model": 2.0,
         "tremolo": 0.5
-      }
+      },
+      "group": "bells"
     },
     {
       "id": "bell.xilofono",
@@ -6561,7 +12976,8 @@
         "level": -2.31,
         "model": 1.0,
         "stiff": 0.4
-      }
+      },
+      "group": "bells"
     },
     {
       "id": "bell.fm",
@@ -6586,7 +13002,8 @@
         "release2": 1.5,
         "sustain1": 0.0,
         "sustain2": 0.0
-      }
+      },
+      "group": "bells"
     },
     {
       "id": "bell.tubulares",
@@ -6621,7 +13038,8 @@
         "sustain2": 0.0,
         "sustain3": 0.0,
         "sustain4": 0.0
-      }
+      },
+      "group": "bells"
     },
     {
       "id": "bell.kalimba",
@@ -6642,7 +13060,8 @@
         "level": -8.04,
         "model": 2.0,
         "stiff": 0.6
-      }
+      },
+      "group": "bells"
     },
     {
       "id": "bell.glockenspiel",
@@ -6661,7 +13080,8 @@
         "decay": 2.0,
         "level": -7.84,
         "model": 2.0
-      }
+      },
+      "group": "bells"
     },
     {
       "id": "organ.jazz",
@@ -6686,7 +13106,8 @@
         "level": -2.77,
         "perc": 0.5,
         "rotary": 1.0
-      }
+      },
+      "group": "organs"
     },
     {
       "id": "organ.rock",
@@ -6711,7 +13132,8 @@
         "level": -4.88,
         "perc": 0.0,
         "rotary": 2.0
-      }
+      },
+      "group": "organs"
     },
     {
       "id": "organ.iglesia",
@@ -6740,7 +13162,8 @@
         "perc": 0.0,
         "release": 0.25,
         "rotary": 0.0
-      }
+      },
+      "group": "organs"
     },
     {
       "id": "organ.gospel",
@@ -6767,7 +13190,8 @@
         "perc": 0.0,
         "rotary": 2.0,
         "rotaryDepth": 0.7
-      }
+      },
+      "group": "organs"
     },
     {
       "id": "organ.suave",
@@ -6796,7 +13220,8 @@
         "perc": 0.0,
         "rotary": 1.0,
         "rotaryDepth": 0.3
-      }
+      },
+      "group": "organs"
     },
     {
       "id": "organ.percusivo",
@@ -6824,7 +13249,8 @@
         "percDecay": 0.2,
         "percHarm": 1.0,
         "rotary": 0.0
-      }
+      },
+      "group": "organs"
     },
     {
       "id": "choir.ah",
@@ -6842,7 +13268,8 @@
         "level": -6.32,
         "voices": 5.0,
         "vowel": 0.0
-      }
+      },
+      "group": "voices"
     },
     {
       "id": "choir.oh",
@@ -6858,10 +13285,11 @@
       ],
       "params": {
         "gender": -2.0,
-        "level": -10.35,
+        "level": -0.68,
         "voices": 4.0,
         "vowel": 3.0
-      }
+      },
+      "group": "voices"
     },
     {
       "id": "choir.ninos",
@@ -6881,7 +13309,8 @@
         "gender": 5.0,
         "level": -4.73,
         "vowel": 0.5
-      }
+      },
+      "group": "voices"
     },
     {
       "id": "choir.graves",
@@ -6896,10 +13325,11 @@
       ],
       "params": {
         "gender": -5.0,
-        "level": -6.16,
+        "level": -9.98,
         "voices": 4.0,
         "vowel": 4.0
-      }
+      },
+      "group": "voices"
     },
     {
       "id": "choir.aire",
@@ -6916,10 +13346,11 @@
       "params": {
         "attack": 0.4,
         "breath": 0.8,
-        "level": -8.77,
+        "level": -0.42,
         "release": 1.5,
         "vowel": 1.0
-      }
+      },
+      "group": "voices"
     },
     {
       "id": "choir.sola",
@@ -6938,7 +13369,8 @@
         "vibDepth": 30.0,
         "voices": 1.0,
         "width": 0.2
-      }
+      },
+      "group": "voices"
     },
     {
       "id": "brass.seccion",
@@ -6965,7 +13397,8 @@
         "sustain": 0.9,
         "voices1": 3.0,
         "wave1": 0.0
-      }
+      },
+      "group": "brass"
     },
     {
       "id": "brass.suave",
@@ -6993,7 +13426,8 @@
         "sustain": 0.9,
         "voices1": 2.0,
         "wave1": 0.0
-      }
+      },
+      "group": "brass"
     },
     {
       "id": "brass.fm",
@@ -7018,7 +13452,8 @@
         "release1": 0.12,
         "sustain1": 0.9,
         "sustain2": 0.7
-      }
+      },
+      "group": "brass"
     },
     {
       "id": "brass.grave",
@@ -7045,7 +13480,8 @@
         "sub": 0.2,
         "sustain": 0.9,
         "wave1": 0.0
-      }
+      },
+      "group": "brass"
     },
     {
       "id": "stab.acorde",
@@ -7065,12 +13501,13 @@
         "detune1": 0.25,
         "filterDecay": 0.15,
         "filterEnv": 2.0,
-        "level": 3.82,
+        "level": 9.23,
         "release": 0.12,
         "sustain": 0.0,
         "voices1": 5.0,
         "wave1": 0.0
-      }
+      },
+      "group": "brass"
     },
     {
       "id": "stab.rave",
@@ -7100,7 +13537,8 @@
         "voices1": 3.0,
         "wave1": 0.0,
         "wave2": 0.0
-      }
+      },
+      "group": "brass"
     },
     {
       "id": "stab.orquesta",
@@ -7131,7 +13569,8 @@
         "voices2": 3.0,
         "wave1": 0.0,
         "wave2": 0.0
-      }
+      },
+      "group": "brass"
     },
     {
       "id": "strings.conjunto",
@@ -7157,7 +13596,8 @@
         "sustain": 0.9,
         "voices1": 7.0,
         "wave1": 0.0
-      }
+      },
+      "group": "strings"
     },
     {
       "id": "strings.lentas",
@@ -7183,7 +13623,8 @@
         "sustain": 0.9,
         "voices1": 7.0,
         "wave1": 0.0
-      }
+      },
+      "group": "strings"
     },
     {
       "id": "strings.cortas",
@@ -7204,12 +13645,13 @@
         "detune1": 0.25,
         "filterDecay": 0.2,
         "filterEnv": 1.0,
-        "level": 4.45,
+        "level": 7.99,
         "release": 0.15,
         "sustain": 0.15,
         "voices1": 5.0,
         "wave1": 0.0
-      }
+      },
+      "group": "strings"
     },
     {
       "id": "strings.pizzicato",
@@ -7228,9 +13670,10 @@
         "bright": 0.4,
         "damp": 0.8,
         "decay": 0.35,
-        "level": 2.06,
+        "level": 4.43,
         "model": 0.0
-      }
+      },
+      "group": "strings"
     },
     {
       "id": "strings.chelo",
@@ -7248,7 +13691,7 @@
         "attack": 0.09,
         "cutoff": 1400.0,
         "glide": 0.04,
-        "level": 0.18,
+        "level": -4.31,
         "lfo1Delay": 0.25,
         "lfo1Pitch": 12.0,
         "lfo1Rate": 5.5,
@@ -7259,7 +13702,8 @@
         "sustain": 0.9,
         "wave1": 0.0,
         "wave2": 1.0
-      }
+      },
+      "group": "strings"
     },
     {
       "id": "strings.tremolo",
@@ -7285,7 +13729,8 @@
         "sustain": 0.9,
         "voices1": 5.0,
         "wave1": 0.0
-      }
+      },
+      "group": "strings"
     },
     {
       "id": "fx.subida-de-ruido",
@@ -7303,7 +13748,8 @@
         "decay": 0.8,
         "level": -2.93,
         "model": 16.0
-      }
+      },
+      "group": "fx"
     },
     {
       "id": "fx.impacto",
@@ -7320,7 +13766,8 @@
       "params": {
         "level": -5.38,
         "model": 15.0
-      }
+      },
+      "group": "fx"
     },
     {
       "id": "fx.barrido-arriba",
@@ -7347,7 +13794,8 @@
         "release": 0.3,
         "reso": 0.5,
         "sustain": 1.0
-      }
+      },
+      "group": "fx"
     },
     {
       "id": "fx.barrido-abajo",
@@ -7374,7 +13822,8 @@
         "noise": 1.0,
         "release": 1.0,
         "sustain": 0.0
-      }
+      },
+      "group": "fx"
     },
     {
       "id": "fx.caida-de-tono",
@@ -7397,7 +13846,8 @@
         "sustain": 0.0,
         "voices1": 3.0,
         "wave1": 0.0
-      }
+      },
+      "group": "fx"
     },
     {
       "id": "fx.laser",
@@ -7420,7 +13870,8 @@
         "release": 0.08,
         "sustain": 0.0,
         "wave1": 1.0
-      }
+      },
+      "group": "fx"
     },
     {
       "id": "fx.subida-de-tono",
@@ -7448,7 +13899,8 @@
         "sustain": 1.0,
         "voices1": 5.0,
         "wave1": 0.0
-      }
+      },
+      "group": "fx"
     },
     {
       "id": "fx.viento",
@@ -7476,7 +13928,8 @@
         "release": 2.0,
         "reso": 0.35,
         "sustain": 1.0
-      }
+      },
+      "group": "fx"
     },
     {
       "id": "fx.golpe-grave",
@@ -7498,7 +13951,8 @@
         "model": 0.0,
         "punch": 0.3,
         "tune": -7.0
-      }
+      },
+      "group": "fx"
     }
   ]
 }

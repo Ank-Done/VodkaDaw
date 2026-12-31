@@ -56,7 +56,7 @@ pub enum Hear {
 
 /// A project of one note, to hear what a preset sounds like before it is put on a channel. A drum is heard as it was
 /// made, whatever the note: a channel that gets it has that note as its root.
-fn one_note(kind: &str, preset: &str, params: &std::collections::BTreeMap<String, f32>, note: u8, long: u32) -> Project {
+pub fn one_note(kind: &str, preset: &str, pack: Option<&str>, params: &std::collections::BTreeMap<String, f32>, note: u8, long: u32) -> Project {
     let bar = 4 * vodkadaw_engine::model::PPQ;
     Project {
         format: 1,
@@ -66,7 +66,7 @@ fn one_note(kind: &str, preset: &str, params: &std::collections::BTreeMap<String
         beats_per_bar: 4,
         swing: 0.0,
         key: None,
-        channels: vec![Channel { id: 1, name: String::new(), color: "#888888".into(), instrument: Instrument { kind: kind.into(), params: params.clone(), sample: None, preset: (!preset.is_empty()).then(|| preset.into()) }, volume_db: 0.0, pan: 0.0, mute: false, solo: false, strip: 0, root: if kind == "drum" { note } else { 60 }, choke: 0, hole: false }],
+        channels: vec![Channel { id: 1, name: String::new(), color: "#888888".into(), instrument: Instrument { kind: kind.into(), params: params.clone(), sample: None, preset: (!preset.is_empty()).then(|| preset.into()), pack: pack.map(str::to_string) }, volume_db: 0.0, pan: 0.0, mute: false, solo: false, strip: 0, root: if kind == "drum" { note } else { 60 }, choke: 0, hole: false }],
         patterns: vec![Pattern { id: 1, name: String::new(), color: "#888888".into(), len: bar, parts: [(1, vec![Note { t: 0, d: long.min(bar), n: note.min(127), v: 0.8, p: 0.0, glide: false }])].into() }],
         playlist: Playlist { lanes: vec![Lane { name: String::new(), mute: false }], clips: vec![Clip { id: 1, lane: 0, at: 0, len: bar, from: 0, mute: false, what: ClipWhat::Pattern { pattern: 1 } }] },
         automations: Vec::new(),
@@ -94,13 +94,13 @@ pub fn hear_unit(rate: f32, kind: &str, note: u8) -> Said<vodkadaw_engine::Sound
         return Err(say("Este instrumento no está en el programa.", "This instrument is not in the program."));
     }
     let long = held_beats(kind, &[]) * vodkadaw_engine::model::PPQ;
-    Ok(vodkadaw_engine::render(&one_note(kind, "", &Default::default(), note, long), &vodkadaw_engine::Bank::new(), rate, None, None, &mut |_| true))
+    Ok(vodkadaw_engine::render(&one_note(kind, "", None, &Default::default(), note, long), &vodkadaw_engine::Bank::new(), rate, None, None, &mut |_| true))
 }
 
 pub fn hear_preset(rate: f32, preset: &str, note: u8) -> Said<vodkadaw_engine::Sound> {
     let all = catalog();
     let found = all.presets.iter().find(|p| p.id == preset).ok_or_else(|| say("Este sonido ya no está en el programa.", "This sound is not in the program any more."))?;
-    Ok(vodkadaw_engine::render(&one_note(&found.kind, &found.id, &found.params, note, held_beats(&found.kind, &found.tags) * vodkadaw_engine::model::PPQ), &vodkadaw_engine::Bank::new(), rate, None, None, &mut |_| true))
+    Ok(vodkadaw_engine::render(&one_note(&found.kind, &found.id, found.pack.as_deref(), &found.params, note, held_beats(&found.kind, &found.tags) * vodkadaw_engine::model::PPQ), &vodkadaw_engine::Bank::new(), rate, None, None, &mut |_| true))
 }
 
 /// Text that came in a header of a request, where only plain letters travel: the page writes each byte of

@@ -84,6 +84,28 @@ pub struct Preset {
     pub tags: Vec<String>,
     #[serde(default)]
     pub params: std::collections::BTreeMap<String, f32>,
+    /// Where a musician looks for it: the id of a `Group` of the catalog, like "drums.kicks" or "bass.sub".
+    #[serde(default)]
+    pub group: String,
+    /// The pack of recordings it plays (`multi` only). The channel made from it carries the same id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pack: Option<String>,
+    /// Who made its recordings, their licence and where they come from, to show with the sound.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credit: Option<String>,
+}
+/// A shelf of the sound browser. An id with a dot is a shelf inside another one: "drums.kicks" stands in "drums".
+/// The order of the catalog's list is the order the screens show.
+#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
+pub struct Group {
+    pub id: String,
+    pub name: TextIn,
+}
+impl Group {
+    /// The shelf it stands in, if any.
+    pub fn parent(&self) -> Option<&str> {
+        self.id.rsplit_once('.').map(|(parent, _)| parent)
+    }
 }
 /// `Text` as it stands in the preset files.
 #[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
@@ -95,6 +117,8 @@ pub struct TextIn {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Catalog {
     pub units: Vec<Unit>,
+    /// The shelves the presets are sorted into, in the order to show them.
+    pub groups: Vec<Group>,
     pub presets: Vec<Preset>,
 }
 impl Catalog {

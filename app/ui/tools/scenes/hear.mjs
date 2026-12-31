@@ -4,10 +4,13 @@ export default async ({ page, shot, sleep, project, check, calls }) => {
   const before = (await project()).channels.length
   await page.locator('button:has-text("Add instrument"), button:has-text("Agregar instrumento")').first().click()
   const item = text => page.locator('.menu-item', { hasText: text }).first()
-  await item(/^(Synth|Sintetizador)/).hover()
+  // Sounds stand on shelves: Bass, then the kind of bass, then the sounds.
+  await item(/^(Bass|Bajos)/).hover()
   await sleep(200)
-  check('the name of an instrument alone plays nothing', (await heard()).length === 0)
-  const rows = page.locator('.menu').nth(1).locator('.menu-item')
+  await page.locator('.menu').nth(1).locator('.menu-item').first().hover()
+  await sleep(200)
+  check('the name of a shelf alone plays nothing', (await heard()).length === 0)
+  const rows = page.locator('.menu').nth(2).locator('.menu-item')
   await rows.nth(0).hover()
   await sleep(260)
   const first = await heard()

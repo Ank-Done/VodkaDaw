@@ -60,7 +60,12 @@ pub fn latency(kind: &str, rate: f32) -> usize {
 
 /// A new instrument of a kind of the catalog, with every parameter at its default.
 pub fn instrument(kind: &str, rate: f32, sample: Option<Arc<Sound>>) -> Option<Box<dyn Instrument>> {
-    instr::make(kind, rate, sample)
+    instr::make(kind, rate, sample, None)
+}
+
+/// The same for an instrument that plays a pack of recordings (`multi`).
+pub fn instrument_from(kind: &str, rate: f32, sample: Option<Arc<Sound>>, pack: Option<Arc<crate::pack::Pack>>) -> Option<Box<dyn Instrument>> {
+    instr::make(kind, rate, sample, pack)
 }
 
 pub fn effect(kind: &str, rate: f32) -> Option<Box<dyn Effect>> {

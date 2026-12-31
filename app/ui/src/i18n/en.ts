@@ -641,4 +641,18 @@ export const en = {
   'tag.latin': 'latin',
   'tag.synthwave': 'synthwave',
   'tag.orchestral': 'orchestral',
+  // ---- the shelves of sounds and the packs of recordings ----
+  'add.kits': 'Drum kits',
+  'add.wholeKit': 'The whole kit: {n} drums',
+  'add.plainTitle': 'Empty instruments',
+  'browser.noneFound': 'No sound fits. Try one word: kick, bass, pad, warm, flute ...',
+  'browser.recorded': 'recorded',
+  'browser.credit': 'Recordings: {credit}',
+  'browser.packHint': 'A real instrument, recorded. {credit}. Click to hear, double click or drag to add',
+  'kit.acustico': 'Acoustic kit',
+  'kit.rock': 'Rock kit',
+  'kit.electro': 'Electro kit',
+  'kit.afro': 'Afro kit',
+  'kit.urbano': 'Latin urban kit',
+  'kit.jazz': 'Jazz kit',
 } as const

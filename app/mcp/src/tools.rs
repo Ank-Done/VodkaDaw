@@ -63,7 +63,7 @@ impl Tools {
                 "swing": n("For new: 0 to 1."),
                 "beats_per_bar": n("For new: 2 to 7. Default 4."),
             }), &["action"], false),
-            tool("vodka_look", "VodkaDaw: look at the song", "See what is there, as short text. what \"song\": everything in brief (channels, patterns, the playlist bar by bar). \"pattern\": one pattern's notes, in the notation vodka_write takes. \"mixer\": strips, effects, sends, automation. \"playlist\": the arrangement. \"channel\": one instrument's knobs with their ranges. \"sounds\": the instruments, effects, drum kits and presets VodkaDaw has; with \"filter\" (bass, pad, dark, house, kick, reverb ...) the presets that fit, or an effect's parameters.", json!({
+            tool("vodka_look", "VodkaDaw: look at the song", "See what is there, as short text. what \"song\": everything in brief (channels, patterns, the playlist bar by bar). \"pattern\": one pattern's notes, in the notation vodka_write takes. \"mixer\": strips, effects, sends, automation. \"playlist\": the arrangement. \"channel\": one instrument's knobs with their ranges. \"sounds\": the instruments, effects, drum kits and presets VodkaDaw has; with \"filter\" (kicks, bass, pads, dark, house, sax, reverb ...) the presets that fit, by group, name, mood or style, or an effect's parameters.", json!({
                 "what": { "type": "string", "enum": ["song", "pattern", "mixer", "playlist", "channel", "sounds"] },
                 "name": s("For pattern and channel: which one."),
                 "filter": s("For sounds: words that all must fit, like \"bass dark\" or \"kit\" or \"comp\"."),
@@ -72,7 +72,7 @@ impl Tools {
                 "name": s("The title."), "bpm": n("40 to 300."), "key": s("Like \"A minor\"; \"none\" for no key. Scales: major, minor, harmonicMinor, dorian, phrygian, lydian, mixolydian, pentatonicMajor, pentatonicMinor, blues."),
                 "swing": n("0 straight, 0.3 to 0.6 a shuffle, 1 triplets. Every second sixteenth comes later."), "beats_per_bar": n("2 to 7."), "preview_bar": n("The bar from which the games preview the song: the first bar of its best part."),
             }), &[], false),
-            tool("vodka_instrument", "VodkaDaw: instruments", "Add, change or remove a channel: one instrument with its place in the mix. Add from a preset (find ids with vodka_look, what \"sounds\"), a whole drum kit at once (kit: house, techno, trap, dnb, breaks, lofi, latin, basico), or a plain instrument by kind. Changing the preset keeps the notes. Route channels to named strips (\"Drums\", \"Bass\", \"Pads\") so they can be mixed as groups: a strip that does not exist is made.", json!({
+            tool("vodka_instrument", "VodkaDaw: instruments", "Add, change or remove a channel: one instrument with its place in the mix. Add from a preset (find ids with vodka_look, what \"sounds\"), a whole drum kit at once (kit: house, techno, trap, dnb, breaks, lofi, latin, basico, acustico, rock, electro, afro, urbano, jazz), or a plain instrument by kind. Changing the preset keeps the notes. Route channels to named strips (\"Drums\", \"Bass\", \"Pads\") so they can be mixed as groups: a strip that does not exist is made.", json!({
                 "action": { "type": "string", "enum": ["add", "change", "remove"], "description": "Default add." },
                 "channel": s("For change and remove: which channel. For add: its name (or use \"name\")."),
                 "name": s("The channel's name; for change: a new name."),

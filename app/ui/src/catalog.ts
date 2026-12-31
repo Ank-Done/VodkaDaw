@@ -35,13 +35,26 @@ export interface PresetInfo {
   name: Words
   tags: string[]
   params: Record<string, number>
+  /** The shelf it stands on: the id of a group of the catalog, like "drums.kicks". Empty when the engine named none. */
+  group: string
+  /** The pack of recordings it plays; a channel made from it carries the same id. */
+  pack?: string
+  /** Who made its recordings and under which licence, to show with the sound. */
+  credit?: string
+}
+/** A shelf of sounds. An id with a dot stands inside another shelf: "drums.kicks" in "drums". */
+export interface GroupInfo {
+  id: string
+  name: Words
 }
 /** Whether an instrument is set to one note at a time. Only the synth has that choice. */
 export const oneNote = (i: { kind: string; params: Record<string, number> }): boolean => i.kind === 'synth' && Math.round(i.params.mode ?? 0) > 0
 /** The key on which a sound is judged and starts: middle C, and for a bass the C two octaves below. */
-export const homeNote = (p: PresetInfo): number => (p.tags.includes('bass') ? 36 : 60)
+export const homeNote = (p: PresetInfo): number => (p.tags.includes('bass') || p.group.split('.')[0] === 'bass' ? 36 : 60)
 export interface Catalog {
   units: UnitInfo[]
+  /** The shelves, in the order to show them. */
+  groups: GroupInfo[]
   presets: PresetInfo[]
 }
 
@@ -59,7 +72,7 @@ const fin = (v: unknown, def: number): number => (typeof v === 'number' && Numbe
 
 // The engine's catalog is written by another hand and may arrive as { units } or as { instruments, effects }.
 // Both are read, and anything odd in it costs one knob, never the whole screen.
-const INSTRUMENTS = ['drum', 'synth', 'fm', 'pluck', 'organ', 'choir', 'sampler']
+const INSTRUMENTS = ['drum', 'synth', 'fm', 'pluck', 'organ', 'choir', 'sampler', 'multi']
 export function readCatalog(raw: unknown): Catalog {
   const src = isObj(raw) ? raw : {}
   const rows: [unknown, string | null][] = [
@@ -95,12 +108,51 @@ export function readCatalog(raw: unknown): Catalog {
     if (!isObj(p) || typeof p.id !== 'string' || typeof p.kind !== 'string') continue
     const params: Record<string, number> = {}
     if (isObj(p.params)) for (const [k, v] of Object.entries(p.params)) if (typeof v === 'number' && Number.isFinite(v)) params[k] = v
-    presets.push({ id: p.id, kind: p.kind, name: words(p.name, p.id), tags: Array.isArray(p.tags) ? p.tags.filter((t): t is string => typeof t === 'string') : [], params })
+    const pack = { ...(typeof p.pack === 'string' && p.pack ? { pack: p.pack } : {}), ...(typeof p.credit === 'string' && p.credit ? { credit: p.credit } : {}) }
+    presets.push({ id: p.id, kind: p.kind, name: words(p.name, p.id), tags: Array.isArray(p.tags) ? p.tags.filter((t): t is string => typeof t === 'string') : [], params, group: typeof p.group === 'string' ? p.group : '', ...pack })
   }
-  return { units, presets }
+  const groups: GroupInfo[] = []
+  for (const g of Array.isArray(src.groups) ? src.groups : []) if (isObj(g) && typeof g.id === 'string' && g.id && !groups.some(x => x.id === g.id)) groups.push({ id: g.id, name: words(g.name, g.id) })
+  // A sound on a shelf nobody described still has to be found: the shelf is shown under its id, after the others.
+  for (const p of presets) for (const id of [p.group.split('.')[0]!, p.group]) if (id && !groups.some(g => g.id === id)) groups.push({ id, name: { es: id, en: id } })
+  return { units, groups, presets }
 }
 
-export const EMPTY_CATALOG: Catalog = { units: [], presets: [] }
+export const EMPTY_CATALOG: Catalog = { units: [], groups: [], presets: [] }
+
+// ---- the shelves of sounds ----
+/** The drum kit a sound is a piece of, as its tag says it ("kit:house"), if any. */
+export const kitOf = (p: PresetInfo): string | undefined => p.tags.find(x => x.startsWith('kit:'))
+/** The kits, in the order their first pieces stand in the catalog. */
+export const kitsOf = (c: Catalog): string[] => [...new Set(c.presets.flatMap(p => p.tags.filter(x => x.startsWith('kit:'))))]
+/** The shelf a shelf stands in. */
+export const parentOf = (id: string): string | null => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : null)
+/** The sounds of one shelf, without those of the shelves inside it. */
+export const soundsOf = (c: Catalog, group: string): PresetInfo[] => c.presets.filter(p => p.group === group)
+/** The shelves that hold a sound, each with the shelves inside it that do. Empty shelves are not shown. */
+export function shelvesOf(c: Catalog): { group: GroupInfo; inside: GroupInfo[] }[] {
+  const used = new Set(c.presets.map(p => p.group))
+  return c.groups.filter(g => !parentOf(g.id)).map(group => ({ group, inside: c.groups.filter(g => parentOf(g.id) === group.id && used.has(g.id)) })).filter(s => used.has(s.group.id) || s.inside.length > 0)
+}
+/** Whether every word typed is in the sound's name, its tags or the names of its shelves, in either language. */
+export function soundFits(c: Catalog, p: PresetInfo, typed: string): boolean {
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return true
+  const shelves = [p.group, parentOf(p.group)].map(id => c.groups.find(g => g.id === id)).flatMap(g => (g ? [g.name.es, g.name.en] : []))
+  const text = [p.name.es, p.name.en, ...p.tags, ...shelves].join(' ').toLowerCase()
+  return words.every(w => text.includes(w))
+}
+/**
+ * The sounds to change to from a channel's sound: its shelf, whatever instrument makes them, so that a kick stays among
+ * kicks and a pad among pads. The pieces of other drum kits are left out (a shelf of kicks would be twice as long); the
+ * channel's own kit stays. A sound without a shelf falls back to the other sounds of its instrument.
+ */
+export function soundsLike(c: Catalog, ins: { kind: string; preset?: string }): PresetInfo[] {
+  const now = c.presets.find(p => p.id === ins.preset)
+  if (!now?.group) return c.presets.filter(p => p.kind === ins.kind)
+  const kit = kitOf(now)
+  return c.presets.filter(p => p.group === now.group && (p.id === now.id || !kitOf(p) || kitOf(p) === kit))
+}
 export const unitOf = (c: Catalog, kind: string): UnitInfo | undefined => c.units.find(u => u.kind === kind)
 export const instrumentsOf = (c: Catalog): UnitInfo[] => c.units.filter(u => u.group === 'instrument')
 export const effectsOf = (c: Catalog): UnitInfo[] => c.units.filter(u => u.group === 'effect')

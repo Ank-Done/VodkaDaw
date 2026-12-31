@@ -72,6 +72,8 @@ export interface Instrument {
   sample?: number
   /** Which preset it started from, for the display. */
   preset?: string
+  /** The pack of recordings a "multi" instrument plays, by its id. */
+  pack?: string
 }
 
 /** A piece of music for any number of channels. It is as long as `len`, whatever stands in it. */

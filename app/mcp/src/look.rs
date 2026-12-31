@@ -185,32 +185,34 @@ pub fn sounds(args: &Value) -> String {
         for u in catalog::units().iter().filter(|u| u.group == "effect") {
             out.push_str(&format!("  {}: {} Parameters: {}.\n", u.kind, u.what.en, u.params.iter().map(|x| x.id).collect::<Vec<_>>().join(", ")));
         }
-        let mut families: Vec<(String, usize)> = Vec::new();
-        for preset in presets() {
-            let family = preset.id.split('.').next().unwrap_or_default().to_string();
-            match families.iter_mut().find(|f| f.0 == family) {
-                Some(found) => found.1 += 1,
-                None => families.push((family, 1)),
-            }
-        }
-        out.push_str(&format!("Presets, {} in all, by family: {}.\n", presets().len(), families.iter().map(|(f, n)| format!("{f} {n}")).collect::<Vec<_>>().join(", ")));
+        // The shelves a musician looks on, as the catalog names them: "drums.kicks 28" is a filter that works.
+        let shelves: Vec<String> = vodkadaw_engine::units::presets::groups().iter().filter_map(|g| {
+            let n = presets().iter().filter(|x| x.group == g.id).count();
+            (n > 0).then(|| format!("{} ({}) {n}", g.id, g.name.en))
+        }).collect();
+        out.push_str(&format!("Presets, {} in all, by group: {}.\n", presets().len(), shelves.join(", ")));
         let mut kits: Vec<&str> = presets().iter().flat_map(|x| x.tags.iter()).filter_map(|t| t.strip_prefix("kit:")).collect();
         kits.sort_unstable();
         kits.dedup();
         out.push_str(&format!("Drum kits (vodka_instrument with kit): {}.\n", kits.join(", ")));
-        out.push_str("List presets with a filter: a family (bass, lead, pad, pluck, keys, bell, brass, strings, organ, choir, fx, drum, kit), a mood (dark, bright, warm, soft, hard, calm, dreamy, wide, retro) or a style (house, techno, trap, dnb, lofi, synthwave, latin, orchestral).\n");
+        out.push_str("List presets with a filter: a group or a part of its name (kicks, drums.snares, bass, pads, sax), a mood (dark, bright, warm, soft, hard, calm, dreamy, wide, retro) or a style (house, techno, trap, dnb, lofi, synthwave, latin, orchestral). Spanish names work too.\n");
         return out;
     }
     let fits = |hay: &str| words.iter().all(|w| hay.contains(w.as_str()));
     // A word that is a family ("bass") brings that family first, then what only mentions the word (a kit "drum and bass").
     let family_of = |id: &str| id.split('.').next().unwrap_or_default().to_string();
-    let mut found: Vec<_> = presets().iter().filter(|x| fits(&format!("{} {} {} {}", x.id, x.name.en.to_lowercase(), x.kind, x.tags.join(" ")))).collect();
-    found.sort_by_key(|x| !words.contains(&family_of(&x.id)));
-    let found: Vec<String> = found.iter().map(|x| format!("  {}: {} ({}; {})", x.id, x.name.en, x.kind, x.tags.join(", "))).collect();
+    let groups = vodkadaw_engine::units::presets::groups();
+    // The names of a preset's shelf and of the shelf that one stands in, in both languages: "kicks", "bombos", "drums".
+    let shelf = |id: &str| -> String {
+        groups.iter().filter(|g| g.id == id || id.strip_prefix(g.id.as_str()).is_some_and(|rest| rest.starts_with('.'))).map(|g| format!("{} {} {}", g.id, g.name.en, g.name.es)).collect::<Vec<_>>().join(" ").to_lowercase()
+    };
+    let mut found: Vec<_> = presets().iter().filter(|x| fits(&format!("{} {} {} {} {} {}", x.id, x.name.en.to_lowercase(), x.name.es.to_lowercase(), x.kind, x.tags.join(" "), shelf(&x.group)))).collect();
+    found.sort_by_key(|x| !(words.contains(&family_of(&x.id)) || words.iter().any(|w| x.group == *w || x.group.split('.').any(|part| part == w))));
+    let found: Vec<String> = found.iter().map(|x| format!("  {}: {} ({}; {}; {}{})", x.id, x.name.en, x.kind, x.group, x.tags.join(", "), x.credit.as_ref().map_or(String::new(), |c| format!("; recordings: {c}")))).collect();
     if found.is_empty() {
-        out.push_str(&format!("No preset fits \"{}\". Try one word: a family (bass, pad, lead, keys, drum), a mood (dark, warm, bright) or a style (house, trap, lofi). Instruments: {}.\n", words.join(" "), kinds("instrument")));
+        out.push_str(&format!("No preset fits \"{}\". Try one word: a group (kicks, bass, pads, keys, strings), a mood (dark, warm, bright) or a style (house, trap, lofi). Instruments: {}.\n", words.join(" "), kinds("instrument")));
     } else {
-        out.push_str(&format!("{} presets (id: name (instrument; tags)). Add one with vodka_instrument, preset: its id.\n{}\n", found.len(), found.join("\n")));
+        out.push_str(&format!("{} presets (id: name (instrument; group; tags)). Add one with vodka_instrument, preset: its id.\n{}\n", found.len(), found.join("\n")));
     }
     for u in catalog::units().iter().filter(|u| words.iter().any(|w| u.kind == w.as_str())) {
         out.push_str(&format!("{} {}: {} Parameters (id: range, default):\n", u.group, u.kind, u.what.en));

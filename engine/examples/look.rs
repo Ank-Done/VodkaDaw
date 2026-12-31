@@ -18,7 +18,7 @@ fn project() -> Project {
 fn channel(id: u32, kind: &str, params: &[(&str, f32)]) -> Channel {
     Channel {
         id, name: format!("{kind} {id}"), color: String::new(),
-        instrument: Instrument { kind: kind.into(), params: params.iter().map(|(k, v)| (k.to_string(), *v)).collect(), sample: None, preset: None },
+        instrument: Instrument { kind: kind.into(), params: params.iter().map(|(k, v)| (k.to_string(), *v)).collect(), sample: None, preset: None, pack: None },
         volume_db: 0.0, pan: 0.0, mute: false, solo: false, strip: 0, root: 60, choke: 0, hole: false,
     }
 }

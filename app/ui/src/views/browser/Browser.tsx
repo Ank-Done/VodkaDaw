@@ -1,9 +1,9 @@
-// The left side: sounds to pick from. Presets by instrument and mood, the drum kit, the sound files of your
-// folders, your projects. One click lets a sound be heard, a double click or a drag puts it into the song.
-import { type DragEvent, type JSX, useEffect, useMemo, useState } from 'react'
-import { addFromPreset, addOfKind, hearPreset, hearUnit, usePreset } from '../../app/commands'
+// The left side: sounds to pick from. The sounds stand on shelves the way a musician looks for them (kicks, basses,
+// pads ...), with the drum kits first; then the sound files of your folders, and your projects. One click lets a sound be heard, a double click or a drag puts it into the song.
+import { type DragEvent, type JSX, useEffect, useMemo, useState, Fragment } from 'react'
+import { addFromPreset, addKit, addOfKind, hearPreset, hearUnit, kitName, usePreset } from '../../app/commands'
 import { type BrowseEntry, type FileEntry, bridge } from '../../bridge'
-import { type PresetInfo, instrumentsOf } from '../../catalog'
+import { type PresetInfo, instrumentsOf, kitOf, kitsOf, shelvesOf, soundFits, soundsOf } from '../../catalog'
 import { type Key as WordKey, useT } from '../../i18n'
 import { en } from '../../i18n/en'
 import { Icon } from '../../look/icons'
@@ -15,9 +15,13 @@ import { edit, project } from '../../store/doc'
 import { openProject, newProject } from '../../store/files'
 import { keepPeaks } from '../../store/peaks'
 import { focusChannel, setUi, showView, toast, ui, useUi } from '../../store/ui'
+import './browser.css'
 
 export const PRESET_MIME = 'application/x-vodkadaw-preset'
 type Tab = 'sounds' | 'files' | 'projects'
+
+/** Tags that say what kind of instrument a sound is. The shelves say that now, so they are no mood to filter by. */
+const KINDS = ['drums', 'percussion', 'bass', 'lead', 'pad', 'pluck', 'keys', 'bell', 'mallet', 'organ', 'choir', 'brass', 'strings', 'fx']
 
 function Sounds(): JSX.Element {
   const t = useT()
@@ -26,16 +30,22 @@ function Sounds(): JSX.Element {
   const channel = useUi(s => s.channel)
   const [find, setFind] = useState('')
   const [mood, setMood] = useState<string | null>(null)
-  const [shut, setShut] = useState<ReadonlySet<string>>(new Set())
+  // With some four hundred sounds everything open would be one endless list: a shelf opens when it is asked for.
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set(['drums']))
   const [heard, setHeard] = useState<string | null>(null)
-  // Tags that say how a sound feels or what it is for; "kit:…" only groups drums and is no mood.
-  const moods = useMemo(() => [...new Set(catalog.presets.flatMap(p => p.tags.filter(x => !x.includes(':'))))].sort(), [catalog])
-  const word = find.trim().toLowerCase()
-  const match = (p: PresetInfo) => (!mood || p.tags.includes(mood)) && (!word || p.name[lang].toLowerCase().includes(word) || p.name.en.toLowerCase().includes(word) || p.tags.some(x => x.includes(word)))
-  // Drum kits are presets that share a tag "kit:<name>"; each kit is one row that adds all its drums.
-  const kits = [...new Set(catalog.presets.flatMap(p => p.tags.filter(x => x.startsWith('kit:'))))]
-  const kitName = (tag: string) => { const k = `kit.${tag.slice(4)}` as WordKey; return k in en ? t(k) : tag.slice(4) }
+  // Tags that say how a sound feels or what music it is for; "kit:…" only groups drums and is no mood.
+  // A pack of recordings brings words of its own to be found by ("violin", "bowed"): the search knows them, but only
+  // the moods this program has words for become buttons.
+  const moods = useMemo(() => [...new Set(catalog.presets.flatMap(p => p.tags.filter(x => !x.includes(':') && !KINDS.includes(x) && `tag.${x}` in en)))].sort(), [catalog])
+  const shelves = useMemo(() => shelvesOf(catalog), [catalog])
+  const word = find.trim()
+  const sifting = !!word || !!mood
+  // On a shelf the sounds that stand alone come first, the pieces of the drum kits after them.
+  const sorted = (list: PresetInfo[]) => [...list.filter(p => !kitOf(p)), ...list.filter(p => kitOf(p))]
+  const match = (p: PresetInfo) => (!mood || p.tags.includes(mood)) && soundFits(catalog, p, word)
+  const kits = kitsOf(catalog)
   const tagName = (tag: string) => { const k = `tag.${tag}` as WordKey; return k in en ? t(k) : tag }
+  const flip = (id: string) => setOpen(x => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
   const hear = (p: PresetInfo) => { setHeard(p.id); hearPreset(p) }
   const menu = (e: React.MouseEvent, p: PresetInfo) => {
@@ -46,40 +56,69 @@ function Sounds(): JSX.Element {
       { label: t('browser.useOn', { name: now?.name ?? '' }), disabled: !now, run: () => now && usePreset(now.id, p) },
     ])
   }
-  const addKit = (tag: string) => { let last: number | null = null; for (const p of catalog.presets.filter(x => x.tags.includes(tag))) last = addFromPreset(p, false) ?? last; if (last) { focusChannel(last); showView('steps') } }
+  const row = (p: PresetInfo, deep: boolean) => (
+    <Fragment key={p.id}>
+      <div className={`list-row${deep ? ' deep' : ''}${heard === p.id ? ' on' : ''}`} draggable data-hint={p.credit ? t('browser.packHint', { credit: p.credit }) : t('browser.presetHint')} onClick={() => hear(p)} onDoubleClick={() => addFromPreset(p)} onContextMenu={e => menu(e, p)}
+        onDragStart={e => { e.dataTransfer.setData(PRESET_MIME, p.id); e.dataTransfer.effectAllowed = 'copy' }}>
+        <span className="cut grow">{p.name[lang]}</span>{p.pack && <span className="dim">{t('browser.recorded')}</span>}
+      </div>
+      {/* Who recorded a real instrument and under which licence: said where the sound is chosen, as some licences ask. */}
+      {p.credit && heard === p.id && <p className={`credit${deep ? ' deep' : ''}`}>{t('browser.credit', { credit: p.credit })}</p>}
+    </Fragment>
+  )
+  const plain = instrumentsOf(catalog).filter(u => u.kind !== 'multi')
+  let found = 0
 
   return (
     <>
       <div className="find"><Icon name="search" size={13} /><input className="field" value={find} placeholder={t('browser.find')} onChange={e => setFind(e.target.value)} onKeyDown={e => e.stopPropagation()} />{find && <IconBtn icon="close" small hint={t('browser.clear')} onClick={() => setFind('')} />}</div>
       <div className="moods">{moods.map(m => <button key={m} className={`tag${mood === m ? ' on' : ''}`} aria-pressed={mood === m} onClick={() => setMood(mood === m ? null : m)}>{tagName(m)}</button>)}</div>
       <div className="scroll">
-        {!word && !mood && kits.length > 0 && (
+        {!sifting && kits.length > 0 && (
           <section>
-            <button className="list-head" aria-expanded={!shut.has('kits')} data-hint={t('browser.kitHint')} onClick={() => setShut(x => { const n = new Set(x); if (n.has('kits')) n.delete('kits'); else n.add('kits'); return n })}>
-              <Icon name={shut.has('kits') ? 'right' : 'down'} size={10} /><span className="grow">{t('browser.kits')}</span><span className="dim">{kits.length}</span>
+            <button className="list-head" aria-expanded={open.has('kits')} data-hint={t('browser.kitHint')} onClick={() => flip('kits')}>
+              <Icon name={open.has('kits') ? 'down' : 'right'} size={10} /><span className="grow">{t('browser.kits')}</span><span className="dim">{kits.length}</span>
             </button>
-            {!shut.has('kits') && kits.map(k => <div key={k} className="list-row" data-hint={t('browser.kitHint')} onDoubleClick={() => addKit(k)}><Icon name="grid" size={13} /><span className="cut grow">{kitName(k)}</span><span className="dim">{catalog.presets.filter(p => p.tags.includes(k)).length}</span></div>)}
+            {open.has('kits') && kits.map(k => <div key={k} className="list-row" data-hint={t('browser.kitHint')} onDoubleClick={() => addKit(k)}><Icon name="grid" size={13} /><span className="cut grow">{kitName(k)}</span><span className="dim">{catalog.presets.filter(p => p.tags.includes(k)).length}</span></div>)}
           </section>
         )}
-        {instrumentsOf(catalog).map(unit => {
-          const list = catalog.presets.filter(p => p.kind === unit.kind && match(p))
-          if (!list.length && (word || mood)) return null
-          const open = !shut.has(unit.kind) || !!word
+        {shelves.map(({ group, inside }) => {
+          const own = sorted(soundsOf(catalog, group.id).filter(match))
+          const parts = inside.map(g => ({ g, list: sorted(soundsOf(catalog, g.id).filter(match)) })).filter(x => x.list.length > 0)
+          const count = own.length + parts.reduce((n, x) => n + x.list.length, 0)
+          if (!count) return null
+          found += count
+          // While something is typed, every shelf that holds an answer shows it.
+          const shown = sifting || open.has(group.id)
           return (
-            <section key={unit.kind}>
-              <button className="list-head" aria-expanded={open} data-hint={unit.what[lang]} onClick={() => setShut(s => { const n = new Set(s); if (n.has(unit.kind)) n.delete(unit.kind); else n.add(unit.kind); return n })}>
-                <Icon name={open ? 'down' : 'right'} size={10} /><span className="grow">{unit.name[lang]}</span><span className="dim">{list.length || ''}</span>
+            <section key={group.id}>
+              <button className="list-head" aria-expanded={shown} onClick={() => flip(group.id)}>
+                <Icon name={shown ? 'down' : 'right'} size={10} /><span className="cut grow">{group.name[lang]}</span><span className="dim">{count}</span>
               </button>
-              {open && list.map(p => (
-                <div key={p.id} className={`list-row${heard === p.id ? ' on' : ''}`} draggable data-hint={t('browser.presetHint')} onClick={() => hear(p)} onDoubleClick={() => addFromPreset(p)} onContextMenu={e => menu(e, p)}
-                  onDragStart={e => { e.dataTransfer.setData(PRESET_MIME, p.id); e.dataTransfer.effectAllowed = 'copy' }}>
-                  <span className="cut grow">{p.name[lang]}</span>
-                </div>
-              ))}
-              {open && !word && !mood && <div className={`list-row dim${heard === unit.kind ? ' on' : ''}`} data-hint={t('browser.plainHint')} onDoubleClick={() => addOfKind(unit.kind)} onClick={() => { setHeard(unit.kind); if (unit.kind !== 'sampler') hearUnit(unit.kind) }}><span className="cut grow">{t('add.plain', { name: unit.name[lang] })}</span></div>}
+              {shown && own.map(p => row(p, false))}
+              {shown && parts.map(({ g, list }) => {
+                const inner = sifting || open.has(g.id)
+                return (
+                  <div key={g.id}>
+                    <button className="list-head sub" aria-expanded={inner} onClick={() => flip(g.id)}>
+                      <Icon name={inner ? 'down' : 'right'} size={10} /><span className="cut grow">{g.name[lang]}</span><span className="dim">{list.length}</span>
+                    </button>
+                    {inner && list.map(p => row(p, true))}
+                  </div>
+                )
+              })}
             </section>
           )
         })}
+        {sifting && found === 0 && catalog.units.length > 0 && <p className="what pad">{t('browser.noneFound')}</p>}
+        {!sifting && plain.length > 0 && (
+          <section>
+            <button className="list-head" aria-expanded={open.has('plain')} data-hint={t('browser.plainHint')} onClick={() => flip('plain')}>
+              <Icon name={open.has('plain') ? 'down' : 'right'} size={10} /><span className="cut grow">{t('add.plainTitle')}</span><span className="dim">{plain.length}</span>
+            </button>
+            {open.has('plain') && plain.map(unit => <div key={unit.kind} className={`list-row dim${heard === unit.kind ? ' on' : ''}`} data-hint={unit.what[lang]} onDoubleClick={() => addOfKind(unit.kind)} onClick={() => { setHeard(unit.kind); if (unit.kind !== 'sampler') hearUnit(unit.kind) }}><span className="cut grow">{unit.name[lang]}</span></div>)}
+          </section>
+        )}
         {!catalog.units.length && <p className="what pad">{t('add.none')}</p>}
       </div>
     </>

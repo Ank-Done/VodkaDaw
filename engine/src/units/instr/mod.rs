@@ -3,8 +3,10 @@ mod choir;
 mod drum;
 mod drum_kit;
 mod drum_metal;
+mod drum_modal;
 mod drum_noise;
 mod fm;
+mod multi;
 mod organ;
 mod pluck;
 mod sampler;
@@ -12,10 +14,11 @@ mod synth;
 mod synth_voice;
 
 use super::Instrument;
+use crate::pack::Pack;
 use crate::sound::Sound;
 use std::sync::Arc;
 
-pub(super) fn make(kind: &str, rate: f32, sample: Option<Arc<Sound>>) -> Option<Box<dyn Instrument>> {
+pub(super) fn make(kind: &str, rate: f32, sample: Option<Arc<Sound>>, pack: Option<Arc<Pack>>) -> Option<Box<dyn Instrument>> {
     // The wave tables are made here, off the sound thread, before the first note needs them.
     crate::dsp::osc::tables();
     Some(match kind {
@@ -26,6 +29,7 @@ pub(super) fn make(kind: &str, rate: f32, sample: Option<Arc<Sound>>) -> Option<
         "organ" => Box::new(organ::Organ::new(rate)),
         "choir" => Box::new(choir::Choir::new(rate)),
         "sampler" => Box::new(sampler::Sampler::new(rate, sample)),
+        "multi" => Box::new(multi::Multi::new(rate, pack)),
         _ => return None,
     })
 }

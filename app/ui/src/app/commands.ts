@@ -1,9 +1,10 @@
 // Things a person can ask for from more than one place: a menu, a key, a button, the browser. Each is one step of undo
 // and leaves the window looking at what it made.
 import { bridge } from '../bridge'
-import { type PresetInfo, homeNote, instrumentsOf, unitOf } from '../catalog'
-import { PALETTE, type Project, channelOf, colorAt, nextId, patternOf } from '../model'
-import { t, tr } from '../i18n'
+import { type Catalog, type PresetInfo, homeNote, instrumentsOf, kitOf, kitsOf, shelvesOf, soundsLike, soundsOf, unitOf } from '../catalog'
+import { type Channel, PALETTE, type Project, channelOf, colorAt, nextId, patternOf } from '../model'
+import { type Key, t, tr } from '../i18n'
+import { en } from '../i18n/en'
 import type { MenuItem } from '../look/Menu'
 import { addChannel, duplicateChannel, removeChannel, setChannel, setInstrument } from '../store/actions/channels'
 import { stripForChannel } from '../store/actions/mixer'
@@ -26,10 +27,13 @@ export function hearUnit(unit: string): () => void {
 
 const newest = (p: Project): number => p.channels.reduce((m, c) => Math.max(m, c.id), 0)
 
+/** A recorded instrument needs to know its pack of recordings: the newest channel gets it. */
+const packed = (p: Project, pack: string | undefined): Project => (pack ? { ...p, channels: p.channels.map((c, i) => (i === p.channels.length - 1 ? { ...c, instrument: { ...c.instrument, pack } } : c)) } : p)
+
 /** A new channel that plays a preset. It becomes the one in hand, and is heard once. */
 export function addFromPreset(preset: PresetInfo, sound = true): number | null {
   const lang = ui().lang
-  const ok = edit(t('undo.addChannel'), p => addChannel(p, { name: preset.name[lang], kind: preset.kind, params: { ...preset.params }, preset: preset.id, root: homeNote(preset) }))
+  const ok = edit(t('undo.addChannel'), p => packed(addChannel(p, { name: preset.name[lang], kind: preset.kind, params: { ...preset.params }, preset: preset.id, root: homeNote(preset) }), preset.pack))
   if (!ok) return null
   const id = newest(project())
   focusChannel(id)
@@ -52,21 +56,71 @@ export function usePreset(channel: number, preset: PresetInfo): void {
   // A channel still called after its old preset takes the new one's name; a name the person gave stays.
   const old = before.instrument.preset ? ui().catalog.presets.find(x => x.id === before.instrument.preset) : undefined
   const rename = !before.name || (old && (before.name === old.name.es || before.name === old.name.en))
-  edit(t('undo.preset'), p => setInstrument(p, channel, { kind: preset.kind, params: { ...preset.params }, preset: preset.id }, rename ? preset.name[lang] : undefined))
+  edit(t('undo.preset'), p => setInstrument(p, channel, { kind: preset.kind, params: { ...preset.params }, preset: preset.id, ...(preset.pack ? { pack: preset.pack } : {}) }, rename ? preset.name[lang] : undefined))
   ping(channel, before.root)
 }
 
-/** The list behind every "add an instrument" button: drums first, then each instrument with its presets. */
+/** A whole drum kit: each of its drums on a row of its own. The last one is in hand, and the step view shows them. */
+export function addKit(tag: string): void {
+  let last: number | null = null
+  for (const p of ui().catalog.presets.filter(x => x.tags.includes(tag))) last = addFromPreset(p, false) ?? last
+  if (last) { focusChannel(last); showView('steps') }
+}
+/** A kit's name: "kit:house" is the House kit. A kit without words of its own shows its tag. */
+export function kitName(tag: string): string {
+  const k = `kit.${tag.slice(4)}` as Key
+  return k in en ? t(k) : tag.slice(4)
+}
+
+/** A list of a menu never grows longer than a window of 720 px shows: 26 px a row. */
+const MENU_ROWS = 22
+/** Rows of a menu; a list too long for one menu is cut into parts named by their first and last sound. */
+function inParts(list: PresetInfo[], lang: 'es' | 'en', row: (x: PresetInfo) => MenuItem): MenuItem[] {
+  if (list.length <= MENU_ROWS) return list.map(row)
+  const parts: MenuItem[] = []
+  for (let i = 0; i < list.length; i += MENU_ROWS) {
+    const part = list.slice(i, i + MENU_ROWS)
+    parts.push({ label: `${part[0]!.name[lang]} … ${part[part.length - 1]!.name[lang]}`, sub: part.map(row) })
+  }
+  return parts
+}
+/** The sounds of a shelf as rows that add a channel. */
+const soundRows = (list: PresetInfo[], lang: 'es' | 'en'): MenuItem[] => inParts(list, lang, x => ({ label: x.name[lang], hear: () => hearPreset(x), run: () => addFromPreset(x) }))
+
+/** The list "Sound" of a channel: the sounds of the shelf its sound stands on, to change to. */
+export function soundMenu(c: Channel): MenuItem[] {
+  const { catalog, lang } = ui()
+  return inParts(soundsLike(catalog, c.instrument), lang, p => ({ label: p.name[lang], checked: p.id === c.instrument.preset, hear: () => hearPreset(p, c.root), run: () => usePreset(c.id, p) }))
+}
+/** In a menu a shelf lists the sounds that stand alone; the pieces of drum kits are found under their kit. */
+const alone = (c: Catalog, group: string): PresetInfo[] => soundsOf(c, group).filter(p => !kitOf(p))
+
+/**
+ * The list behind every "add an instrument" button, sorted the way a musician looks: the drum kits, then each shelf
+ * (drums by kind of drum, bass, keys ...), whatever instrument makes its sounds, and last the plain instruments.
+ */
 export function addMenu(): MenuItem[] {
   const { catalog, lang } = ui()
   const items: MenuItem[] = []
-  for (const unit of instrumentsOf(catalog)) {
-    const presets = catalog.presets.filter(x => x.kind === unit.kind)
-    items.push({ label: unit.name[lang], sub: [
-      ...presets.map((x): MenuItem => ({ label: x.name[lang], hear: () => hearPreset(x), run: () => addFromPreset(x) })),
-      ...(presets.length ? ['sep' as const] : []),
-      { label: t('add.plain', { name: unit.name[lang] }), hear: unit.kind === 'sampler' ? undefined : () => hearUnit(unit.kind), run: () => addOfKind(unit.kind) },
-    ] })
+  const kits = kitsOf(catalog)
+  if (kits.length) {
+    items.push({ label: t('add.kits'), sub: kits.map((tag): MenuItem => {
+      const pieces = catalog.presets.filter(x => x.tags.includes(tag))
+      return { label: kitName(tag), sub: [{ label: t('add.wholeKit', { n: pieces.length }), run: () => addKit(tag) }, 'sep', ...soundRows(pieces, lang)] }
+    }) })
+    items.push('sep')
+  }
+  for (const { group, inside } of shelvesOf(catalog)) {
+    const sub: MenuItem[] = [
+      ...soundRows(alone(catalog, group.id), lang),
+      ...inside.flatMap((g): MenuItem[] => { const list = alone(catalog, g.id); return list.length ? [{ label: g.name[lang], sub: soundRows(list, lang) }] : [] }),
+    ]
+    if (sub.length) items.push({ label: group.name[lang], sub })
+  }
+  const plain = instrumentsOf(catalog).filter(u => u.kind !== 'multi')
+  if (plain.length) {
+    if (items.length) items.push('sep')
+    items.push({ label: t('add.plainTitle'), sub: plain.map((unit): MenuItem => ({ label: unit.name[lang], hear: unit.kind === 'sampler' ? undefined : () => hearUnit(unit.kind), run: () => addOfKind(unit.kind) })) })
   }
   return items.length ? [{ title: t('add.title') }, ...items] : [{ label: t('add.none'), disabled: true }]
 }

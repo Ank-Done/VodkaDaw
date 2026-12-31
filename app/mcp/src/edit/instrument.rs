@@ -32,7 +32,7 @@ pub fn strip_or_new(p: &mut Project, name: &str) -> u32 {
 
 fn new_channel(p: &mut Project, name: &str, from: Option<&Preset>, kind: &str) -> usize {
     let id = next_id(p.channels.iter().map(|c| c.id));
-    let instrument = Instrument { kind: kind.to_string(), params: from.map(|f| f.params.clone()).unwrap_or_default(), sample: None, preset: from.map(|f| f.id.clone()) };
+    let instrument = Instrument { kind: kind.to_string(), params: from.map(|f| f.params.clone()).unwrap_or_default(), sample: None, preset: from.map(|f| f.id.clone()), pack: from.and_then(|f| f.pack.clone()) };
     p.channels.push(Channel { id, name: name.to_string(), color: color(p.channels.len()), instrument, volume_db: 0.0, pan: 0.0, mute: false, solo: false, strip: 0, root: 60, choke: 0, hole: false });
     p.channels.len() - 1
 }
@@ -139,7 +139,7 @@ fn change(p: &mut Project, args: &Value) -> Res<String> {
     let mut said = Vec::new();
     if let Some(from) = text(args, "preset").map(preset).transpose()? {
         // A new sound: the notes stay, the knobs start from the preset.
-        p.channels[at].instrument = Instrument { kind: from.kind.clone(), params: from.params.clone(), sample: None, preset: Some(from.id.clone()) };
+        p.channels[at].instrument = Instrument { kind: from.kind.clone(), params: from.params.clone(), sample: None, preset: Some(from.id.clone()), pack: from.pack.clone() };
         said.push(format!("sound is now preset {}", from.id));
         let id = p.channels[at].id;
         drop_automations(p, |t| matches!(t, Target::Channel { id: c, param } if *c == id && param != "volumeDb" && param != "pan"));
