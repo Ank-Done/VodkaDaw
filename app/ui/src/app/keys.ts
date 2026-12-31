@@ -10,11 +10,12 @@ import { playOrStop, toggleMode, toggleRecord } from '../store/transport'
 import { type View, setUi, showView, toast, ui } from '../store/ui'
 import { t } from '../i18n'
 import { pianoKey } from '../views/piano/ops'
+import { singerKey } from '../views/singer/Singer'
 import { stepsKey } from '../views/steps/Steps'
 import { songKey } from '../views/song/ops'
 import { newPattern } from './commands'
 
-const VIEW_KEYS: Partial<Record<View, (e: KeyboardEvent) => boolean>> = { piano: pianoKey, song: songKey, steps: stepsKey }
+const VIEW_KEYS: Partial<Record<View, (e: KeyboardEvent) => boolean>> = { piano: pianoKey, song: songKey, steps: stepsKey, singer: singerKey }
 
 // Two rows of the keyboard are two octaves of a piano: Z is C5, Q is C6. Counted by where the key lies, not by the
 // letter on it, so it is the same on every layout.
@@ -57,6 +58,7 @@ function down(e: KeyboardEvent): void {
     if (e.key === 'F6') { showView('steps'); return done() }
     if (e.key === 'F7') { showView('piano'); return done() }
     if (e.key === 'F9') { showView('mixer'); return done() }
+    if (e.key === 'F10') { showView('singer'); return done() }
     if (e.key === 'F8') { setUi({ browser: !s.browser }); return done() }
     if (e.key === 'F1') { setUi({ dialog: 'help' }); return done() }
     if (e.key === '?') { setUi({ dialog: 'keys' }); return done() }
@@ -91,9 +93,9 @@ export function startKeys(): () => void {
 }
 
 /** Every key the program knows, for the page that "?" opens. Grouped as a person looks for them. */
-export const KEY_LIST: { group: 'play' | 'views' | 'edit' | 'mouse' | 'file'; keys: string; what: 'space' | 'l' | 'rec' | 'notes' | 'f5' | 'f6' | 'f7' | 'f9' | 'f8' | 'undo' | 'redo' | 'copy' | 'all' | 'repeat' | 'quantize' | 'delete' | 'arrows' | 'octave' | 'left' | 'right' | 'ctrlDrag' | 'shiftDrag' | 'alt' | 'wheel' | 'ctrlWheel' | 'middle' | 'knob' | 'save' | 'open' | 'new' | 'export' | 'newPattern' | 'help' }[] = [
+export const KEY_LIST: { group: 'play' | 'views' | 'edit' | 'mouse' | 'file'; keys: string; what: 'space' | 'l' | 'rec' | 'notes' | 'f5' | 'f6' | 'f7' | 'f9' | 'f10' | 'f8' | 'undo' | 'redo' | 'copy' | 'all' | 'repeat' | 'quantize' | 'delete' | 'arrows' | 'octave' | 'left' | 'right' | 'ctrlDrag' | 'shiftDrag' | 'alt' | 'wheel' | 'ctrlWheel' | 'middle' | 'knob' | 'save' | 'open' | 'new' | 'export' | 'newPattern' | 'help' }[] = [
   { group: 'play', keys: 'Space', what: 'space' }, { group: 'play', keys: 'L', what: 'l' }, { group: 'play', keys: 'Shift+R', what: 'rec' }, { group: 'play', keys: 'Z…M · Q…I', what: 'notes' },
-  { group: 'views', keys: 'F5', what: 'f5' }, { group: 'views', keys: 'F6', what: 'f6' }, { group: 'views', keys: 'F7', what: 'f7' }, { group: 'views', keys: 'F9', what: 'f9' }, { group: 'views', keys: 'F8', what: 'f8' },
+  { group: 'views', keys: 'F5', what: 'f5' }, { group: 'views', keys: 'F6', what: 'f6' }, { group: 'views', keys: 'F7', what: 'f7' }, { group: 'views', keys: 'F9', what: 'f9' }, { group: 'views', keys: 'F10', what: 'f10' }, { group: 'views', keys: 'F8', what: 'f8' },
   { group: 'edit', keys: 'Ctrl+Z', what: 'undo' }, { group: 'edit', keys: 'Ctrl+Y', what: 'redo' }, { group: 'edit', keys: 'Ctrl+C · X · V', what: 'copy' }, { group: 'edit', keys: 'Ctrl+A', what: 'all' },
   { group: 'edit', keys: 'Ctrl+B · Ctrl+D', what: 'repeat' }, { group: 'edit', keys: 'Ctrl+Q', what: 'quantize' }, { group: 'edit', keys: 'Delete', what: 'delete' }, { group: 'edit', keys: '← → ↑ ↓', what: 'arrows' }, { group: 'edit', keys: 'Shift+↑ ↓', what: 'octave' },
   { group: 'mouse', keys: '', what: 'left' }, { group: 'mouse', keys: '', what: 'right' }, { group: 'mouse', keys: '', what: 'ctrlDrag' }, { group: 'mouse', keys: '', what: 'shiftDrag' }, { group: 'mouse', keys: '', what: 'alt' },

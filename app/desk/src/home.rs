@@ -63,6 +63,9 @@ pub struct Settings {
     pub games_folder: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub midi: Option<String>,
+    /// The folder of the singing program, when the person chose one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub singer_folder: Option<String>,
 }
 
 impl Settings {

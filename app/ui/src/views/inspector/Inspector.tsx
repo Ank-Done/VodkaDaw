@@ -5,6 +5,7 @@ import { soundMenu } from '../../app/commands'
 import { type Catalog, type Lang, type ParamInfo, type UnitInfo, unitOf, oneNote } from '../../catalog'
 import { type Key as WordKey, useT } from '../../i18n'
 import { en } from '../../i18n/en'
+import { LineButton } from '../../look/LineButton'
 import { type MenuItem, openMenu } from '../../look/Menu'
 import { ParamKnob } from '../../look/ParamKnob'
 import { Icon } from '../../look/icons'
@@ -95,7 +96,7 @@ function ChannelPanel({ c }: { c: Channel }): JSX.Element {
   ]
   return (
     <>
-      <h2><span className="chip" style={{ background: c.color }} /><span className="cut grow">{c.name}</span><span className="dim">{unit?.name[lang] ?? c.instrument.kind}</span></h2>
+      <h2><span className="chip" style={{ background: c.color }} /><span className="cut grow">{c.name}</span><span className="dim cut">{unit?.name[lang] ?? c.instrument.kind}</span><LineButton words owner={{ kind: 'channel', id: c.id }} /></h2>
       <div className="scroll">
         <section className="group first">
           {presets.length > 0 && <div className="choice-row"><span className="label">{t('ins.sound')}</span><Pick label={now?.name[lang] ?? t('ins.own')} hint={t('ins.soundHint')} items={() => soundMenu(c)} /></div>}
@@ -121,7 +122,7 @@ function SlotPanel({ strip, slot, index }: { strip: Strip; slot: Slot; index: nu
   const unit = unitOf(catalog, slot.kind)
   return (
     <>
-      <h2><span className="chip" style={{ background: strip.color }} /><span className="cut grow">{unit?.name[lang] ?? slot.kind}</span><span className="dim cut">{strip.name}</span></h2>
+      <h2><span className="chip" style={{ background: strip.color }} /><span className="cut grow">{unit?.name[lang] ?? slot.kind}</span><span className="dim cut">{strip.name}</span><LineButton words owner={{ kind: 'slot', strip: strip.id, slot: index }} /></h2>
       <div className="scroll">
         <section className="group first">
           <div className="row">
@@ -143,7 +144,7 @@ function StripPanel({ strip }: { strip: Strip }): JSX.Element {
   const catalog = useUi(s => s.catalog)
   return (
     <>
-      <h2><span className="chip" style={{ background: strip.color }} /><span className="cut grow">{strip.name}</span><span className="dim">{t('ins.stripKind')}</span></h2>
+      <h2><span className="chip" style={{ background: strip.color }} /><span className="cut grow">{strip.name}</span><span className="dim">{t('ins.stripKind')}</span><LineButton words owner={{ kind: 'strip', id: strip.id }} /></h2>
       <div className="scroll">
         <section className="group first">
           <div className="knobs">

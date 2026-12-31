@@ -74,6 +74,7 @@ pub fn one_note(kind: &str, preset: &str, pack: Option<&str>, params: &std::coll
         markers: Vec::new(),
         samples: Vec::new(),
         game: Default::default(),
+        sung: Vec::new(),
     }
 }
 

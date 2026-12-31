@@ -30,6 +30,45 @@ export interface Project {
   markers: Marker[]
   samples: Sample[]
   game: GameInfo
+  /** Lines for the singing voice. Left out when there are none. The engine plays the clip a line was sung into. */
+  sung?: Sung[]
+}
+
+/** A line to be sung: notes with words on them. A singing program outside turns it into a sound (docs/singer.md). */
+export interface Sung {
+  id: number
+  name: string
+  lang: SungLang
+  /** The name of the voice's folder in the singing program. Empty: the first one found. */
+  voice: string
+  /** Where in the song the line starts. */
+  at: Ticks
+  /** The words as they were typed, before they were spread over the notes. */
+  words: string
+  /** One voice: sorted by t, never two at once. */
+  notes: SungNote[]
+  /** -1 to 1 each; 0 is the voice as it is. */
+  breath: number
+  power: number
+  vibrato: number
+  /** The clip of the playlist this line was last sung into. It counts only while it plays `sample`: numbers of clips are given out again. */
+  clip?: number
+  /** The sound of the last take, among `samples`. Every clip that plays it is this line's voice. */
+  sample?: number
+  /** The tempo of the song when that was done. The clip is a recording: at another tempo it no longer fits. */
+  sungBpm?: number
+  /** Where the line started then, to tell the clip that still lies as it was put from one the person arranged. */
+  sungAt?: Ticks
+}
+/** "es" is Spanish as it is sung in Latin America ("c" and "z" like "s"), "es-ES" as in Spain. */
+export const SUNG_LANGS = ['es', 'es-ES', 'en', 'ja'] as const
+export type SungLang = (typeof SUNG_LANGS)[number]
+export interface SungNote {
+  t: Ticks
+  d: Ticks
+  n: number
+  /** The syllable. It ends in "-" when its word goes on with the next note; "-" alone holds the syllable before it; empty is sung as "la". */
+  w: string
 }
 
 export const SCALES = [

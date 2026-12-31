@@ -4,6 +4,7 @@ import { type JSX, type PointerEvent, useRef, useState } from 'react'
 import { PAN, SEND, WIDTH, effectsOf, showValue, unitOf } from '../../catalog'
 import { useT } from '../../i18n'
 import { Fader } from '../../look/Fader'
+import { LineButton } from '../../look/LineButton'
 import { type MenuItem, openMenu } from '../../look/Menu'
 import { ParamKnob } from '../../look/ParamKnob'
 import { ProjectKnob } from '../../look/ProjectKnob'
@@ -67,7 +68,8 @@ function Slots({ s }: { s: Strip }): JSX.Element {
         <div key={i} className={`slot${slot.on ? '' : ' off'}${focus?.kind === 'slot' && focus.strip === s.id && focus.slot === i ? ' open' : ''}`} data-hint={t('mixer.slotHint')}
           onPointerDown={e => { if (e.button === 0) { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { from: i, y: e.clientY } } }} onPointerUp={e => up(e, i)} onContextMenu={e => menu(e, i)}>
           <button className={`led${slot.on ? ' on' : ''}`} aria-label={t('mixer.bypass')} onPointerDown={e => e.stopPropagation()} onClick={() => edit(t('undo.bypass'), p => setSlot(p, s.id, i, { on: !slot.on }))} />
-          <span className="cut">{unitOf(catalog, slot.kind)?.name[lang] ?? slot.kind}</span>
+          <span className="cut grow">{unitOf(catalog, slot.kind)?.name[lang] ?? slot.kind}</span>
+          <LineButton owner={{ kind: 'slot', strip: s.id, slot: i }} />
         </div>
       ))}
       <button className="slot add" data-hint={t('mixer.addEffectHint')} onClick={e => add(e.currentTarget)}>+ {t('mixer.effect')}</button>
@@ -127,6 +129,7 @@ function StripCol({ s, index }: { s: Strip; index: number }): JSX.Element {
       <div className="strip-knobs">
         <ParamKnob target={{ of: 'strip', id: s.id, param: 'pan' }} info={PAN} label={false} size={24} color={s.color} owner={s.name} />
         <ParamKnob target={{ of: 'strip', id: s.id, param: 'width' }} info={WIDTH} label={false} size={24} color={s.color} owner={s.name} />
+        <LineButton owner={{ kind: 'strip', id: s.id }} />
       </div>
       <Fader target={{ of: 'strip', id: s.id, param: 'volumeDb' }} value={s.volumeDb} color={s.color} name={s.name} strip={index} />
       <div className="db">{showValue({ unit: 'dB', min: -60, max: 12 }, s.volumeDb, lang).replace(' dB', '')}</div>

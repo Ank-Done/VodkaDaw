@@ -3,6 +3,7 @@
 // (dev/bridge.ts), so screens can be built and photographed without the program and without a sound.
 import type { Project, Sample, Target, Ticks } from './model'
 import type { Lang } from './catalog'
+import { type SingerLink, realSinger } from './views/singer/link'
 
 export interface SoundNow { device: string; rate: number; buffer: number; latencyMs: number }
 export interface Settings { device?: string; buffer?: number; folders?: string[]; gamesFolder?: string }
@@ -50,6 +51,8 @@ export interface Bridge {
   soundSettings(s: { device?: string; buffer?: number }): Promise<SoundNow>
   setProject(project: Project, rev: number): Promise<{ rev: number; notes: string[] }>
   setParam(target: Target, value: number): void
+  /** A hand takes a knob (true) or lets it go: while held, its line does not move it. Said again every half second while it lasts; the engine forgets a hold after two. */
+  holdParam(target: Target, on: boolean): void
   transport(cmd: TransportCmd): void
   note(channel: number, note: number, velocity: number): void
   audition(what: Audition): void
@@ -78,6 +81,8 @@ export interface Bridge {
   linkAnswer(id: number, ok: unknown, error: string | null): void
   /** The switch for Claude's link. */
   linkSwitch(on: boolean): void
+  /** The singing voice: a program outside that sings a line of notes with words (views/singer/link.ts). */
+  readonly singer: SingerLink
   on<K extends keyof Events>(event: K, fn: (e: Events[K]) => void): () => void
 }
 
@@ -104,6 +109,7 @@ async function realBridge(): Promise<Bridge> {
     soundSettings: s => invoke('sound_settings', { settings: s }),
     setProject: (project, rev) => invoke('set_project', { project, rev }),
     setParam: (target, value) => fire('set_param', { target, value }),
+    holdParam: (target, on) => fire('hold_param', { target, on }),
     transport: cmd => fire('transport', { cmd }),
     note: (channel, note, velocity) => fire('note', { channel, note, velocity }),
     // Calls can overtake each other on their way; the number says which wish is the latest.
@@ -137,6 +143,7 @@ async function realBridge(): Promise<Bridge> {
     forgetFolder: folder => fire('forget_folder', { folder }),
     linkAnswer: (id, ok, error) => fire('link_answer', { id, ok, error }),
     linkSwitch: on => fire('link_switch', { on }),
+    singer: realSinger(invoke, listen),
     on: (event, fn) => {
       let off: (() => void) | null = null
       let closed = false

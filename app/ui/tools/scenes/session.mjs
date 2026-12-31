@@ -37,7 +37,7 @@ export default async t => {
   // 3. Chords on the keys, in the same pattern: pick the channel in the piano roll's own list, triads of the key.
   await page.locator('.pane.active .pane-bar').getByRole('button', { name: /Bass/ }).click()
   await page.getByRole('menuitem', { name: 'Keys', exact: true }).click()
-  await page.getByRole('button', { name: 'Chord' }).click()
+  await page.getByRole('button', { name: 'Chord', exact: true }).click()
   await shot('1-chord-menu')
   const triad = page.getByRole('menuitem', { name: /Triad of the key/ })
   if (await triad.count()) await triad.click(); else { search('a chord that follows the key'); await page.keyboard.press('Escape') }

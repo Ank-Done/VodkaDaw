@@ -23,6 +23,7 @@ pub fn fresh(args: &Value) -> Res<Project> {
         markers: Vec::new(),
         samples: Vec::new(),
         game: GameInfo::default(),
+        sung: Vec::new(),
     };
     set(&mut p, args)?;
     Ok(p)

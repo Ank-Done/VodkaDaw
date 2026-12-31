@@ -5,6 +5,7 @@ import neonInk from './neon-ink.json'
 import type { Bridge, EngineState, Events, FileEntry, TransportCmd } from '../bridge'
 import { type Project, type Sample, PPQ, partOf, songEnd } from '../model'
 import catalog from './catalog.json'
+import { devSinger } from '../views/singer/link'
 
 const FILE = 'vodkadaw.file:'
 const RECOVER = 'vodkadaw.recover'
@@ -137,6 +138,7 @@ export function devBridge(): DevBridge {
       return { rev, notes: [] }
     },
     setParam(target, value) { log('set_param', target, value) },
+    holdParam(target, on) { log('hold_param', target, on) },
     transport(cmd: TransportCmd) {
       log('transport', cmd)
       wasQuiet = false
@@ -209,6 +211,7 @@ export function devBridge(): DevBridge {
     forgetFolder(folder) { log('forget_folder', folder) },
     linkAnswer(id, ok, error) { log('link_answer', id, ok, error) },
     linkSwitch(on) { log('link_switch', on) },
+    singer: devSinger(),
     on(event, fn) { listeners[event].add(fn as never); return () => { listeners[event].delete(fn as never) } },
   }
   return b
