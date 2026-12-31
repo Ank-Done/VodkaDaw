@@ -164,12 +164,14 @@ struct Shared {
     patience: AtomicU64,
     /// The most samples a take may have: `longest`, unless a test asked for less.
     limit: AtomicUsize,
+    /// For the tests: from now on the disk takes nothing more, as a full one does.
+    spoiled: AtomicBool,
 }
 impl Shared {
     fn new(rate: u32, patience: Duration) -> Arc<Shared> {
         Arc::new(Shared {
             ring: Ring::new(1 << 18), rate: AtomicU32::new(rate), given: AtomicU64::new(0), lost: AtomicU32::new(0), origin: AtomicI64::new(0), base: Instant::now(),
-            broken: AtomicBool::new(false), denied: AtomicBool::new(false), over: AtomicBool::new(false), beat: AtomicU64::new(0), patience: AtomicU64::new(patience.as_millis() as u64), limit: AtomicUsize::new(usize::MAX),
+            broken: AtomicBool::new(false), denied: AtomicBool::new(false), over: AtomicBool::new(false), beat: AtomicU64::new(0), patience: AtomicU64::new(patience.as_millis() as u64), limit: AtomicUsize::new(usize::MAX), spoiled: AtomicBool::new(false),
         })
     }
 }
@@ -198,6 +200,10 @@ impl Feed {
     pub fn limit(&self, samples: usize) {
         self.0.limit.store(samples, Relaxed);
     }
+    /// From now on nothing more of a take can be written, as on a disk that is full: for the tests.
+    pub fn spoil(&self) {
+        self.0.spoiled.store(true, Relaxed);
+    }
 }
 
 /// Where the song is, as the listener sees it when it looks.
@@ -215,6 +221,9 @@ pub struct Place {
     /// `at` is a place of the song. False while one pattern goes round and round: its place says nothing about
     /// where a take belongs.
     pub in_song: bool,
+    /// Where play begins when it starts over: the start of the loop, or of the song. The engine starts over
+    /// when play is pressed with the play line at or behind the end of what it plays.
+    pub from: f64,
 }
 
 /// A finished take.
@@ -269,6 +278,13 @@ pub enum Before {
     Playing,
     /// The music stood, with its play line here (if that is known), and maybe a count-in ran.
     Standing { line: Option<f64>, counted: bool },
+}
+
+impl Before {
+    /// How the music stands at the moment a take begins.
+    fn of(p: &Place) -> Before {
+        if p.playing && p.in_song { Before::Playing } else { Before::Standing { line: (!p.playing && p.in_song).then_some(p.at), counted: p.counting } }
+    }
 }
 
 /// Where a take lands, from when its first sample was captured (in seconds of the feed): the place in ticks
@@ -364,6 +380,12 @@ pub struct Mic {
     ended: Arc<Mutex<Option<Ended>>>,
     /// The file of the take that is being recorded now.
     running: Arc<Mutex<Option<PathBuf>>>,
+    /// A take is being recorded. Not the same as "has a file": on a full disk a take lives in memory only, and it
+    /// still has to be stopped and placed before a window closes or another project comes in.
+    taking: Arc<AtomicBool>,
+    /// Counts the times the microphone was told to close. One that was still opening when that was said (a page
+    /// that was loaded again while Windows asked for permission) must not come up afterwards with nobody there.
+    closes: AtomicU64,
     /// Takes that are in the project already, with the sounds they became. Their files stay until a save or a
     /// recovery copy holds those sounds: until then the file is the only copy on the disk.
     placed: Mutex<Vec<(Vec<u32>, PathBuf)>>,
@@ -372,7 +394,7 @@ pub struct Mic {
 impl Mic {
     /// `folder`: where takes are kept while they are recorded. `place`: where the song is.
     pub fn new(folder: PathBuf, tell: Arc<dyn crate::Tell>, place: Arc<dyn Fn() -> Place + Send + Sync>) -> Mic {
-        Mic { folder, tell, place, open: Mutex::new(None), ended: Arc::new(Mutex::new(None)), running: Arc::new(Mutex::new(None)), placed: Mutex::new(Vec::new()) }
+        Mic { folder, tell, place, open: Mutex::new(None), ended: Arc::new(Mutex::new(None)), running: Arc::new(Mutex::new(None)), taking: Arc::new(AtomicBool::new(false)), closes: AtomicU64::new(0), placed: Mutex::new(Vec::new()) }
     }
 
     /// Who gets a take that ended by itself: at the limit, or because the microphone went away.
@@ -423,12 +445,13 @@ impl Mic {
     }
 
     pub fn recording(&self) -> bool {
-        crate::desk::hold(&self.running).is_some()
+        self.taking.load(Relaxed)
     }
 
     /// Opens a microphone: the named one, or the system's own. Only ever called because the person asked.
     pub fn open(&self, name: Option<String>) -> Said<Opened> {
         self.close();
+        let turn = self.closes.load(Relaxed);
         let (ready, wait) = mpsc::channel();
         let (hold, held) = mpsc::channel::<()>();
         let feed = Feed(Shared::new(48_000, SILENT));
@@ -450,9 +473,34 @@ impl Mic {
             Err(_) => return Err(say("El micrófono no contestó. Prueba de nuevo, o con otro micrófono.", "The microphone did not answer. Try again, or try another one.")),
         };
         monitor().rate.store(opened.rate, Relaxed);
-        let open = self.listen(feed, opened.clone(), Some(hold), keeper.ok());
-        *crate::desk::hold(&self.open) = Some(open);
-        Ok(opened)
+        if self.settle(turn, feed, opened.clone(), Some(hold), keeper.ok()) { Ok(opened) } else { Err(say("El micrófono se apagó mientras se encendía.", "The microphone was turned off while it was turning on.")) }
+    }
+
+    /// A stream that is ready becomes the open microphone, unless `close` was called since `turn` was read: then
+    /// it is let go at once and nobody hears of it. False in that case.
+    fn settle(&self, turn: u64, feed: Feed, opened: Opened, hold: Option<mpsc::Sender<()>>, keeper: Option<std::thread::JoinHandle<()>>) -> bool {
+        let mut open = crate::desk::hold(&self.open);
+        if self.closes.load(Relaxed) != turn {
+            drop(open);
+            drop(hold);
+            if let Some(t) = keeper {
+                let _ = t.join();
+            }
+            return false;
+        }
+        *open = Some(self.listen(feed, opened, hold, keeper));
+        true
+    }
+
+    /// A made microphone that the system takes `slow` to open: its feed exists that long before anybody listens.
+    #[cfg(test)]
+    fn open_made_slowly(&self, rate: u32, patience: Duration, slow: Duration) -> Feed {
+        self.close();
+        let turn = self.closes.load(Relaxed);
+        let feed = Feed(Shared::new(rate, patience));
+        std::thread::sleep(slow);
+        self.settle(turn, feed.clone(), Opened { device: "made".into(), rate, latency_ms: 0.0 }, None, None);
+        feed
     }
 
     /// Listens to a feed that something else fills: the tests, which have no microphone and must not open one.
@@ -464,17 +512,19 @@ impl Mic {
     pub fn open_made_for(&self, rate: u32, patience: Duration) -> Feed {
         self.close();
         let feed = Feed(Shared::new(rate, patience));
-        let open = self.listen(feed.clone(), Opened { device: "made".into(), rate, latency_ms: 0.0 }, None, None);
-        *crate::desk::hold(&self.open) = Some(open);
+        self.settle(self.closes.load(Relaxed), feed.clone(), Opened { device: "made".into(), rate, latency_ms: 0.0 }, None, None);
         feed
     }
 
     fn listen(&self, feed: Feed, opened: Opened, hold: Option<mpsc::Sender<()>>, keeper: Option<std::thread::JoinHandle<()>>) -> Open {
         let (cmds, inbox) = mpsc::channel();
         let hold: Hold = Arc::new(Mutex::new(hold));
+        // The page's patience runs from now, when listening begins: not from the moment the system was asked for
+        // the microphone, which can take longer than that patience (a question about permission, a slow driver).
+        feed.0.beat.store(feed.0.base.elapsed().as_millis() as u64, Relaxed);
         let ears = Ears {
             shared: feed.0.clone(), folder: self.folder.clone(), tell: self.tell.clone(), place: self.place.clone(), device: opened.device.clone(),
-            ended: self.ended.clone(), running: self.running.clone(), hold: hold.clone(),
+            ended: self.ended.clone(), running: self.running.clone(), taking: self.taking.clone(), hold: hold.clone(),
         };
         let listener = std::thread::Builder::new().name("vodkadaw-listen".into()).spawn(move || listen(ears, inbox)).ok();
         self.tell.tell("voice", json!({ "open": true, "device": opened.device, "rate": opened.rate, "hear": false }));
@@ -483,6 +533,7 @@ impl Mic {
 
     /// Lets the microphone go. A take that is being recorded ends and is lost to the song, but stays on the disk.
     pub fn close(&self) {
+        self.closes.fetch_add(1, Relaxed);
         self.tidy();
         let Some(open) = crate::desk::hold(&self.open).take() else { return };
         monitor().on.store(false, Relaxed);
@@ -548,6 +599,11 @@ impl Mic {
     pub fn keep_until_safe(&self, samples: Vec<u32>, file: PathBuf) {
         crate::desk::hold(&self.placed).push((samples, file));
     }
+    /// The project these takes are in is gone from the window, and they were safe nowhere else: they wait in the
+    /// list of takes again. Their numbers mean other sounds in the project that comes.
+    pub fn let_go_of_placed(&self) {
+        crate::desk::hold(&self.placed).clear();
+    }
     /// Removes the files of takes whose sounds are all safe elsewhere on the disk.
     pub fn safe(&self, is: &dyn Fn(u32) -> bool) {
         crate::desk::hold(&self.placed).retain(|(samples, file)| {
@@ -596,6 +652,13 @@ fn put_away(mut open: Open) {
     if let Some(t) = open.listener.take() {
         let _ = t.join();
     }
+}
+
+fn unwritten() -> String {
+    say(
+        "La toma no se puede escribir en el disco (¿está lleno?). Sigue en la memoria: detenla para ponerla en la canción.",
+        "The take cannot be written to the disk (is it full?). It goes on in memory: stop it to put it into the song.",
+    )
 }
 
 fn not_open() -> String {
@@ -708,13 +771,29 @@ struct Recording {
     before: Before,
     anchor: Option<Anchor>,
     flushed: Instant,
+    /// The disk took nothing more at some point: the take goes on in memory, and the person was told.
+    unwritten: bool,
+    /// The file the take was to be written to, also when it could not be made.
+    planned: PathBuf,
+    /// A count-in ran at the last look.
+    counting: bool,
 }
 impl Recording {
     /// Another look at where the song is.
     fn look(&mut self, p: &Place, seen: f64) {
+        self.counting = p.counting;
         match (&mut self.anchor, &mut self.before) {
             (Some(anchor), _) => anchor.look(p, seen),
-            (None, _) if p.playing && p.in_song => self.anchor = Some(Anchor::new(p.at, seen, p.ticks_a_second, p.late)),
+            (None, before) if p.playing && p.in_song => {
+                // Play was pressed with the play line at or behind the end of the song or of the loop: the engine
+                // started over. The music began there, not at the line that stood.
+                if let Before::Standing { line: Some(line), .. } = before {
+                    if p.at < *line {
+                        *line = p.from.min(p.at);
+                    }
+                }
+                self.anchor = Some(Anchor::new(p.at, seen, p.ticks_a_second, p.late));
+            }
             (None, Before::Standing { line, counted }) => {
                 *counted |= p.counting;
                 // The play line while the music stands. A pattern that goes round has none.
@@ -725,18 +804,42 @@ impl Recording {
             (None, Before::Playing) => {}
         }
     }
-    /// The take is on the disk whole, and stays there.
-    fn shelve(mut self) -> Option<PathBuf> {
-        self.file.take().and_then(|(mut file, path)| file.flush().ok().map(|()| path))
+    /// The take is on the disk whole, and stays there. One that could not be written while it was sung is written
+    /// now in one piece: the disk may have room again, and otherwise nothing of it would be left.
+    fn shelve(mut self, rate: u32) -> Option<PathBuf> {
+        let written = self.file.take().and_then(|(mut file, path)| file.flush().ok().map(|()| path)).filter(|_| !self.unwritten);
+        written.or_else(|| {
+            let mut bytes = Vec::with_capacity(12 + self.data.len() * 4);
+            bytes.extend_from_slice(MARK);
+            bytes.extend_from_slice(&rate.to_le_bytes());
+            bytes.extend(self.data.iter().flat_map(|x| x.to_le_bytes()));
+            (!self.data.is_empty() && std::fs::write(&self.planned, bytes).is_ok()).then(|| self.planned.clone())
+        })
     }
     /// The take as it goes into the song. `None` when nothing worth keeping was recorded: then its file goes too,
     /// a voice that nobody will ask for must not lie on the disk.
     fn finish(mut self, rate: u32) -> Option<Take> {
-        let path = self.file.take().and_then(|(mut file, path)| file.flush().ok().map(|()| path));
-        let landed = landing(self.first, rate, self.anchor, self.before, self.correction);
+        // Its file is named also when the last of it could not be written: what is in it is all a crash would
+        // leave of the take, and it goes when the take is safe in the project like any other.
+        let path = self.file.take().map(|(mut file, path)| {
+            let _ = file.flush();
+            path
+        });
+        // After a count-in with no music there is nothing but the wait in it. Unless the count-in is over and
+        // the take went on (over a pattern that goes round, say): then it is a take, without a place.
+        let landed = landing(self.first, rate, self.anchor, self.before, self.correction).or((!self.counting).then_some((None, 0)));
+        let moment = rate as usize / 20;
         let kept = landed.and_then(|(at, drop)| {
-            let data: Vec<f32> = std::mem::take(&mut self.data).into_iter().skip(drop).collect();
-            (data.len() > rate as usize / 20).then(|| (at, data))
+            let all = std::mem::take(&mut self.data);
+            if all.len() <= moment {
+                return None;
+            }
+            // A take of more than a moment is never thrown away because the reckoning cut all of it: then the
+            // reckoning is what is wrong. It comes whole, without a place, and the person puts it where it belongs.
+            if all.len() - drop.min(all.len()) <= moment {
+                return Some((None, all));
+            }
+            Some((at, all.into_iter().skip(drop).collect()))
         });
         match kept {
             Some((at, data)) => Some(Take { sound: Sound::new(rate, 1, data), at, file: path }),
@@ -759,11 +862,12 @@ struct Ears {
     device: String,
     ended: Arc<Mutex<Option<Ended>>>,
     running: Arc<Mutex<Option<PathBuf>>>,
+    taking: Arc<AtomicBool>,
     hold: Hold,
 }
 
 fn listen(ears: Ears, inbox: mpsc::Receiver<Cmd>) {
-    let Ears { shared, folder, tell, place, device, ended: to_song, running, hold } = ears;
+    let Ears { shared, folder, tell, place, device, ended: to_song, running, taking, hold } = ears;
     let rate = shared.rate.load(Relaxed).max(8000);
     let mut tracker = Tracker::new(rate as f32);
     let mut taken = 0u64;
@@ -802,7 +906,7 @@ fn listen(ears: Ears, inbox: mpsc::Receiver<Cmd>) {
                     let file = std::fs::File::create(&path).ok().map(std::io::BufWriter::new).and_then(|mut f| {
                         f.write_all(MARK).ok()?;
                         f.write_all(&rate.to_le_bytes()).ok()?;
-                        Some((f, path))
+                        Some((f, path.clone()))
                     });
                     *crate::desk::hold(&running) = file.as_ref().map(|(_, path)| path.clone());
                     let origin = origins.iter().copied().min().filter(|o| *o != i64::MAX).unwrap_or_else(|| shared.base.elapsed().as_nanos() as i64 - (taken as f64 / rate as f64 * 1e9) as i64);
@@ -811,10 +915,11 @@ fn listen(ears: Ears, inbox: mpsc::Receiver<Cmd>) {
                     // What is still in the ring was heard before the button: it is not part of the take.
                     shared.ring.skip(usize::MAX);
                     let p = place();
-                    let before = if p.playing && p.in_song { Before::Playing } else { Before::Standing { line: (!p.playing && p.in_song).then_some(p.at), counted: p.counting } };
-                    let mut fresh = Recording { data: Vec::new(), file, first, correction, before, anchor: None, flushed: Instant::now() };
+                    let before = Before::of(&p);
+                    let mut fresh = Recording { data: Vec::new(), file, first, correction, before, anchor: None, flushed: Instant::now(), unwritten: false, planned: path, counting: p.counting };
                     fresh.look(&p, seconds(p.seen));
                     take = Some(fresh);
+                    taking.store(true, Relaxed);
                 }
                 Cmd::Stop(answer) => asked = Some(answer),
                 Cmd::Shelve(answer) => shelved = Some(answer),
@@ -825,6 +930,7 @@ fn listen(ears: Ears, inbox: mpsc::Receiver<Cmd>) {
             let p = place();
             t.look(&p, seconds(p.seen));
         }
+        let mut written = true;
         while let Some(x) = shared.ring.take() {
             taken += 1;
             peak = peak.max(x.abs());
@@ -835,18 +941,25 @@ fn listen(ears: Ears, inbox: mpsc::Receiver<Cmd>) {
             }
             if let Some(t) = take.as_mut().filter(|t| t.data.len() < limit) {
                 t.data.push(x);
-                if let Some((file, _)) = t.file.as_mut() {
-                    let _ = file.write_all(&x.to_le_bytes());
+                if let Some((file, _)) = t.file.as_mut().filter(|_| !t.unwritten) {
+                    written &= file.write_all(&x.to_le_bytes()).is_ok();
                 }
             }
         }
         if let Some(t) = take.as_mut() {
             // Once a second what was recorded goes to the disk for good.
             if t.flushed.elapsed() > Duration::from_secs(1) {
-                if let Some((file, _)) = t.file.as_mut() {
-                    let _ = file.flush();
+                if let Some((file, _)) = t.file.as_mut().filter(|_| !t.unwritten) {
+                    written &= file.flush().is_ok();
                 }
                 t.flushed = Instant::now();
+            }
+            written &= t.file.is_some() && !shared.spoiled.load(Relaxed);
+            if !written && !t.unwritten {
+                // Said once, at once: until it is stopped this take is safe from nothing, and the person can
+                // still stop it and have it in the song.
+                t.unwritten = true;
+                tell.tell("voice", json!({ "open": true, "device": device, "recording": true, "hear": monitor().on(), "trouble": unwritten() }));
             }
         }
         let broken = shared.broken.load(Relaxed);
@@ -856,11 +969,12 @@ fn listen(ears: Ears, inbox: mpsc::Receiver<Cmd>) {
         if asked.is_some() || shelved.is_some() || quit || broken || silent || full {
             let done = take.take();
             *crate::desk::hold(&running) = None;
+            taking.store(false, Relaxed);
             if let Some(answer) = asked {
                 let _ = answer.send(done.and_then(|t| t.finish(rate)));
             } else if quit || silent || shelved.is_some() {
                 // Nobody is there to put it into a song: it stays on the disk and is offered next time.
-                done.map(Recording::shelve);
+                done.map(|t| t.shelve(rate));
                 if let Some(answer) = shelved {
                     let _ = answer.send(());
                 }
@@ -966,7 +1080,7 @@ mod tests {
     }
 
     fn at(playing: bool, place: f64, ticks_a_second: f64) -> Place {
-        Place { playing, at: place, seen: Instant::now(), ticks_a_second, late: 0.03, counting: false, in_song: true }
+        Place { playing, at: place, seen: Instant::now(), ticks_a_second, late: 0.03, counting: false, in_song: true, from: 0.0 }
     }
 
     #[test]
@@ -1003,7 +1117,7 @@ mod tests {
                 None => ((now - started).as_secs_f64() * 1920.0, 1920.0),
                 Some((when, tempo, jump)) => ((when - started).as_secs_f64() * 1920.0 + jump + (now - when).as_secs_f64() * tempo, tempo),
             };
-            Place { playing: true, at: place, seen: now, ticks_a_second, late: 0.0, counting: false, in_song: true }
+            Place { playing: true, at: place, seen: now, ticks_a_second, late: 0.0, counting: false, in_song: true, from: 0.0 }
         })
     }
 
@@ -1037,7 +1151,7 @@ mod tests {
         (events, Arc::new(move |name: &str, what: serde_json::Value| seen.lock().expect("events").push((name.to_string(), what))))
     }
     fn standing(line: f64) -> Arc<dyn Fn() -> Place + Send + Sync> {
-        Arc::new(move || Place { playing: false, at: line, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.0, counting: false, in_song: true })
+        Arc::new(move || Place { playing: false, at: line, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.0, counting: false, in_song: true, from: 0.0 })
     }
     fn takes_in(folder: &Path) -> usize {
         std::fs::read_dir(folder).map(|list| list.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "take")).count()).unwrap_or(0)
@@ -1144,7 +1258,7 @@ mod tests {
     fn nothing_recorded_leaves_nothing_on_the_disk() {
         let folder = folder("nothing");
         // A count-in runs and the music never starts.
-        let mic = Mic::new(folder.clone(), quiet(), Arc::new(|| Place { playing: false, at: 0.0, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.0, counting: true, in_song: true }));
+        let mic = Mic::new(folder.clone(), quiet(), Arc::new(|| Place { playing: false, at: 0.0, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.0, counting: true, in_song: true, from: 0.0 }));
         let feed = mic.open_made(8000);
         let clock = Instant::now();
         let n = sing(&feed, 8000, 0.05, 0, clock);
@@ -1169,7 +1283,7 @@ mod tests {
         let mic = Mic::new(folder.clone(), quiet(), Arc::new(move || {
             let now = Instant::now();
             let playing = now >= begins;
-            Place { playing, at: 3840.0 + if playing { (now - begins).as_secs_f64() * 1920.0 } else { 0.0 }, seen: now, ticks_a_second: 1920.0, late: 0.05, counting: !playing, in_song: true }
+            Place { playing, at: 3840.0 + if playing { (now - begins).as_secs_f64() * 1920.0 } else { 0.0 }, seen: now, ticks_a_second: 1920.0, late: 0.05, counting: !playing, in_song: true, from: 0.0 }
         }));
         let feed = mic.open_made(8000);
         let clock = Instant::now();
@@ -1191,7 +1305,7 @@ mod tests {
         let folder = folder("take");
         let started = Instant::now();
         // A song that has played since the test began, at 1920 ticks a second, heard 20 ms late.
-        let place: Arc<dyn Fn() -> Place + Send + Sync> = Arc::new(move || Place { playing: true, at: started.elapsed().as_secs_f64() * 1920.0, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.02, counting: false, in_song: true });
+        let place: Arc<dyn Fn() -> Place + Send + Sync> = Arc::new(move || Place { playing: true, at: started.elapsed().as_secs_f64() * 1920.0, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.02, counting: false, in_song: true, from: 0.0 });
         let events = Arc::new(Mutex::new(Vec::new()));
         let seen = events.clone();
         let mic = Mic::new(folder.clone(), Arc::new(move |name: &str, what: serde_json::Value| seen.lock().expect("events").push((name.to_string(), what))), place);
@@ -1244,6 +1358,190 @@ mod tests {
         again.drop_left(&left[1].name);
         assert!(again.left().is_empty());
         let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    /// A take that began `first` seconds into the feed, as the listener makes it, without a file.
+    fn begun(p: &Place, first: f64, seconds: f64) -> Recording {
+        let mut take = Recording { data: vec![0.25; (seconds * 48_000.0) as usize], file: None, first, correction: 0.0, before: Before::of(p), anchor: None, flushed: Instant::now(), unwritten: false, planned: PathBuf::new(), counting: p.counting };
+        take.look(p, first);
+        take
+    }
+    fn place(playing: bool, at: f64, in_song: bool, from: f64) -> Place {
+        Place { playing, at, seen: Instant::now(), ticks_a_second: 1920.0, late: 0.0, counting: false, in_song, from }
+    }
+
+    #[test]
+    fn record_with_the_play_line_behind_the_end_lands_where_the_song_started_over() {
+        // The song is 40 bars long and the play line stands at its end. Record is pressed, and half a second
+        // later play: the engine starts over at 0. `from` 7680: the same with a loop that starts at bar 3.
+        for from in [0.0, 7680.0] {
+            let mut take = begun(&place(false, 76_800.0, true, from), 10.0, 3.0);
+            take.look(&place(false, 76_800.0, true, from), 10.3);
+            for k in 1..=250 {
+                let t = 10.5 + f64::from(k) * 0.01;
+                take.look(&place(true, from + (t - 10.5) * 1920.0, true, from), t);
+            }
+            let got = take.finish(48_000).expect("the take is not thrown away");
+            assert_eq!(got.at, Some(from), "it lies where the music began");
+            // Half a second of waiting is cut, two and a half seconds of song are kept.
+            assert!((got.sound.seconds() - 2.5).abs() < 0.02, "{} s", got.sound.seconds());
+        }
+    }
+
+    #[test]
+    fn a_take_of_more_than_a_moment_is_never_thrown_away_by_the_reckoning() {
+        let folder = folder("reckoning");
+        std::fs::create_dir_all(&folder).expect("folder");
+        let path = folder.join("00000000000000000001.take");
+        // A reckoning gone wrong: the music is said to have begun 50 seconds after the take's first sample, and
+        // the take is 3 seconds long.
+        let make = |seconds: f64| {
+            let file = std::io::BufWriter::new(std::fs::File::create(&path).expect("file"));
+            let mut take = begun(&place(false, 96_000.0, true, 0.0), 10.0, seconds);
+            take.file = Some((file, path.clone()));
+            take.anchor = Some(Anchor::new(0.0, 10.0, 1920.0, 0.0));
+            take
+        };
+        let got = make(3.0).finish(48_000).expect("three seconds of voice are a take");
+        assert_eq!((got.at, got.sound.data.len()), (None, 144_000), "whole, and the person puts it where it belongs");
+        assert!(got.file.is_some_and(|f| f.is_file()), "its file stays until the take is safe in the project");
+        // A blink is no take, and leaves no file.
+        assert!(make(0.02).finish(48_000).is_none() && !path.exists());
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_take_that_began_over_a_pattern_lands_where_the_song_then_started() {
+        // A pattern goes round when Record is pressed. The screens stop it, show the song and start that with a
+        // count-in; the play line of the song stands at bar 2.
+        let mut take = begun(&place(true, 300.0, false, 0.0), 10.0, 4.0);
+        take.look(&place(true, 420.0, false, 0.0), 10.05);
+        take.look(&place(false, 1920.0, true, 0.0), 10.1);
+        take.look(&Place { counting: true, ..place(false, 1920.0, true, 0.0) }, 10.2);
+        for k in 0..=200 {
+            let t = 12.0 + f64::from(k) * 0.01;
+            take.look(&place(true, 1920.0 + (t - 12.0) * 1920.0, true, 0.0), t);
+        }
+        let got = take.finish(48_000).expect("a take");
+        assert_eq!(got.at, Some(1920.0));
+        assert!((got.sound.seconds() - 2.0).abs() < 0.02, "the count-in is cut: {} s", got.sound.seconds());
+
+        // The pattern is left going round and the song never plays: the take is whole and has no place, also
+        // after a count-in that is over.
+        let mut take = begun(&Place { counting: true, ..place(false, 0.0, false, 0.0) }, 10.0, 4.0);
+        take.look(&place(true, 100.0, false, 0.0), 12.0);
+        let got = take.finish(48_000).expect("a take");
+        assert_eq!((got.at, got.sound.data.len()), (None, 192_000));
+        // Stopped while the count-in still runs: nothing but the wait was recorded.
+        let mut take = begun(&Place { counting: true, ..place(false, 0.0, true, 0.0) }, 10.0, 1.0);
+        take.look(&Place { counting: true, ..place(false, 0.0, true, 0.0) }, 10.9);
+        assert!(take.finish(48_000).is_none());
+    }
+
+    #[test]
+    fn a_loop_that_wraps_a_seek_and_a_new_tempo_during_a_take_leave_it_whole_where_it_began() {
+        // The song plays at bar 3 when the take begins; `then` is what the play line does from 1.5 seconds on.
+        let wrap = |t: f64| (7680.0 + (t - 11.5) * 1920.0, 1920.0);
+        let seek = |t: f64| (40_000.0 + (t - 11.5) * 1920.0, 1920.0);
+        let tempo = |t: f64| (7680.0 + 1.5 * 1920.0 + (t - 11.5) * 3840.0, 3840.0);
+        let cases: [(&str, &dyn Fn(f64) -> (f64, f64)); 3] = [("a loop that wraps", &wrap), ("a seek", &seek), ("a new tempo", &tempo)];
+        for (name, then) in cases {
+            let mut take = begun(&place(true, 7680.0, true, 7680.0), 10.0, 4.0);
+            for k in 1..=400 {
+                let t = 10.0 + f64::from(k) * 0.01;
+                let (at, ticks_a_second) = if t < 11.5 { (7680.0 + (t - 10.0) * 1920.0, 1920.0) } else { then(t) };
+                take.look(&Place { ticks_a_second, ..place(true, at, true, 7680.0) }, t);
+            }
+            let got = take.finish(48_000).expect("a take");
+            assert!(got.at.is_some_and(|at| (at - 7680.0).abs() < 1e-6) && got.sound.data.len() == 192_000, "{name}: {:?}, {} samples", got.at, got.sound.data.len());
+        }
+    }
+
+    #[test]
+    fn a_take_that_cannot_be_written_is_a_take_all_the_same_and_the_person_is_told() {
+        // The folder for takes cannot be made: a file lies where it should be.
+        let base = folder("unwritable");
+        std::fs::create_dir_all(&base).expect("folder");
+        std::fs::write(base.join("takes"), b"in the way").expect("file");
+        let (events, tell) = noting();
+        let mic = Mic::new(base.join("takes"), tell, standing(1920.0));
+        let feed = mic.open_made(8000);
+        let clock = Instant::now();
+        let n = sing(&feed, 8000, 0.1, 0, clock);
+        mic.record(0.0).expect("recording");
+        sing(&feed, 8000, 0.6, n, clock);
+        assert!(mic.recording(), "a take runs, with or without a file: closing the window must ask about it");
+        let troubles = || events.lock().expect("events").iter().filter(|(_, what)| what["trouble"].as_str().is_some_and(|w| !w.is_empty())).count();
+        assert_eq!(troubles(), 1, "the person is told at once, and once");
+        let take = mic.stop().expect("open").expect("a take");
+        assert!(take.sound.seconds() > 0.4 && take.file.is_none() && take.at == Some(1920.0));
+        assert!(!mic.recording());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn writing_that_fails_in_the_middle_of_a_take_is_told_and_costs_nothing_of_it() {
+        let folder = folder("halfway");
+        let (events, tell) = noting();
+        let mic = Mic::new(folder.clone(), tell, standing(0.0));
+        let feed = mic.open_made(8000);
+        let clock = Instant::now();
+        let n = sing(&feed, 8000, 0.1, 0, clock);
+        mic.record(0.0).expect("recording");
+        let n = sing(&feed, 8000, 0.5, n, clock);
+        let troubles = || events.lock().expect("events").iter().filter(|(_, what)| what["trouble"].as_str().is_some_and(|w| !w.is_empty())).count();
+        assert_eq!(troubles(), 0);
+        // The disk is full from here on.
+        feed.spoil();
+        let n = sing(&feed, 8000, 0.7, n, clock);
+        assert_eq!(troubles(), 1, "told once, when it happens");
+        assert!(mic.recording());
+        let take = mic.stop().expect("open").expect("a take");
+        assert!(take.sound.seconds() > 1.1, "all of it is in the take: {} s", take.sound.seconds());
+        assert!(take.file.is_some(), "what did reach the disk stays there until the take is safe");
+
+        // Another project comes in during such a take: it is put on the disk in one piece then, whole.
+        mic.record(0.0).expect("recording");
+        let n = sing(&feed, 8000, 0.5, n, clock);
+        sing(&feed, 8000, 0.7, n, clock);
+        mic.shelve();
+        assert!(!mic.recording());
+        let whole = mic.left().iter().filter_map(|l| mic.read_left(&l.name).ok()).map(|s| s.seconds()).fold(0.0, f64::max);
+        assert!(whole > 1.1, "the longest take on the disk is {whole} s long");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_microphone_that_is_slow_to_open_is_not_let_go_before_the_page_could_answer() {
+        let (events, tell) = noting();
+        let mic = Mic::new(folder("slow"), tell, standing(0.0));
+        // The page waits 200 ms for an answer; the system took 500 ms to hand the microphone over.
+        let feed = mic.open_made_slowly(8000, Duration::from_millis(200), Duration::from_millis(500));
+        let clock = Instant::now();
+        sing(&feed, 8000, 0.08, 0, clock);
+        assert!(mic.is_open(), "it is open, and the page has its 200 ms to say so");
+        assert!(!events.lock().expect("events").iter().any(|(_, what)| what["open"] == false));
+        mic.beat();
+        // And a page that then says nothing loses it, as before.
+        assert!(wait_for(|| !mic.is_open()));
+    }
+
+    #[test]
+    fn a_microphone_that_opens_after_it_was_told_to_close_is_let_go_again() {
+        let (events, tell) = noting();
+        let mic = Mic::new(folder("late"), tell, standing(0.0));
+        // The page asks for the microphone, and Windows asks the person for permission.
+        let turn = mic.closes.load(Relaxed);
+        // Meanwhile the page is loaded again: the new one closes the microphone as every new page does.
+        mic.close();
+        // Now the stream is ready.
+        let feed = Feed(Shared::new(8000, Duration::ZERO));
+        assert!(!mic.settle(turn, feed, Opened { device: "made".into(), rate: 8000, latency_ms: 0.0 }, None, None));
+        assert!(!mic.is_open() && mic.opened().is_none(), "nobody asked for it any more");
+        assert!(!events.lock().expect("events").iter().any(|(_, what)| what["open"] == true), "and no screen is told that it is on");
+        // One that is asked for after that opens as ever.
+        mic.open_made(8000);
+        assert!(mic.is_open());
     }
 
     fn told_closed(events: &Arc<Mutex<Vec<(String, serde_json::Value)>>>) -> bool {

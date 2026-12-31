@@ -28,8 +28,9 @@ export const notesOf = (tune: readonly TuneNote[] | undefined, found: readonly F
  * written as exactly that number: the engine gives such a note back sample for sample, and a rounded one not.
  */
 function tidy(n: TuneNote): TuneNote {
-  const keep = Math.min(1, Math.max(0, keepOf(n))), gainDb = Math.round(Math.min(12, Math.max(-24, gainOf(n))) * 10) / 10
-  return { s: Math.round(n.s), e: Math.round(n.e), at: Math.round(n.at), len: Math.max(1, Math.round(n.len)), was: n.was, pitch: Math.abs(n.pitch - n.was) < 1e-4 ? n.was : Math.round(n.pitch * 1000) / 1000, ...(keep < 0.9999 ? { keep: Math.round(keep * 100) / 100 } : {}), ...(gainDb !== 0 ? { gainDb } : {}) }
+  // Rounded first and judged then: 0.996 is "all of it", and is not written as a 1 that says nothing.
+  const keep = Math.round(Math.min(1, Math.max(0, keepOf(n))) * 100) / 100, gainDb = Math.round(Math.min(12, Math.max(-24, gainOf(n))) * 10) / 10
+  return { s: Math.round(n.s), e: Math.round(n.e), at: Math.round(n.at), len: Math.max(1, Math.round(n.len)), was: n.was, pitch: Math.abs(n.pitch - n.was) < 1e-4 ? n.was : Math.round(n.pitch * 1000) / 1000, ...(keep < 1 ? { keep } : {}), ...(gainDb !== 0 ? { gainDb } : {}) }
 }
 /**
  * What is kept with the clip. Nothing at all when every note is as sung and cut as the program cut it: a clip that
@@ -75,8 +76,31 @@ export function fixAll(notes: readonly TuneNote[], key: Key | null, amount: numb
 /** How much of its own movement a note keeps: 1 all of its vibrato, 0 a straight line. */
 export const setKeep = (notes: readonly TuneNote[], sel: ReadonlySet<number>, keep: number): TuneNote[] => each(notes, sel, n => ({ ...n, keep: Math.min(1, Math.max(0, keep)) }))
 export const setGain = (notes: readonly TuneNote[], sel: ReadonlySet<number>, gainDb: number): TuneNote[] => each(notes, sel, n => ({ ...n, gainDb: Math.min(12, Math.max(-24, gainDb)) }))
-/** As it was sung: place, length, tone, vibrato and level. The cuts stay. */
-export const reset = (notes: readonly TuneNote[], sel: ReadonlySet<number>): TuneNote[] => each(notes, sel, n => ({ s: n.s, e: n.e, at: n.s, len: n.e - n.s, was: n.was, pitch: n.was }))
+/**
+ * As it was sung: tone, vibrato and level, and place and length as far as the notes beside it leave room. The cuts
+ * stay. Where another note lies now on the place it was sung at, it takes what is free of that place; when that is
+ * less than half of it, it stays where it is. Two notes never lie on each other: the engine would drop one.
+ */
+export function reset(notes: readonly TuneNote[], sel: ReadonlySet<number>): TuneNote[] {
+  // The notes that go back to their place. One that finds no room there leaves this set, and the others are
+  // reckoned again around where it stays.
+  const back = new Set([...sel].filter(i => notes[i]))
+  for (;;) {
+    const out = notes.map((n, i): TuneNote => (sel.has(i) ? { s: n.s, e: n.e, at: n.at, len: n.len, was: n.was, pitch: n.was } : n))
+    let stuck = -1
+    for (const i of [...back].sort((a, b) => a - b)) {
+      const n = notes[i]!, before = notes[i - 1], after = notes[i + 1]
+      // A neighbour that goes back too ends no later than it was sung to, and begins no earlier than it was sung from.
+      const lo = before ? (back.has(i - 1) ? before.e : before.at + before.len) : 0
+      const hi = after ? (back.has(i + 1) ? after.s : after.at) : Infinity
+      const at = Math.max(n.s, lo), end = Math.min(n.e, hi)
+      if (end - at < Math.max(1, Math.ceil((n.e - n.s) / STRETCH))) { stuck = i; break }
+      out[i] = { ...out[i]!, at, len: end - at }
+    }
+    if (stuck < 0) return out
+    back.delete(stuck)
+  }
+}
 
 /** The room a note has: from the end of the note before it to the start of the one after it. */
 function room(notes: readonly TuneNote[], i: number, frames: number): [number, number] {
@@ -97,7 +121,11 @@ export function setStart(notes: readonly TuneNote[], i: number, at: number, fram
   if (!n) return [...notes]
   const end = n.at + n.len, own = n.e - n.s
   const [lo] = room(notes, i, frames)
-  const to = Math.round(Math.min(end - Math.ceil(own / STRETCH), Math.max(lo, end - own * STRETCH, at)))
+  const earliest = Math.max(lo, end - own * STRETCH), latest = end - Math.ceil(own / STRETCH)
+  // A half of a cut note can be a frame shorter than half its length, with its neighbour right before it: then
+  // there is no start it could take, and it stays.
+  if (latest < earliest) return [...notes]
+  const to = Math.round(Math.min(latest, Math.max(earliest, at)))
   return notes.map((x, k) => (k === i ? { ...x, at: to, len: end - to } : x))
 }
 /** Its end moves and its start stays. */
@@ -106,7 +134,9 @@ export function setEnd(notes: readonly TuneNote[], i: number, end: number, frame
   if (!n) return [...notes]
   const own = n.e - n.s
   const [, hi] = room(notes, i, frames)
-  const to = Math.round(Math.max(n.at + Math.ceil(own / STRETCH), Math.min(hi, n.at + own * STRETCH, end)))
+  const earliest = n.at + Math.ceil(own / STRETCH), latest = Math.min(hi, n.at + own * STRETCH)
+  if (latest < earliest) return [...notes]
+  const to = Math.round(Math.max(earliest, Math.min(latest, end)))
   return notes.map((x, k) => (k === i ? { ...x, len: to - n.at } : x))
 }
 
@@ -124,21 +154,26 @@ export function split(notes: readonly TuneNote[], i: number, at: number, rate: n
   if (cut - n.s < least || n.e - cut < least || here - n.at < 1 || n.at + n.len - here < 1) return null
   const by = n.pitch - n.was
   const half = (s: number, e: number, from: number, len: number): TuneNote => {
-    const was = centre?.(s, e) ?? n.was
-    return { ...n, s, e, at: from, len, was, pitch: was + by }
+    const sung = centre?.(s, e)
+    const was = typeof sung === 'number' && sung >= 0 && sung <= 127 ? sung : n.was
+    return near({ ...n, s, e, at: from, len, was, pitch: was }, was + by)
   }
   return [...notes.slice(0, i), half(n.s, cut, n.at, here - n.at), half(cut, n.e, here, n.at + n.len - here), ...notes.slice(i + 1)]
 }
 /**
  * Makes one note of a note and the one after it, with what lies between them. It is moved by what the two were
- * moved on average, each counted by its length. Null when there is no next note.
+ * moved on average, each counted by its length. Like every note it is at most twice as long as it was sung, so
+ * two that were pulled far apart make a note that ends earlier than the second one did. Null when there is no next
+ * note, or when the two lie so close together that one note of them would be less than half as long as it was sung.
  */
 export function join(notes: readonly TuneNote[], i: number): TuneNote[] | null {
   const a = notes[i], b = notes[i + 1]
   if (!a || !b) return null
   const la = a.e - a.s, lb = b.e - b.s, w = la / (la + lb)
   const was = a.was * w + b.was * (1 - w)
-  const one: TuneNote = { s: a.s, e: b.e, at: a.at, len: b.at + b.len - a.at, was, pitch: was + (a.pitch - a.was) * w + (b.pitch - b.was) * (1 - w), keep: keepOf(a) * w + keepOf(b) * (1 - w), gainDb: gainOf(a) * w + gainOf(b) * (1 - w) }
+  const own = b.e - a.s, len = Math.min(b.at + b.len - a.at, own * STRETCH)
+  if (b.s < a.e || len < Math.ceil(own / STRETCH)) return null
+  const one: TuneNote = near({ s: a.s, e: b.e, at: a.at, len, was, pitch: was, keep: keepOf(a) * w + keepOf(b) * (1 - w), gainDb: gainOf(a) * w + gainOf(b) * (1 - w) }, was + (a.pitch - a.was) * w + (b.pitch - b.was) * (1 - w))
   return [...notes.slice(0, i), one, ...notes.slice(i + 2)]
 }
 

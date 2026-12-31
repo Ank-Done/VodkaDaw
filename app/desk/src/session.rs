@@ -181,9 +181,23 @@ impl Session {
         if done {
             // The takes whose sounds the copy holds need their own files no longer.
             let recovery = hold(&self.recovery);
-            self.mic.safe(&|id| recovery.holds(id));
+            let store = hold(&self.studio.store);
+            self.mic.safe(&|id| recovery.holds(id, &store));
         }
         done
+    }
+
+    /// Another project comes in, with sounds of its own. A take that still runs is not part of it, the takes of
+    /// the old project that are safe nowhere else wait in the list again, and what the copies knew about the old
+    /// sounds is void: the new ones have the same numbers.
+    pub(crate) fn replace_sounds(&self, fresh: crate::files::store::Store) {
+        self.mic.shelve();
+        self.mic.let_go_of_placed();
+        let mut recovery = hold(&self.recovery);
+        *hold(&self.studio.store) = fresh;
+        recovery.replaced();
+        drop(recovery);
+        hold(&self.work).forgot();
     }
 
     /// The work is on the disk, or the person left it behind: copies of it must not be offered after a crash,

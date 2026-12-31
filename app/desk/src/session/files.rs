@@ -30,8 +30,7 @@ impl Session {
         }
         let mut fresh = crate::files::store::Store::default();
         let (project, missing) = project::read(&path, &mut fresh)?;
-        self.mic.shelve();
-        *hold(&self.studio.store) = fresh;
+        self.replace_sounds(fresh);
         // A demo is never written over: it opens without a place, and "save" asks for one.
         let demo = self.home.demos.as_ref().is_some_and(|folder| path.starts_with(folder));
         let shown = if demo { String::new() } else { path.to_string_lossy().into_owned() };
@@ -48,8 +47,7 @@ impl Session {
     pub fn open_project_bytes(&self, bytes: Vec<u8>) -> Said<Value> {
         let mut fresh = crate::files::store::Store::default();
         let (project, missing) = project::read_from(std::io::Cursor::new(bytes), &mut fresh)?;
-        self.mic.shelve();
-        *hold(&self.studio.store) = fresh;
+        self.replace_sounds(fresh);
         hold(&self.work).opened(None);
         Ok(json!({ "project": project, "path": "", "missing": missing }))
     }

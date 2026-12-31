@@ -21,6 +21,7 @@ pub(super) fn place_of(studio: Arc<Studio>, meter: Arc<crate::sound::Meter>) -> 
             late,
             counting: desk.seen.count > 0.0,
             in_song: desk.mode() == vodkadaw_engine::Mode::Song,
+            from: desk.looped().map_or(0.0, |(start, _)| start as f64),
         }
     })
 }

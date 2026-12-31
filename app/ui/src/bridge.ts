@@ -38,6 +38,8 @@ export interface VoiceNow {
   hear?: boolean
   /** With `open: false`: why the program let the microphone go by itself, in a sentence. */
   why?: string
+  /** The take that runs cannot be written to the disk, in a sentence for the person. Said once, when it happens. */
+  trouble?: string
   /**
    * A take ended without a press on Stop: it was as long as a take can be, the microphone was pulled out, or the
    * window is closing. It is a sound of the project already and wants its clip (`at` null: where the page's own

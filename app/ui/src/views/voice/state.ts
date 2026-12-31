@@ -70,6 +70,7 @@ export function takeVoice(e: VoiceNow): void {
   const s = voice()
   if (e.ended) { takeEnded(e.ended); return }
   if (!e.open) {
+    saidOff = true
     heard.level = heard.peak = heard.hz = 0
     // The program let the microphone go by itself and says why: it was pulled out, or Windows took it away.
     if (e.why) toast(e.why, 'error')
@@ -78,6 +79,9 @@ export function takeVoice(e: VoiceNow): void {
     if (e.why) void lookAround()
     return
   }
+  saidOff = false
+  // The take goes on in memory only: the person reads that now, while they can still stop it and keep it.
+  if (e.trouble) toast(e.trouble, 'error')
   heard.level = e.level ?? 0
   heard.peak = e.peak ?? 0
   heard.hold = Math.max(heard.peak, heard.hold * 0.93)
@@ -108,6 +112,12 @@ function takeEnded(e: NonNullable<VoiceNow['ended']>): void {
   void lookAround()
 }
 
+/**
+ * The last word of the program about the microphone was "off". The answer to "open it" can come after that word
+ * (the microphone was pulled out in the same moment, or the program let it go): then it is off, whatever the
+ * answer says.
+ */
+let saidOff = false
 let answered = 0
 /**
  * Each second the page answers the program's own messages with "I am here". A clock of the page is not enough:
@@ -153,8 +163,10 @@ export async function openMic(): Promise<void> {
   setVoice({ opening: true, why: '' })
   heard.trail.fill(0)
   heard.last = 0
+  saidOff = false
   try {
     const now = await bridge().voiceOpen(voice().wanted || null)
+    if (saidOff) { setVoice({ open: false, opening: false, hear: false }); return }
     bridge().voiceBeat()
     setVoice({ open: true, opening: false, device: now.device, hear: false })
   } catch (e) {

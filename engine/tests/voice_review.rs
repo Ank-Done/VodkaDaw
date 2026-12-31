@@ -56,9 +56,9 @@ fn clip(sample: u32, strip: u32, lane: u32) -> Clip {
     Clip { id: 10 + lane, lane, at: 0, len: 3840, from: 0, mute: false, what: ClipWhat::Audio { sample, gain_db: 0.0, strip, fade_in: 0, fade_out: 0, fit: None, semitones: 0.0, tune: Vec::new() } }
 }
 
-/// The frame at which the tone on the right side gives way: a steady tone on strip 2 with a ducker that listens
-/// to strip 1, where a burst starts at frame 24 000.
-fn gives_way(key_fx: &[&str], before_duck: &[&str]) -> usize {
+/// A steady tone on strip 2 with a ducker, and on strip 1 a burst that starts at frame 24 000 and lasts a quarter
+/// of a second. `listens`: the ducker listens to strip 1.
+fn duck_song(key_fx: &[&str], before_duck: &[&str], listens: bool) -> (Project, Bank) {
     let tone: Vec<f32> = (0..96_000).map(|i| (i as f32 * 220.0 * std::f32::consts::TAU / R as f32).sin() * 0.5).collect();
     let mut burst = vec![0f32; 96_000];
     for (i, v) in burst[24_000..36_000].iter_mut().enumerate() {
@@ -75,16 +75,72 @@ fn gives_way(key_fx: &[&str], before_duck: &[&str]) -> usize {
     p.mixer[1].slots = key_fx.iter().map(|k| slot(k, &[])).collect();
     p.mixer[2].slots = before_duck.iter().map(|k| slot(k, &[])).collect();
     let mut duck = slot("duck", &[("depth", 1.0), ("threshold", -40.0)]);
-    duck.listens = Some(1);
+    duck.listens = listens.then_some(1);
     p.mixer[2].slots.push(duck);
     p.playlist.lanes = vec![Lane { name: "a".into(), mute: false }, Lane { name: "b".into(), mute: false }];
     p.playlist.clips = vec![clip(1, 1, 0), clip(2, 2, 1)];
+    (p, bank)
+}
+/// The loudest sample of the right side in the 240 frames from `at`.
+fn level(stereo: &[f32], at: usize) -> f32 {
+    stereo.chunks_exact(2).skip(at).take(240).map(|f| f[1].abs()).fold(0f32, f32::max)
+}
+/// The frame from which the right side is less than half as loud as `steady`.
+fn dip(stereo: &[f32], steady: f32) -> Option<usize> {
+    (12_000..stereo.len() / 2 - 240).step_by(16).find(|&at| level(stereo, at) < steady * 0.5)
+}
+
+/// The frame at which the tone on the right side gives way to the burst, in an export.
+fn gives_way(key_fx: &[&str], before_duck: &[&str]) -> usize {
+    let (p, bank) = duck_song(key_fx, before_duck, true);
     let out = render(&p, &bank, RATE, Some((0, 3840)), None, &mut |_| true);
-    let right: Vec<f32> = out.data.chunks_exact(2).map(|f| f[1].abs()).collect();
-    let level = |at: usize| right[at..at + 240].iter().copied().fold(0f32, f32::max);
-    let steady = level(12_000);
+    let steady = level(&out.data, 12_000);
     assert!(steady > 0.2, "the tone plays before the burst ({steady})");
-    (12_000..90_000).step_by(16).find(|&at| level(at) < steady * 0.5).expect("the tone gives way to the burst")
+    dip(&out.data, steady).expect("the tone gives way to the burst")
+}
+
+#[test]
+fn a_key_chosen_while_the_song_plays_is_heard_in_step_at_once() {
+    use std::sync::Arc;
+    use vodkadaw_engine::{compile, engine, Transport};
+    // The tuner stands before the ducker from the start; what the ducker listens to is chosen while it plays.
+    let live = |first: bool| {
+        let (p, bank) = duck_song(&[], &["tune"], true);
+        let (plain, _) = duck_song(&[], &["tune"], false);
+        let (mut engine, mut remote) = engine(RATE);
+        remote.plan(Arc::new(compile(if first { &p } else { &plain }, &bank, RATE)));
+        remote.transport(Transport::Play);
+        let mut out = Vec::new();
+        fill(&mut engine, 4800, &mut out);
+        remote.plan(Arc::new(compile(&p, &bank, RATE)));
+        fill(&mut engine, 60_000, &mut out);
+        let steady = level(&out, 16_000);
+        assert!(steady > 0.2, "the tone plays before the burst ({steady})");
+        dip(&out, steady).expect("the tone gives way to the burst")
+    };
+    let (from_the_start, chosen_later) = (live(true), live(false));
+    assert!(chosen_later.abs_diff(from_the_start) < 100, "chosen while it plays the tone gives way at frame {chosen_later}, chosen before at {from_the_start}");
+}
+
+#[test]
+fn stop_empties_the_line_a_key_waits_in() {
+    use std::sync::Arc;
+    use vodkadaw_engine::{compile, engine, Transport};
+    let (p, bank) = duck_song(&[], &["tune"], true);
+    let (mut engine, mut remote) = engine(RATE);
+    remote.plan(Arc::new(compile(&p, &bank, RATE)));
+    remote.transport(Transport::Play);
+    let mut first = Vec::new();
+    fill(&mut engine, 30_000, &mut first);
+    // Stopped in the middle of the burst: the last 31 ms of it wait in the key's line.
+    // Play follows at once: the song starts again as soon as the 50 ms of the stop are over, and what the line
+    // held of the fading burst must not be heard by the ducker then.
+    remote.transport(Transport::Stop);
+    remote.transport(Transport::Play);
+    let mut second = Vec::new();
+    fill(&mut engine, 16_000, &mut second);
+    let (was, now) = (level(&first, 4000), level(&second, 2400 + 4000));
+    assert!(was > 0.2 && (now - was).abs() < was * 0.1, "after a stop the song starts as it did the first time: {now} against {was}");
 }
 
 #[test]
@@ -100,4 +156,28 @@ fn an_effect_that_listens_hears_its_key_in_step_when_an_effect_is_late() {
     // A limiter's 2.5 ms count the same way.
     let limited = gives_way(&["limiter"], &[]);
     assert!(limited.abs_diff(plain) < 60, "with a limiter on the key the tone gives way at {limited}, without at {plain}");
+}
+
+/// The page has a check of its own (`checkTune` in app/ui/src/model/check.ts). Its test writes lists of notes, good
+/// and bad, with the ones the page keeps; the engine must keep the same ones. A note that only one of the two
+/// keeps is a note on the screen that is not heard, or the other way round.
+#[test]
+fn the_engine_and_the_page_drop_the_same_notes() {
+    #[derive(serde::Deserialize)]
+    struct Case {
+        frames: usize,
+        notes: Vec<TuneNote>,
+        kept: Vec<usize>,
+    }
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/tune_cases.json")).expect("the lists the page's test wrote");
+    let cases: Vec<Case> = serde_json::from_str(&text).expect("lists of notes");
+    assert!(cases.len() >= 200);
+    for (k, case) in cases.iter().enumerate() {
+        let sane = vodkadaw_engine::dsp::psola::sane(&case.notes, case.frames);
+        // The page gives them in the order of the list, the engine in the order of where they lie.
+        let mut wanted: Vec<TuneNote> = case.kept.iter().map(|i| case.notes[*i]).collect();
+        wanted.sort_by_key(|n| (n.at, n.s));
+        let places = |all: &[TuneNote]| all.iter().map(|n| (n.s, n.e, n.at, n.len, n.was, n.pitch)).collect::<Vec<_>>();
+        assert_eq!(places(&sane), places(&wanted), "list {k} of {} frames: {:?}", case.frames, case.notes);
+    }
 }

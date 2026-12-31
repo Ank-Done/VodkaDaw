@@ -406,7 +406,7 @@ impl Engine {
         for strip in &mut s.strips {
             for slot in &mut strip.slots {
                 slot.fx.reset();
-                if let Some(line) = &mut slot.dry {
+                for line in slot.dry.iter_mut().chain(slot.key.iter_mut()) {
                     line.clear();
                 }
             }

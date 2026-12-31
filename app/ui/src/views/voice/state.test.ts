@@ -57,6 +57,29 @@ describe('what the program tells about the microphone', () => {
     takeVoice({ open: true, device: 'Made', hear: false })
     expect(voice().hear).toBe(false)
   })
+  it('"off" that came before the answer to "open it" stays the last word', async () => {
+    // The microphone opens and is gone again (pulled out) before the page hears that it had opened.
+    let answer: (v: { device: string; rate: number; latencyMs: number }) => void = () => {}
+    useBridge({ voiceBeat: () => { said.push('beat') }, voiceLeft: async () => [], voiceInputs: async () => [], voiceOpen: () => new Promise(done => { answer = done }) } as unknown as Bridge)
+    const opening = openMic()
+    expect(voice().opening).toBe(true)
+    takeVoice({ open: true, device: 'Made', hear: false })
+    takeVoice({ open: false, hear: false, why: 'The microphone was disconnected and is off now.' })
+    answer({ device: 'Made', rate: 48_000, latencyMs: 0 })
+    await opening
+    expect([voice().open, voice().opening]).toEqual([false, false])
+    // Opened again, with nothing in between, it is on.
+    const again = openMic()
+    answer({ device: 'Made', rate: 48_000, latencyMs: 0 })
+    await again
+    expect(voice().open).toBe(true)
+  })
+  it('a take that cannot be written to the disk is said at once, and goes on', () => {
+    setVoice({ open: true, recording: true })
+    takeVoice({ open: true, device: 'Made', recording: true, trouble: 'The take cannot be written to the disk.' })
+    expect(ui().toast).toMatchObject({ text: 'The take cannot be written to the disk.', kind: 'error' })
+    expect([voice().open, voice().recording]).toEqual([true, true])
+  })
   it('the page answers the messages of an open microphone once a second, without a clock of its own', () => {
     vi.useFakeTimers()
     vi.setSystemTime(10_000_000)

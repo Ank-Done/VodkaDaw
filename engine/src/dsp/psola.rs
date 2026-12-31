@@ -153,7 +153,7 @@ struct Grain {
 }
 
 /// What makes no sense is left out: a note outside the recording, one that is to be less than half or more than
-/// twice as long as it was sung, one that lies over the note before it. A project file is data from anywhere, and
+/// twice as long as it was sung, one whose tone is no MIDI number, one that lies over the note before it. A project file is data from anywhere, and
 /// a note of an hour or a thousand notes on one spot must cost nothing. In the order of where they lie now.
 pub fn sane(notes: &[TuneNote], frames: usize) -> Vec<TuneNote> {
     let mut all: Vec<TuneNote> = notes
@@ -162,7 +162,10 @@ pub fn sane(notes: &[TuneNote], frames: usize) -> Vec<TuneNote> {
             let own = n.e.saturating_sub(n.s) as u64;
             let fits = n.e > n.s && n.e as usize <= frames && n.at as u64 + n.len as u64 <= frames as u64;
             let long = n.len as u64 * 2 + 2 >= own && n.len as u64 <= own * 2 + 2 && n.len > 0;
-            fits && long && n.was.is_finite() && n.pitch.is_finite() && n.keep.is_finite() && n.gain_db.is_finite() && (n.pitch - n.was).abs() <= 24.0
+            // A tone is a MIDI number. The page's check (`checkTune`) drops what lies outside, and the two must agree:
+            // a note that only one of them keeps is seen and not heard, or heard and not seen.
+            let tones = (0.0..=127.0).contains(&n.was) && (0.0..=127.0).contains(&n.pitch);
+            fits && long && tones && n.keep.is_finite() && n.gain_db.is_finite() && (n.pitch - n.was).abs() <= 24.0
         })
         .copied()
         .collect();

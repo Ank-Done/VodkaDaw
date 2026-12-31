@@ -105,6 +105,16 @@ impl Engine {
             for (k, slot) in s.slots.iter_mut().enumerate() {
                 let Some(was) = o.slots.get_mut(k).filter(|_| slot_keep[i][k]) else { continue };
                 std::mem::swap(slot, was);
+                // The line its key waits in belongs to the new wiring: which strip it listens to, and how late
+                // that one is, may have changed while the effect stayed. The old line goes away with the old setup.
+                let same = match (&slot.key, &was.key) {
+                    (Some(a), Some(b)) => a.len == b.len,
+                    (None, None) => true,
+                    _ => false,
+                };
+                if !same {
+                    std::mem::swap(&mut slot.key, &mut was.key);
+                }
                 let sp = &p.slots[k];
                 (slot.on, slot.mix, slot.listens, slot.leaving) = (sp.on, sp.mix, sp.listens, false);
                 for (x, want) in sp.params.iter().enumerate() {
