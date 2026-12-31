@@ -2,7 +2,7 @@
 // the notes that would be playing, keeps files in the browser's own storage, and writes down every command it gets,
 // so that a scripted session can check what the screens asked for.
 import neonInk from './neon-ink.json'
-import type { Bridge, EngineState, Events, FileEntry, TransportCmd } from '../bridge'
+import type { Bridge, EngineState, Events, FileEntry, TransportCmd, VoiceNotes } from '../bridge'
 import { type Project, type Sample, PPQ, partOf, songEnd } from '../model'
 import catalog from './catalog.json'
 
@@ -22,7 +22,7 @@ export interface DevBridge extends Bridge {
 const store = (): Storage | null => { try { return globalThis.localStorage ?? null } catch { return null } }
 
 export function devBridge(): DevBridge {
-  const listeners: { [K in keyof Events]: Set<(e: Events[K]) => void> } = { engine: new Set(), export: new Set(), midi: new Set(), open: new Set(), sound: new Set(), claude: new Set() }
+  const listeners: { [K in keyof Events]: Set<(e: Events[K]) => void> } = { engine: new Set(), export: new Set(), midi: new Set(), open: new Set(), sound: new Set(), claude: new Set(), voice: new Set() }
   const emit = <K extends keyof Events>(k: K, e: Events[K]) => { for (const fn of listeners[k]) fn(e) }
   const calls: Call[] = []
   const log = (cmd: string, ...args: unknown[]) => { calls.push({ cmd, args, at: Date.now() }); if (calls.length > 4000) calls.splice(0, 1000) }
@@ -113,6 +113,17 @@ export function devBridge(): DevBridge {
   }
   let last = typeof performance !== 'undefined' ? performance.now() : 0
   if (typeof window !== 'undefined') setInterval(() => { const now = performance.now(); advance(Math.min(100, now - last)); last = now }, 16)
+
+  // The stand-in's microphone: nobody listens. While it is "on", a made voice walks up and down a scale, so that
+  // the screens for a voice can be built and photographed without a sound and without a microphone.
+  let mic: ReturnType<typeof setInterval> | null = null
+  let micSince = 0
+  let take: number | null = null
+  const micNow = (): Events['voice'] => {
+    const sec = (performance.now() - micSince) / 1000
+    const hz = madeHz(sec)
+    return { open: true, device: 'Micrófono de ensayo / Rehearsal microphone', rate: 48_000, level: hz ? 0.22 + 0.05 * Math.sin(sec * 9) : 0.004, peak: hz ? 0.5 : 0.01, hz, recording: take !== null, seconds: take === null ? 0 : (performance.now() - take) / 1000 }
+  }
 
   const recentList = (): FileEntry[] => { try { return JSON.parse(store()?.getItem(RECENT) ?? '[]') as FileEntry[] } catch { return [] } }
 
@@ -209,9 +220,72 @@ export function devBridge(): DevBridge {
     forgetFolder(folder) { log('forget_folder', folder) },
     linkAnswer(id, ok, error) { log('link_answer', id, ok, error) },
     linkSwitch(on) { log('link_switch', on) },
+    async voiceInputs() { log('voice_inputs'); return ['Micrófono de ensayo / Rehearsal microphone', 'USB'] },
+    async voiceOpen(device) {
+      log('voice_open', device)
+      // The stand-in has one microphone that cannot be opened, so that the sentence for it can be seen.
+      if (device === 'USB') throw new Error('No microphone is connected, or the one you chose is gone.')
+      if (mic) clearInterval(mic)
+      micSince = performance.now()
+      mic = setInterval(() => emit('voice', micNow()), 40)
+      return { device: micNow().device!, rate: 48_000, latencyMs: 0 }
+    },
+    voiceClose() { log('voice_close'); if (mic) clearInterval(mic); mic = null; take = null; emit('voice', { open: false }) },
+    voiceHear(on) { log('voice_hear', on) },
+    async voiceRecord(correctionMs) { log('voice_record', correctionMs); if (!mic) throw new Error('The microphone is off. Turn it on first.'); take = performance.now() },
+    async voiceStop() {
+      log('voice_stop')
+      if (take === null) return null
+      const seconds = (performance.now() - take) / 1000
+      take = null
+      const id = (project?.samples.reduce((m, s) => Math.max(m, s.id), 0) ?? 0) + 1
+      const sample: Sample = { id, name: `Voice ${id}`, file: `samples/${id}.flac`, rate: 48_000, channels: 1, frames: Math.max(4800, Math.round(seconds * 48_000)) }
+      return { sample, peaks: fakePeaks(id, 256), at: Math.max(0, Math.round(at - (seconds / 60) * (project?.bpm ?? 120) * PPQ)) }
+    },
+    async voiceLeft() { return store()?.getItem('vodkadaw.left') ? [{ name: '00000000001735600000000.take', seconds: 42.5 }] : [] },
+    async voiceTakeBack(name) {
+      log('voice_take_back', name)
+      store()?.removeItem('vodkadaw.left')
+      const id = (project?.samples.reduce((m, s) => Math.max(m, s.id), 0) ?? 0) + 1
+      return { sample: { id, name: `Recovered voice ${id}`, file: `samples/${id}.flac`, rate: 48_000, channels: 1, frames: 48_000 * 42 }, peaks: fakePeaks(id, 256) }
+    },
+    voiceDrop(name) { log('voice_drop', name); store()?.removeItem('vodkadaw.left') },
+    async voiceNotes(sample) {
+      log('voice_notes', sample)
+      const s = project?.samples.find(x => x.id === sample)
+      return madeNotes(s?.rate ?? 48_000, s?.frames ?? 48_000 * 8)
+    },
     on(event, fn) { listeners[event].add(fn as never); return () => { listeners[event].delete(fn as never) } },
   }
   return b
+}
+
+/** The melody of the made voice: a note for every 0.6 s, a little off the key each, with a vibrato, and a breath between phrases. */
+const MADE = [57, 60, 62, 64, 62, 60, 59, 57, 0, 64, 65, 67, 69, 67, 64, 62, 0]
+const OFF = [-0.22, 0.12, 0.31, -0.08, 0.18, -0.35, 0.05, 0.2, 0, -0.15, 0.28, 0.1, -0.3, 0.16, -0.05, 0.24, 0]
+function madeMidi(sec: number): number {
+  const i = Math.floor(sec / 0.6) % MADE.length, into = (sec % 0.6) / 0.6
+  const n = MADE[i]!
+  if (!n || into > 0.93) return 0
+  // A voice slides into its note and its vibrato grows once the note is held.
+  const before = MADE[(i + MADE.length - 1) % MADE.length] || n
+  const slide = (before - n) * Math.exp(-into * 14)
+  return n + OFF[i]! + slide + 0.25 * Math.min(1, into * 2.5) * Math.sin(sec * 2 * Math.PI * 5.6)
+}
+const madeHz = (sec: number): number => { const m = madeMidi(sec); return m ? 440 * 2 ** ((m - 69) / 12) : 0 }
+/** What the program would have found in a recording of the made voice. */
+function madeNotes(rate: number, frames: number): VoiceNotes {
+  const hop = Math.round(rate / 100)
+  const count = Math.floor(frames / hop)
+  const hz = new Float32Array(count), level = new Float32Array(count)
+  for (let i = 0; i < count; i++) { hz[i] = madeHz((i * hop) / rate); level[i] = hz[i] ? 0.2 : 0.003 }
+  const notes: VoiceNotes['notes'] = []
+  const each = Math.round(0.6 * rate)
+  for (let k = 0; (k + 1) * each <= frames; k++) {
+    const n = MADE[k % MADE.length]!
+    if (n) notes.push({ s: k * each, e: Math.round((k + 0.93) * each), midi: n + OFF[k % MADE.length]! })
+  }
+  return { rate, frames, hop, hz, level, notes }
 }
 
 /** A wave that looks like a sound: loud at the start, fading, the same every time for the same sample. */

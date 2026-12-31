@@ -61,6 +61,9 @@ fn fill_asks_for_no_memory() {
     p.mixer[2].slots.clear();
     p.mixer[5].slots.push(slot("reverb", &[]));
     p.channels[10].strip = 6;
+    // The voice tuner follows the pitch of what comes through it and lays it down again in grains: on a strip
+    // that sounds, so that it finds a tone to work on.
+    p.mixer[6].slots.push(slot("tune", &[("speed", 1.0), ("key", 1.0), ("scale", 1.0)]));
     remote.plan(Arc::new(compile(&p, &bank, RATE)));
     fill(&mut engine, 30);
     p.channels.push(channel(77, "synth", &[("voices1", 7.0)]));

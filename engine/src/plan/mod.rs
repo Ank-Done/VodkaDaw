@@ -149,6 +149,8 @@ pub struct Plan {
     pub length: Ticks,
     /// Frames that the master's own effects hold the sound back (a limiter looks ahead). `render` cuts them off.
     pub latency: usize,
+    /// The notes of the song's key, one bit for each of the twelve (bit 0 is C). All twelve when it has none.
+    pub key: u16,
     /// Frames in one tick.
     pub(crate) fpt: f64,
     pub(crate) channels: Vec<ChanPlan>,
@@ -318,6 +320,7 @@ pub fn compile(p: &Project, bank: &Bank, rate: f32) -> Plan {
         beats_per_bar: p.beats_per_bar.clamp(1, 16),
         length: 0,
         latency: 0,
+        key: p.key.map_or(0xFFF, |k| crate::dsp::pitch::key_notes(k.root, k.scale)),
         fpt,
         channels,
         strips: Vec::new(),

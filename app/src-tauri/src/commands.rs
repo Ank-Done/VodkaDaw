@@ -99,6 +99,59 @@ pub fn midi_target(p: P<'_>, channel: u32) {
     p.session.midi_target(channel);
 }
 
+// ---- the voice: microphone, takes, the notes of a recording ----
+
+#[tauri::command(async)]
+pub fn voice_inputs(p: P<'_>) -> Vec<String> {
+    p.session.voice_inputs()
+}
+
+/// Turns the microphone on. The page calls this only when the person pressed the button that says so.
+#[tauri::command]
+pub async fn voice_open(app: AppHandle, device: Option<String>) -> Said<vodkadaw_desk::mic::Opened> {
+    aside(move || app.state::<Program>().session.voice_open(device)).await
+}
+
+#[tauri::command(async)]
+pub fn voice_close(p: P<'_>) {
+    p.session.voice_close();
+}
+
+#[tauri::command]
+pub fn voice_hear(p: P<'_>, on: bool) {
+    p.session.voice_hear(on);
+}
+
+#[tauri::command(async)]
+pub fn voice_record(p: P<'_>, correction_ms: f64) -> Said<()> {
+    p.session.voice_record(correction_ms)
+}
+
+#[tauri::command]
+pub async fn voice_stop(app: AppHandle) -> Said<Value> {
+    aside(move || app.state::<Program>().session.voice_stop()).await
+}
+
+#[tauri::command(async)]
+pub fn voice_left(p: P<'_>) -> Vec<vodkadaw_desk::mic::Left> {
+    p.session.voice_left()
+}
+
+#[tauri::command]
+pub async fn voice_take_back(app: AppHandle, name: String) -> Said<Value> {
+    aside(move || app.state::<Program>().session.voice_take_back(&name)).await
+}
+
+#[tauri::command(async)]
+pub fn voice_drop(p: P<'_>, name: String) {
+    p.session.voice_drop(&name);
+}
+
+#[tauri::command]
+pub async fn voice_notes(app: AppHandle, sample: u32) -> Said<Value> {
+    aside(move || app.state::<Program>().session.voice_notes(sample)).await
+}
+
 #[tauri::command]
 pub async fn add_sample(app: AppHandle, path: String) -> Said<Value> {
     aside(move || app.state::<Program>().session.add_sample(&path)).await

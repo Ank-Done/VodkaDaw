@@ -196,8 +196,36 @@ pub enum ClipWhat {
         /// The pitch in semitones, -24 to 24, without changing the length.
         #[serde(default, skip_serializing_if = "is_zero")]
         semitones: f32,
+        /// The sung notes of the recording that were moved by hand. The recording itself is never changed: these
+        /// are worked into the sound when the project is played or exported. Left out when there are none.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        tune: Vec<TuneNote>,
     },
     Automation { automation: u32 },
+}
+
+/// One sung note of a recording and what was done to it by hand. A note whose place, length and tone are as
+/// they were sung plays sample for sample as it was recorded.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TuneNote {
+    /// Where it lies in the recording: its first frame and the frame after its last, at the recording's rate.
+    pub s: u32,
+    pub e: u32,
+    /// Where it starts now and how long it is now, in the same frames.
+    pub at: u32,
+    pub len: u32,
+    /// The tone it was sung at and the tone it is to have, as MIDI numbers with a fraction.
+    pub was: f32,
+    pub pitch: f32,
+    /// How much of its own movement around that tone it keeps: 1 all of the vibrato, 0 a straight line.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub keep: f32,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub gain_db: f32,
+}
+fn is_one(v: &f32) -> bool {
+    *v == 1.0
 }
 
 /// A value that moves. It acts where a clip of it lies in the playlist.

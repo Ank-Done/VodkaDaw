@@ -21,6 +21,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 mod files;
+mod voice;
 
 const PEAKS: usize = 1024;
 
@@ -51,6 +52,10 @@ pub struct Session {
     to_open: Mutex<Option<String>>,
     pub exports: Exports,
     midi: Midi,
+    /// The microphone. Closed until the person turns it on.
+    pub mic: crate::mic::Mic,
+    /// How many takes this sitting has named.
+    takes: AtomicU32,
     /// The channel of the project a MIDI keyboard plays.
     midi_channel: Arc<AtomicU32>,
     /// Counts the sounds asked to be heard, so that a long file that finishes decoding late does not play over a newer wish.
@@ -96,6 +101,7 @@ impl Session {
             }),
         );
         let keyboard = settings.midi.clone();
+        let mic = crate::mic::Mic::new(home.file("takes"), tell.clone(), voice::place_of(studio.clone(), sound.meter.clone()));
         let session = Arc::new(Session {
             home,
             studio: studio.clone(),
@@ -108,6 +114,8 @@ impl Session {
             to_open: Mutex::new(started_with),
             exports: Exports::default(),
             midi: Midi::default(),
+            mic,
+            takes: AtomicU32::new(0),
             midi_channel: Arc::new(AtomicU32::new(0)),
             audition: AtomicU64::new(0),
             heard: Mutex::new(Vec::new()),
@@ -174,6 +182,7 @@ impl Session {
         self.quit.store(true, Relaxed);
         self.exports.stop();
         self.midi.close();
+        self.mic.close();
         self.sound.stop();
         self.studio.quit();
         // A window closed while it still asks about the work of a crash has not answered: it asks again next time.

@@ -3,7 +3,7 @@
 // fields missing; they get their defaults here, the same ones that model.rs names.
 import {
   type Automation, type Channel, type Clip, type ClipWhat, type Key, type Note, type Pattern, type Project, type Sample,
-  type Slot, type Strip, type Target, SCALES, PPQ, clamp, colorAt,
+  type Slot, type Strip, type Target, type TuneNote, SCALES, PPQ, clamp, colorAt,
 } from '../model'
 
 export const LIMITS = {
@@ -205,7 +205,32 @@ function checkWhat(v: unknown, patterns: Set<number>, samples: Set<number>, auto
     const strip = typeof v.strip === 'number' && strips.has(v.strip) ? v.strip : 0
     // Both are left out when they say nothing: the engine reads a missing key, and writes none for "as the file is".
     const fit = Math.round(fin(v.fit, 0, LIMITS.ticks, 0)), semitones = fin(v.semitones, -24, 24, 0)
-    return { kind: 'audio', sample: v.sample, gainDb: fin(v.gainDb, -60, 12, 0), strip, fadeIn: Math.round(fin(v.fadeIn, 0, LIMITS.ticks, 0)), fadeOut: Math.round(fin(v.fadeOut, 0, LIMITS.ticks, 0)), ...(fit > 0 ? { fit } : {}), ...(semitones !== 0 ? { semitones } : {}) }
+    const tune = checkTune(v.tune)
+    return { kind: 'audio', sample: v.sample, gainDb: fin(v.gainDb, -60, 12, 0), strip, fadeIn: Math.round(fin(v.fadeIn, 0, LIMITS.ticks, 0)), fadeOut: Math.round(fin(v.fadeOut, 0, LIMITS.ticks, 0)), ...(fit > 0 ? { fit } : {}), ...(semitones !== 0 ? { semitones } : {}), ...(tune.length ? { tune } : {}) }
   }
   return null
+}
+
+/** The most sung notes one recording may carry: twenty minutes of very quick singing. */
+export const TUNE_NOTES = 8000
+/** A day of sound at 192 kHz: no recording has a frame beyond it, and the engine counts frames in 32 bits. */
+const FRAMES = 4_000_000_000
+/**
+ * The hand-tuned notes of a sound clip. One that makes no sense (no length, a number that is none) is dropped and
+ * the others stay: the recording itself is untouched whatever is written here.
+ */
+export function checkTune(v: unknown): TuneNote[] {
+  if (!Array.isArray(v)) return []
+  const out: TuneNote[] = []
+  const whole = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= FRAMES ? Math.round(x) : null)
+  const tone = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 127 ? x : null)
+  for (const n of v.slice(0, TUNE_NOTES)) {
+    if (!isObj(n)) continue
+    const s = whole(n.s), e = whole(n.e), at = whole(n.at), len = whole(n.len), was = tone(n.was), pitch = tone(n.pitch)
+    if (s === null || e === null || at === null || len === null || was === null || pitch === null || e <= s || len < 1) continue
+    const keep = typeof n.keep === 'number' && Number.isFinite(n.keep) ? clamp(n.keep, 0, 1) : 1
+    const gainDb = typeof n.gainDb === 'number' && Number.isFinite(n.gainDb) ? clamp(n.gainDb, -24, 12) : 0
+    out.push({ s, e, at, len, was, pitch, ...(keep !== 1 ? { keep } : {}), ...(gainDb !== 0 ? { gainDb } : {}) })
+  }
+  return out
 }

@@ -54,6 +54,7 @@ pub trait Effect: Send {
 pub fn latency(kind: &str, rate: f32) -> usize {
     match kind {
         "limiter" => fx::limiter_latency(rate),
+        "tune" => fx::tune_latency(rate),
         _ => 0,
     }
 }

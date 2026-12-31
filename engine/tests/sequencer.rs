@@ -124,7 +124,7 @@ fn a_sound_file_in_the_playlist_plays_where_it_is_placed() {
     let mut p = project();
     p.playlist.lanes.push(Lane { name: "audio".into(), mute: false });
     // From tick 480 for one beat, starting half a beat into the file.
-    p.playlist.clips.push(Clip { id: 1, lane: 0, at: 480, len: 960, from: 480, mute: false, what: ClipWhat::Audio { sample: 7, gain_db: -6.0, strip: 0, fade_in: 0, fade_out: 0, fit: None, semitones: 0.0 } });
+    p.playlist.clips.push(Clip { id: 1, lane: 0, at: 480, len: 960, from: 480, mute: false, what: ClipWhat::Audio { sample: 7, gain_db: -6.0, strip: 0, fade_in: 0, fade_out: 0, fit: None, semitones: 0.0, tune: Vec::new() } });
     let out = left(&render(&p, &bank, RATE, None, None, &mut all).data);
     let (start, end) = (480 * FPT, 1440 * FPT);
     assert!(peak(&out[..start]) == 0.0 && out.len() <= end + 64, "it plays from its place to its end: {} frames", out.len());

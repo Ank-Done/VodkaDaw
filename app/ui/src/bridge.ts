@@ -29,7 +29,15 @@ export type Audition = { path: string } | { sample: number } | { preset: string;
 
 /** 60 times a second while something moves. One entry for each strip and each channel of the project, in the project's order. `latency` in seconds. */
 export interface EngineState { at: Ticks; playing: boolean; load: number; voices: number; strips: [number, number][]; channels: number[]; latency?: number; /** Ticks left of a count-in; 0 or missing when none runs. */ count?: number }
+/** What the microphone hears, about 25 times a second while it is open. `hz`: the pitch, 0 when nothing is sung. `lost`: it was pulled out or Windows took it away, with the sentence `why`. */
+export interface VoiceNow { open: boolean; device?: string; rate?: number; level?: number; peak?: number; hz?: number; recording?: boolean; seconds?: number; lost?: boolean; why?: string }
+/** A take that became a sound of the project. `at`: where in the song it belongs, in ticks. */
+export interface VoiceTake { sample: Sample; peaks: number[]; at?: Ticks }
+/** The pitch of a recording, measured every `hop` frames (`hz`, 0 where nothing is sung, and how loud it is there), and the notes it was cut into. */
+export interface VoiceNotes { rate: number; frames: number; hop: number; hz: Float32Array; level: Float32Array; notes: { s: number; e: number; midi: number }[] }
+
 export interface Events {
+  voice: VoiceNow
   engine: EngineState
   export: { share: number; done?: boolean; error?: string }
   /** A key of the MIDI keyboard. velocity 0: it went up. `at`: where the song was, in ticks. `lost`: the keyboard was pulled out. */
@@ -78,6 +86,22 @@ export interface Bridge {
   linkAnswer(id: number, ok: unknown, error: string | null): void
   /** The switch for Claude's link. */
   linkSwitch(on: boolean): void
+  /** The names of the microphones. Asking opens none of them. */
+  voiceInputs(): Promise<string[]>
+  /** Turns a microphone on: the named one, or the system's own. Only ever called from the button that says so. */
+  voiceOpen(device: string | null): Promise<{ device: string; rate: number; latencyMs: number }>
+  voiceClose(): void
+  /** Hearing oneself through the program, or not. */
+  voiceHear(on: boolean): void
+  /** Starts a take. `correctionMs`: later (above 0) or earlier than the program reckons. */
+  voiceRecord(correctionMs: number): Promise<void>
+  /** Ends the take. Null when nothing was recorded. */
+  voiceStop(): Promise<VoiceTake | null>
+  /** Takes that a crash left behind. */
+  voiceLeft(): Promise<{ name: string; seconds: number }[]>
+  voiceTakeBack(name: string): Promise<VoiceTake>
+  voiceDrop(name: string): void
+  voiceNotes(sample: number): Promise<VoiceNotes>
   on<K extends keyof Events>(event: K, fn: (e: Events[K]) => void): () => void
 }
 
@@ -137,6 +161,25 @@ async function realBridge(): Promise<Bridge> {
     forgetFolder: folder => fire('forget_folder', { folder }),
     linkAnswer: (id, ok, error) => fire('link_answer', { id, ok, error }),
     linkSwitch: on => fire('link_switch', { on }),
+    voiceInputs: () => invoke('voice_inputs'),
+    voiceOpen: device => invoke('voice_open', { device }),
+    voiceClose: () => fire('voice_close', {}),
+    voiceHear: on => fire('voice_hear', { on }),
+    voiceRecord: correctionMs => invoke('voice_record', { correctionMs }),
+    voiceStop: async () => {
+      const r = await invoke<{ sample: Sample; peaks: string; at: number } | null>('voice_stop')
+      return r && { sample: r.sample, peaks: Array.from(f32FromBase64(r.peaks)), at: r.at }
+    },
+    voiceLeft: () => invoke('voice_left'),
+    voiceTakeBack: async name => {
+      const r = await invoke<{ sample: Sample; peaks: string }>('voice_take_back', { name })
+      return { sample: r.sample, peaks: Array.from(f32FromBase64(r.peaks)) }
+    },
+    voiceDrop: name => fire('voice_drop', { name }),
+    voiceNotes: async sample => {
+      const r = await invoke<{ rate: number; frames: number; hop: number; hz: string; level: string; notes: { s: number; e: number; midi: number }[] }>('voice_notes', { sample })
+      return { ...r, hz: f32FromBase64(r.hz), level: f32FromBase64(r.level) }
+    },
     on: (event, fn) => {
       let off: (() => void) | null = null
       let closed = false

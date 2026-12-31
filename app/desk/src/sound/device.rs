@@ -108,6 +108,7 @@ fn stream<T: SizedSample + FromSample<f32>>(device: &cpal::Device, config: cpal:
     let mut up = Upsample::new(divider(config.sample_rate) as usize);
     k.meter.filter_us.store((up.delay(rate) * 1e6) as u32, Relaxed);
     let (engine, meter, silent) = (k.engine.clone(), k.meter.clone(), k.silent);
+    let rate_of_engine = config.sample_rate / divider(config.sample_rate);
     let mut scratch = vec![0f32; SCRATCH * 2];
     let mut ranked = false;
     let mut before: Option<cpal::StreamInstant> = None;
@@ -154,6 +155,9 @@ fn stream<T: SizedSample + FromSample<f32>>(device: &cpal::Device, config: cpal:
             engine.fill(made);
             if silent {
                 made.fill(0.0);
+            } else {
+                // The person's own voice, when they asked to hear it. Off, this is one look at a flag.
+                crate::mic::monitor().mix(made, rate_of_engine);
             }
             up.run(made, wanted, |i, left, right| put(&mut part[i * channels..(i + 1) * channels], left, right));
         }

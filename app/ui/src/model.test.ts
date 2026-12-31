@@ -32,6 +32,6 @@ function pageFields(): string[] {
 describe('a sound clip', () => {
   it('has the same fields in the engine and in the page, and the same ones may be left out', () => {
     expect(engineFields()).toEqual(pageFields())
-    expect(pageFields()).toEqual(['fadeIn', 'fadeOut', 'fit?', 'gainDb', 'sample', 'semitones?', 'strip'])
+    expect(pageFields()).toEqual(['fadeIn', 'fadeOut', 'fit?', 'gainDb', 'sample', 'semitones?', 'strip', 'tune?'])
   })
 })

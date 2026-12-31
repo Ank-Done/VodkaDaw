@@ -5,6 +5,7 @@ import { MenuHost } from '../look/Menu'
 import { useUi } from '../store/ui'
 import { Browser } from '../views/browser/Browser'
 import { Inspector } from '../views/inspector/Inspector'
+import { MicBadge } from '../views/voice/Voice'
 import { Dialogs } from './Dialogs'
 import { Hints } from './Hints'
 import { Panes } from './Panes'
@@ -24,6 +25,7 @@ export function App(): JSX.Element {
         {inspector && <Inspector />}
       </main>
       <StatusBar />
+      <MicBadge />
       <Hints />
       <Dialogs />
       <MenuHost />

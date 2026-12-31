@@ -4195,6 +4195,201 @@
           "curve": "log"
         }
       ]
+    },
+    {
+      "kind": "tune",
+      "name": {
+        "es": "Afinador de voz",
+        "en": "Voice tuner"
+      },
+      "what": {
+        "es": "Lleva una voz a las notas de la tonalidad, con suavidad o como un robot. Conserva el timbre, o lo hace más grande o más pequeño.",
+        "en": "Brings a voice onto the notes of the key, gently or like a robot. It keeps the colour of the voice, or makes it bigger or smaller."
+      },
+      "group": "effect",
+      "mix": 1.0,
+      "params": [
+        {
+          "id": "key",
+          "name": {
+            "es": "Tonalidad",
+            "en": "Key"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "La de la canción",
+              "en": "The song's own"
+            },
+            {
+              "es": "Do",
+              "en": "C"
+            },
+            {
+              "es": "Do♯",
+              "en": "C♯"
+            },
+            {
+              "es": "Re",
+              "en": "D"
+            },
+            {
+              "es": "Re♯",
+              "en": "D♯"
+            },
+            {
+              "es": "Mi",
+              "en": "E"
+            },
+            {
+              "es": "Fa",
+              "en": "F"
+            },
+            {
+              "es": "Fa♯",
+              "en": "F♯"
+            },
+            {
+              "es": "Sol",
+              "en": "G"
+            },
+            {
+              "es": "Sol♯",
+              "en": "G♯"
+            },
+            {
+              "es": "La",
+              "en": "A"
+            },
+            {
+              "es": "La♯",
+              "en": "A♯"
+            },
+            {
+              "es": "Si",
+              "en": "B"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "scale",
+          "name": {
+            "es": "Escala",
+            "en": "Scale"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 10.0,
+          "default": 0.0,
+          "unit": "",
+          "curve": "lin",
+          "choices": [
+            {
+              "es": "Todas las notas",
+              "en": "Every note"
+            },
+            {
+              "es": "Mayor",
+              "en": "Major"
+            },
+            {
+              "es": "Menor",
+              "en": "Minor"
+            },
+            {
+              "es": "Menor armónica",
+              "en": "Harmonic minor"
+            },
+            {
+              "es": "Dórica",
+              "en": "Dorian"
+            },
+            {
+              "es": "Frigia",
+              "en": "Phrygian"
+            },
+            {
+              "es": "Lidia",
+              "en": "Lydian"
+            },
+            {
+              "es": "Mixolidia",
+              "en": "Mixolydian"
+            },
+            {
+              "es": "Pentatónica mayor",
+              "en": "Major pentatonic"
+            },
+            {
+              "es": "Pentatónica menor",
+              "en": "Minor pentatonic"
+            },
+            {
+              "es": "Blues",
+              "en": "Blues"
+            }
+          ],
+          "whole": true
+        },
+        {
+          "id": "speed",
+          "name": {
+            "es": "De natural a robot",
+            "en": "Natural to robot"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.7,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "amount",
+          "name": {
+            "es": "Cantidad",
+            "en": "Amount"
+          },
+          "group": "main",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "unit": "",
+          "curve": "lin"
+        },
+        {
+          "id": "transpose",
+          "name": {
+            "es": "Transportar",
+            "en": "Transpose"
+          },
+          "group": "voice",
+          "min": -12.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "st",
+          "curve": "lin"
+        },
+        {
+          "id": "size",
+          "name": {
+            "es": "Tamaño de la voz",
+            "en": "Voice size"
+          },
+          "group": "voice",
+          "min": -12.0,
+          "max": 12.0,
+          "default": 0.0,
+          "unit": "st",
+          "curve": "lin"
+        }
+      ]
     }
   ],
   "presets": [

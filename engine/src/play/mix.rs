@@ -85,6 +85,7 @@ impl Engine {
             self.ctx.beats_per_bar = plan.beats_per_bar;
             self.ctx.beat = plan.tick_of(pos) / crate::model::PPQ as f64;
             self.ctx.playing = playing;
+            self.ctx.key = plan.key;
         }
         let audio_from = self.audio_gate;
         self.audio_gate = ramp(self.audio_gate, self.audio_gate_to, step);

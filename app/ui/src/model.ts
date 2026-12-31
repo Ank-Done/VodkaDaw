@@ -121,9 +121,20 @@ export type ClipWhat =
   | { kind: 'pattern'; pattern: number }
   /** Sound from a file. `fit`: the whole sound, once through, is this many ticks long and keeps its pitch, so it
    *  follows the tempo (left out: the file's own length). `semitones`: the pitch, -24 to 24, at the same length
-   *  (left out: none). With `fit`, the clip's `from` and `len` are measured in the fitted sound. */
-  | { kind: 'audio'; sample: number; gainDb: number; strip: number; fadeIn: Ticks; fadeOut: Ticks; fit?: Ticks; semitones?: number }
+   *  (left out: none). With `fit`, the clip's `from` and `len` are measured in the fitted sound. `tune`: the sung
+   *  notes that were moved by hand (left out: none). */
+  | { kind: 'audio'; sample: number; gainDb: number; strip: number; fadeIn: Ticks; fadeOut: Ticks; fit?: Ticks; semitones?: number; tune?: TuneNote[] }
   | { kind: 'automation'; automation: number }
+
+/**
+ * One sung note of a recording and what was done to it by hand. The recording itself is never changed: the
+ * engine works these into the sound when it plays or exports. `s`, `e`: where the note lies in the recording, its
+ * first frame and the one after its last. `at`, `len`: where it starts now and how long it is now, in the same
+ * frames. `was`, `pitch`: the tone it was sung at and the tone it is to have, as note numbers with a fraction.
+ * `keep`: how much of its own movement (vibrato) it keeps, 1 all (left out), 0 a straight line. `gainDb`: louder or
+ * softer (left out: as sung).
+ */
+export interface TuneNote { s: number; e: number; at: number; len: number; was: number; pitch: number; keep?: number; gainDb?: number }
 
 /** A value that moves. It acts where a clip of it lies in the playlist. */
 export interface Automation {

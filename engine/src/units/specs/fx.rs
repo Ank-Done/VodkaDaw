@@ -1,4 +1,4 @@
-//! The parameters of the twelve effects. Each slot of the mixer has besides these its own "mix" and on/off.
+//! The parameters of the thirteen effects. Each slot of the mixer has besides these its own "mix" and on/off.
 use crate::units::spec::{text, Unit};
 
 pub mod eq {
@@ -141,6 +141,18 @@ pub mod limiter {
         RELEASE = "release", "Soltar", "Release", "main", 0.01, 1, 0.12, "s", Log;
     }
 }
+pub mod tune {
+    // Key 0 follows the key of the song, and then the scale here is not asked. Speed: 0 lets every slide and
+    // vibrato through and only moves the note as a whole, 1 holds every moment on the note like a machine.
+    crate::params! {
+        KEY = "key", "Tonalidad", "Key", "main", 0, 12, 0, "", Lin, [("La de la canción", "The song's own"), ("Do", "C"), ("Do♯", "C♯"), ("Re", "D"), ("Re♯", "D♯"), ("Mi", "E"), ("Fa", "F"), ("Fa♯", "F♯"), ("Sol", "G"), ("Sol♯", "G♯"), ("La", "A"), ("La♯", "A♯"), ("Si", "B")];
+        SCALE = "scale", "Escala", "Scale", "main", 0, 10, 0, "", Lin, [("Todas las notas", "Every note"), ("Mayor", "Major"), ("Menor", "Minor"), ("Menor armónica", "Harmonic minor"), ("Dórica", "Dorian"), ("Frigia", "Phrygian"), ("Lidia", "Lydian"), ("Mixolidia", "Mixolydian"), ("Pentatónica mayor", "Major pentatonic"), ("Pentatónica menor", "Minor pentatonic"), ("Blues", "Blues")];
+        SPEED = "speed", "De natural a robot", "Natural to robot", "main", 0, 1, 0.7, "", Lin;
+        AMOUNT = "amount", "Cantidad", "Amount", "main", 0, 1, 1, "", Lin;
+        TRANSPOSE = "transpose", "Transportar", "Transpose", "voice", -12, 12, 0, "st", Lin;
+        SIZE = "size", "Tamaño de la voz", "Voice size", "voice", -12, 12, 0, "st", Lin;
+    }
+}
 
 fn effect(kind: &'static str, mix: f32, name: (&str, &str), what: (&str, &str), params: Vec<crate::units::spec::Param>) -> Unit {
     Unit { kind, name: text(name.0, name.1), what: text(what.0, what.1), group: "effect", mix: Some(mix), params }
@@ -160,5 +172,6 @@ pub fn units() -> Vec<Unit> {
         effect("gate", 1.0, ("Puerta rítmica", "Rhythm gate"), ("Corta el sonido en dieciséis pasos al compás.", "Chops the sound in sixteen steps in time with the song."), gate::params()),
         effect("width", 1.0, ("Anchura", "Width"), ("Abre o cierra el estéreo y lleva los graves al centro.", "Opens or closes the stereo image and brings the bass to the centre."), width::params()),
         effect("limiter", 1.0, ("Limitador", "Limiter"), ("Sube el volumen sin pasar nunca del techo, también entre dos muestras.", "Makes it louder without ever passing the ceiling, also between two samples."), limiter::params()),
+        effect("tune", 1.0, ("Afinador de voz", "Voice tuner"), ("Lleva una voz a las notas de la tonalidad, con suavidad o como un robot. Conserva el timbre, o lo hace más grande o más pequeño.", "Brings a voice onto the notes of the key, gently or like a robot. It keeps the colour of the voice, or makes it bigger or smaller."), tune::params()),
     ]
 }

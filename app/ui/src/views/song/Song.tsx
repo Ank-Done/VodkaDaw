@@ -15,6 +15,7 @@ import { live } from '../../store/live'
 import { peaksFor } from '../../store/peaks'
 import { openPattern, seek, setLoop, setMode } from '../../store/transport'
 import { setUi, showView, useUi } from '../../store/ui'
+import { tuneClip } from '../voice/state'
 import { drawSong } from './draw'
 import { type SongView, type Tap, secondTap, clipsInRect, fitSong, grabPoint, hitClip, laneToY, pointAt, regionAt, tickToX, xToTick, yToLane, zoomSong } from './geo'
 import { songGrid } from './ops'
@@ -95,6 +96,9 @@ export function Song(): JSX.Element {
         const now = clip.what.kind === 'audio' ? clip.what[edge] : 0
         return { label: t(`song.${edge}`), keys: now === 0 ? '' : fadeName(now), sub: fadeChoices(project, clip).map(n => ({ label: fadeName(n), checked: now === n, run: () => { edit(t('undo.fade'), p => fadeClip(p, clip.id, edge, n)) } })) }
       }),
+      'sep',
+      // A sung recording opens in the voice view, where its notes can be moved.
+      { label: t('voice.tuneClip'), keys: clip.what.tune?.length ? t('voice.tuned') : '', run: () => { tuneClip(clip.id); showView('voice') } },
     ])
   }
 

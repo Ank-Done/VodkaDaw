@@ -143,6 +143,16 @@ fn main() {
             commands::quit,
             commands::link_answer,
             commands::link_switch,
+            commands::voice_inputs,
+            commands::voice_open,
+            commands::voice_close,
+            commands::voice_hear,
+            commands::voice_record,
+            commands::voice_stop,
+            commands::voice_left,
+            commands::voice_take_back,
+            commands::voice_drop,
+            commands::voice_notes,
         ])
         .setup(move |app| set_up(app.handle(), started_with.clone()))
         .build(tauri::generate_context!())
