@@ -174,11 +174,14 @@ def _pack(zones):
     import json
     import tempfile
     import soundfile as sf
-    folder = Path(tempfile.mkdtemp(prefix="packtest-"))
+    # Made packs lie in the worktree's own `out`, which git leaves out: the system's temp folder is shared.
+    home = Path(__file__).resolve().parents[2] / "out" / "packs-test"
+    home.mkdir(parents=True, exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix="pack-", dir=home))
     out = []
-    for root, seconds, gain in zones:
-        name = f"k{root}.flac"
-        sf.write(str(folder / name), 0.2 * tone(root, seconds), SR, format="FLAC", subtype="PCM_16")
+    for i, (root, seconds, gain) in enumerate(zones):
+        name = f"k{root}-{i}.flac"
+        sf.write(str(folder / name), 0.2 * tone(root, seconds, decay=6.0 if seconds < 1.0 else 0.0), SR, format="FLAC", subtype="PCM_16")
         out.append(dict(file=name, root=root, fine=0.0, **({"gainDb": gain} if gain else {})))
     (folder / "pack.json").write_text(json.dumps(dict(format=1, id="made", zones=out)), "utf-8")
     return folder
@@ -197,6 +200,37 @@ def test_a_key_far_from_any_recording_shows_as_a_step():
     assert step > 20.0, f"the hole between the two recordings reads as only {step:.1f} dB"
 
 
+def test_uneven_strokes_and_takes_are_found_as_the_player_plays_them():
+    even = dsp.Played(_pack([(60, 0.5, 0), (60, 0.5, 0), (63, 0.5, 0), (63, 0.5, 0)]))
+    step, _, spread, _ = dsp.stroke_steps(even.strokes(100))
+    assert step < 1.5 and spread < 0.5, f"equal notes read {step:.1f} dB apart, their takes {spread:.1f}"
+    odd = dsp.Played(_pack([(60, 0.5, 0), (60, 0.5, -5.0), (63, 0.5, 0), (63, 0.5, 0)]))
+    step, at, spread, where = dsp.stroke_steps(odd.strokes(100))
+    assert 4.0 < spread < 6.0 and where in (60, 61), f"a take 5 dB down reads {spread:.1f} dB apart at key {where}"
+    assert step > 4.0, f"the step to the next recording's stroke reads {step:.1f} dB"
+
+
+def test_blend_mixes_in_the_neighbouring_recording():
+    p = dsp.Played(_pack([(60, 0.5, 0), (64, 0.5, 12.0)]))
+    alone = dsp.stroke_db(*p.note(61, 100, 0, 0.0))
+    mixed = dsp.stroke_db(*p.note(61, 100, 0, 1.0))
+    assert mixed - alone > 3.0, f"a quarter of the way to a louder recording, blend 1 must mix it in ({mixed - alone:+.1f} dB)"
+    assert abs(dsp.stroke_db(*p.note(60, 100, 0, 1.0)) - dsp.stroke_db(*p.note(60, 100, 0, 0.0))) < 0.01, "on a recorded key nothing is mixed"
+    assert abs(dsp.stroke_db(*p.note(61, 100, 0, 0.5)) - alone) < 0.01, "blend 0.5 mixes only in the middle half of the way"
+
+
+def test_a_loop_that_dips_at_every_turn_is_found():
+    x = 0.2 * tone(69, 3.0)
+    a, b = SR, 2 * SR
+    steady = dsp.loop_dip(x, SR, a, b)
+    assert steady[0] < 1.0 and not dsp.dips_at_the_join(steady), f"a steady tone reads a dip of {steady[0]:.1f} dB"
+    wavy = dsp.loop_dip(0.2 * tone(69, 3.0, tremolo_db=8.0), SR, a, b)
+    assert not dsp.dips_at_the_join(wavy), f"a tone that wavers everywhere is taken for a bad loop: {wavy}"
+    x[b - 2000: b] *= 0.08  # 22 dB down for 45 ms before the loop closes
+    dip = dsp.loop_dip(x, SR, a, b)
+    assert dip[0] > 10.0 and dsp.dips_at_the_join(dip), f"a hole of 22 dB at the loop's end reads as a dip of only {dip[0]:.1f} dB"
+
+
 def test_a_stretch_shorter_than_one_window_has_a_level():
     at, db = dsp.env_db(0.1 * np.ones(40), SR, 0.004, 0.001)
     assert len(db) == 1 and np.isfinite(db[0])
@@ -212,4 +246,6 @@ if __name__ == "__main__":
             except AssertionError as e:
                 failed += 1
                 print("FAIL", name, "-", e)
+    import shutil
+    shutil.rmtree(Path(__file__).resolve().parents[2] / "out" / "packs-test", ignore_errors=True)
     sys.exit(1 if failed else 0)

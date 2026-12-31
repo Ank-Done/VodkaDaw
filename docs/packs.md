@@ -24,7 +24,7 @@ In this order; a later pack with the same id takes the place of an earlier one, 
 Under each of these a pack may lie up to three folders deep, so packs can be sorted by family:
 `packs/strings/violin/pack.json`.
 
-Only `pack.json` is read at the start (48 packs: about 20 ms). The recordings are decoded the first time a song
+Only `pack.json` is read at the start (47 packs: about 20 ms). The recordings are decoded the first time a song
 or a listener asks for the pack, off the sound thread and on several threads at once: 2 to 35 ms for the packs
 that come with the program. A pack that no song plays and nobody tried for a minute and a half gives its memory
 back, and is read again when needed.

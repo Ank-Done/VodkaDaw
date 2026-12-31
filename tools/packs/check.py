@@ -9,8 +9,12 @@ FLAC files (and, for two numbers that cannot be seen in the result, the build's 
             says. More than 5 cents apart fails.
   loop      the loop is played three times; a click at the seam shows as a burst of high frequencies there, a
             beating level as a change of loudness along the loop.
-  loudness  the step between neighbouring notes of one strength, after the stroke (0.12 to 0.4 s; must be under
-            3 dB) and of the stroke itself.
+  loudness  held notes: the step between neighbouring keys in the scale as the player plays it, 0.12 to 0.4 s
+            after the note starts (3 dB). Short and plucked notes: their stroke (the loudest 75 ms, as the ear
+            weighs them), every key at both strengths and every take, played as the player does with the pack's
+            blend: neighbours within 3 dB, the takes of one key within 2 dB.
+  loops     the level of each held note over 8 seconds: a dip over 4 dB where the loop is joined, clearly deeper
+            than the note dips elsewhere (a vibrato dips everywhere), fails; so does a swell over 6 dB.
   attack    nothing loud may have been trimmed away before the note, and the note must speak at once.
   player    what the real player's check reads (packcheck.rs), read here the same way from the files: the time
             until a note reaches a third of its top (30 ms, held notes 60), the pitch of its first half second
@@ -125,6 +129,10 @@ def check_pack(folder):
         if "loopStart" in z:
             turns = int(math.ceil((8.0 * sr - b) / (b - a))) + 1
             row["corner"], row["corner_at"] = dsp.corner(np.concatenate([m[:b]] + [m[a:b]] * turns)[: 8 * sr], sr)
+            # The level of the note held for eight seconds: a loop that cancels itself where it is joined dips
+            # at every turn, which no look at the seam's highs shows.
+            row["loop_dip"] = list(dsp.loop_dip(m, sr, a, b))
+            row["burst_db"] = dsp.stroke_db(m[: spoke + int(0.5 * sr)], sr) - dsp.loudness(m[a:b], sr)
             k = dsp.track_period(m, sr, a, b, f0)
             row["loop_cents"] = None if k is None else float((k - claimed) * 100)
             lo, hi = spoke + int(0.08 * sr), spoke + int(0.45 * sr)
@@ -157,7 +165,14 @@ def check_pack(folder):
                     r["step_db"] = float(r["body_db"] - np.mean([p["body_db"] for p in prev]))
                     r["step_power_db"] = float(r["head_level_db"] - np.mean([p["head_level_db"] for p in prev]))
     # The scale as the player plays it, for a soft and a hard touch (the two its own check uses).
-    info["_played"] = {v: dsp.as_played(folder, v) for v in (57, 121)}
+    info["_held"] = any("loopStart" in z for z in info["zones"])
+    if info["_held"]:
+        info["_played"] = {v: dsp.as_played(folder, v) for v in (57, 121)}
+    else:
+        # Short and plucked notes are judged by their stroke, as the player plays it with the pack's own blend:
+        # every key, both strengths, every take.
+        played = dsp.Played(folder)
+        info["_strokes"] = {v: played.strokes(v, info.get("params", {}).get("blend", 0.5)) for v in (57, 121)}
     return info, rows, sounds
 
 
@@ -165,6 +180,12 @@ def judge(info, rows):
     """What fails and what is only weak, as text lines."""
     fails, weak = [], []
     tremolo = "tremolo" in info["id"]
+    for strength, strokes in info.get("_strokes", {}).items():
+        step, at, spread, where = dsp.stroke_steps(strokes)
+        if step > 3.0:
+            fails.append(f"{info['id']}: the stroke of key {at[1]} is {step:.1f} dB from that of key {at[0]} (take {at[2] + 1}, touch {strength})")
+        if spread > 2.0:
+            fails.append(f"{info['id']}: the takes of key {where} are {spread:.1f} dB apart in their stroke (touch {strength})")
     for strength, played in info.get("_played", {}).items():
         for (k1, f1, d1), (k2, f2, d2) in zip(played, played[1:]):
             if abs(d2 - d1) > 3.0:
@@ -195,6 +216,12 @@ def judge(info, rows):
             fails.append(f"{name}: its first half second reads {r['player_cents']:+.0f} cents off in the player's measure")
         if r.get("loop_cents") is not None and abs(r["loop_cents"]) > 15.0:
             fails.append(f"{name}: the held part is {r['loop_cents']:+.0f} cents from the start of the note")
+        if "loop_dip" in r and dsp.dips_at_the_join(r["loop_dip"]):
+            fails.append(f"{name}: held for 8 s its level dips {r['loop_dip'][0]:.0f} dB at every turn of the loop (elsewhere {r['loop_dip'][1]:.0f} dB)")
+        if "loop_dip" in r and r["loop_dip"][2] > (9.0 if tremolo else 6.0):
+            fails.append(f"{name}: held for 8 s its level swells {r['loop_dip'][2]:.0f} dB in the loop")
+        if r.get("burst_db", 0.0) > (10.5 if tremolo else 9.0):
+            fails.append(f"{name}: starts with a burst {r['burst_db']:.0f} dB above the held note")
         if r["corner"] > 4.0:
             fails.append(f"{name}: a click at {r['corner_at']:.2f} s ({r['corner']:.0f} times its surroundings)")
         if r.get("swell_cut"):
@@ -299,7 +326,10 @@ def main(ids):
                     pitch_unmeasured=sum(1 for r in rows if r["pitch_cents"] is None), loops=len(seams), seam_max=round(max(seams), 2) if seams else None,
                     swing_max_db=round(max((r["swing_db"] for r in rows if "seam" in r), default=0.0), 1),
                     step_max_db=round(max(steps), 2) if steps else 0.0,
-                    played_step_max_db=round(max(dsp.worst_step(p)[0] for p in info["_played"].values()), 1), step_power_max_db=round(max(psteps), 1) if psteps else 0.0,
+                    played_step_max_db=round(max(dsp.worst_step(p)[0] for p in info["_played"].values()), 1) if info["_held"] else None,
+                    stroke_step_db=None if info["_held"] else round(max(dsp.stroke_steps(x)[0] for x in info["_strokes"].values()), 2),
+                    stroke_takes_db=None if info["_held"] else round(max(dsp.stroke_steps(x)[2] for x in info["_strokes"].values()), 2),
+                    loop_dip_max_db=round(max((r["loop_dip"][0] for r in rows if "loop_dip" in r and dsp.dips_at_the_join(r["loop_dip"])), default=0.0), 1), step_power_max_db=round(max(psteps), 1) if psteps else 0.0,
                     speaks_max_ms=round(max(r["speaks_ms"] for r in rows), 0), speaks_median_ms=round(float(np.median([r["speaks_ms"] for r in rows])), 0),
                     player_cents_max=round(max((abs(r["player_cents"]) for r in rows if r["player_cents"] is not None), default=0.0), 1),
                     corner_max=round(max(r["corner"] for r in rows), 1), peak_max_db=round(max(r["peak_db"] for r in rows), 1),
@@ -308,7 +338,7 @@ def main(ids):
                     rise_max_s=round(max(r["rise_s"] for r in rows), 2), fails=fails, weak=weak)
         summary[info["id"]] = dict(line, rows=rows)
         print(f"{info['id']:28s} {line['zones']:3d} z {line['mb']:5.2f} MB  pitch≤{line['pitch_max_cents']} ct  seam≤{line['seam_max']}  swing≤{line['swing_max_db']} dB  "
-              f"as-played step≤{line['played_step_max_db']} dB (stroke {line['step_power_max_db']})  trimmed-away≤{line['head_worst_db']} dB  hnr {line['hnr_median_db']}  "
+              f"as-played step≤{line['played_step_max_db']} dB  stroke step≤{line['stroke_step_db']} takes≤{line['stroke_takes_db']} dB  loop dip≤{line['loop_dip_max_db']} dB  trimmed-away≤{line['head_worst_db']} dB  hnr {line['hnr_median_db']}  "
               f"hiss≥{line['source_noise_worst_db']} dB ({line['source_noise_unknown']} unknown)  speaks≤{line['speaks_max_ms']:.0f} ms  "
               f"player-cents≤{line['player_cents_max']}  corner≤{line['corner_max']}  peak≤{line['peak_max_db']}  "
               f"FAIL {len(fails)} weak {len(weak)}", flush=True)

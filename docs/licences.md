@@ -31,7 +31,7 @@ of the list: a licence that is new here (a copyleft one above all) is a decision
 <!-- recordings -->
 ## Recorded instruments
 
-The installer carries 48 instruments made of recordings (`packs/`, format in `docs/packs.md`). The
+The installer carries 47 instruments made of recordings (`packs/`, format in `docs/packs.md`). The
 recordings are not in this repository. `packs/CREDITS.md` names every source and what was changed, and
 `packs/licences/` holds the licence texts; both go along in the installer. The program shows who made the
 recordings of a sound, the licence and the source where the sound is chosen: under it in the browser on the left,

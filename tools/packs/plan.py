@@ -31,7 +31,7 @@ SOURCES = {
     "cello": dict(
         repo="sfzinstruments/karoryfer-bigcat.cello", branch="master", by="Karoryfer Samples and bigcat instruments",
         licence="CC0-1.0", page="https://github.com/sfzinstruments/karoryfer-bigcat.cello", title="Karoryfer x bigcat cello",
-        note="Public domain.",
+        note="Public domain. Cello played by Kamila Borowiak.",
     ),
     "meatbass": dict(
         repo="sfzinstruments/karoryfer.meatbass", branch="master", by="Karoryfer Samples (D. Smolken)", licence="CC0-1.0",
@@ -79,12 +79,12 @@ def P(id, family, group, en, es, kind, src, tags=(), layers=2, takes=1, step=3, 
     recordings that are kept. loop: the shortest and longest loop in seconds. maxlen: the longest recording kept.
     low/high: recordings outside these keys are dropped. drop: file names never used (bad takes).
     trim: dB added to the whole pack, set from what the real player measures (packcheck), so that all packs are
-    as loud as each other and as the synth sounds. bodyweight: what makes two notes "equally loud": "body", the
-    level from 0.12 to 0.4 s after the note speaks (held and ringing notes), or "whole", the first 0.4 s with
-    the stroke (notes that are over by then)."""
+    as loud as each other and as the synth sounds. What makes two notes "equally loud" follows from the kind
+    (`bodyweight` in the result): held notes ("body") by the level from 0.12 to 0.4 s after the note speaks; short
+    and plucked notes ("stroke") by their loudest 75 ms as the ear weighs them."""
     return dict(id=id, family=family, group=group, en=en, es=es, kind=kind, src=src, tags=list(tags), layers=layers,
                 takes=takes, step=step, stereo=stereo, rate=rate, maxlen=maxlen, loop=loop, params=params or {}, low=low,
-                high=high, drop=set(drop), trim=trim, bodyweight=bodyweight or ("whole" if kind == "short" else "body"))
+                high=high, drop=set(drop), trim=trim, bodyweight="body" if kind == "long" else "stroke")
 
 
 V = "vsco"
@@ -101,7 +101,7 @@ PACKS = [
     P("violin-short", "strings", "strings", "Violin, short notes", "Violín, notas cortas", "short",
       [(V, "Strings/Solo Violin/spic", r"rr[12]")], tags=["violin", "solo", "short", "spiccato"], takes=2, step=3, params=SHORT),
     P("violin-plucked", "strings", "strings", "Violin, plucked", "Violín, pizzicato", "pluck",
-      [(V, "Strings/Solo Violin/Pizz", r".")], tags=["violin", "solo", "pizzicato", "plucked"], takes=2, step=3, bodyweight="whole", maxlen=1.6, params=PLUCK),
+      [(V, "Strings/Solo Violin/Pizz", r".")], tags=["violin", "solo", "pizzicato", "plucked"], takes=2, step=3, maxlen=1.6, params=PLUCK),
     P("violin-tremolo", "strings", "strings", "Violin, tremolo", "Violín, trémolo", "long",
       [(V, "Strings/Solo Violin/Trem", r".")], tags=["violin", "solo", "tremolo"], layers=1, step=4, loop=(1.2, 2.2), params=LONG),
     P("cello", "strings", "strings", "Cello", "Violonchelo", "long", [("cello", "Samples/sus", r"_(p|f)_d\.")],
@@ -128,7 +128,7 @@ PACKS = [
       tags=["section", "ensemble", "short", "spiccato"], layers=1, takes=2, step=4, stereo=True, params=SHORT),
     P("string-section-plucked", "strings", "strings", "String section, plucked", "Sección de cuerdas, pizzicato", "pluck",
       [(V, "Strings/Cello Section/pizzT", r"(rr[12]|RR[12]|_[12]\.)"), (V, "Strings/Viola Section/pizz", r"(rr[12]|RR[12]|_[12]\.)"), (V, "Strings/Violin Section/Pizz", r"(rr[12]|RR[12]|_[12]\.)")],
-      tags=["section", "ensemble", "pizzicato", "plucked"], layers=1, takes=2, step=4, bodyweight="whole", stereo=True, maxlen=1.6, params=PLUCK),
+      tags=["section", "ensemble", "pizzicato", "plucked"], layers=1, takes=2, step=4, stereo=True, maxlen=1.6, params=PLUCK),
     P("string-section-tremolo", "strings", "strings", "String section, tremolo", "Sección de cuerdas, trémolo", "long",
       [(V, "Strings/Cello Section/trem", r"."), (V, "Strings/Viola Section/trem", r"."), (V, "Strings/Violin Section/Trem", r".")],
       tags=["section", "ensemble", "tremolo"], layers=1, step=5, stereo=True, loop=(1.6, 2.6), params=dict(LONG, attack=0.03, release=0.4)),
@@ -150,14 +150,16 @@ PACKS = [
     P("flute", "winds", "winds.flutes", "Flute", "Flauta", "long", [(V, "Woodwinds/Flute/susvib", r".")],
       tags=["flute", "vibrato"], layers=1, step=2, loop=(1.0, 2.4), params=dict(LONG, release=0.2)),
     P("flute-plain", "winds", "winds.flutes", "Flute, no vibrato", "Flauta sin vibrato", "long", [(V, "Woodwinds/Flute/susNV", r".")],
-      tags=["flute", "plain"], layers=1, step=3, loop=(0.8, 2.0), params=dict(LONG, release=0.2)),
+      tags=["flute", "plain"], layers=1, step=3, loop=(0.8, 2.0), params=dict(LONG, release=0.2),
+      high=88),  # a6 and c7 begin with a puff of air
     P("flute-short", "winds", "winds.flutes", "Flute, short notes", "Flauta, notas cortas", "short", [(V, "Woodwinds/Flute/stac", r"rr[12]")],
       tags=["flute", "short", "staccato"], layers=2, takes=2, step=3, params=SHORT),
     P("piccolo", "winds", "winds.flutes", "Piccolo", "Flautín", "long", [(V, "Woodwinds/Piccolo/Sus", r".")],
       tags=["piccolo", "flute"], layers=1, step=2, loop=(0.8, 2.0), params=dict(LONG, release=0.18)),
     P("recorder", "winds", "winds.flutes", "Recorder", "Flauta dulce", "long",
       [("vcsl", "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain", r"."), ("vcsl", "Aerophones/Edge-blown Aerophones/Baroque Soprano Recorder/Sustain", r".")],
-      tags=["recorder", "flute", "baroque"], layers=1, step=3, loop=(0.8, 2.0), params=dict(LONG, release=0.15)),
+      tags=["recorder", "flute", "baroque"], layers=1, step=3, loop=(0.8, 2.0), params=dict(LONG, release=0.15),
+      high=86),  # above that the soprano recorder's notes flutter (9 to 12 dB)
     P("recorder-short", "winds", "winds.flutes", "Recorder, short notes", "Flauta dulce, notas cortas", "short",
       [("vcsl", "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato", r"."), ("vcsl", "Aerophones/Edge-blown Aerophones/Baroque Soprano Recorder/Staccato", r".")],
       tags=["recorder", "flute", "short"], layers=1, takes=2, step=3, params=SHORT),
@@ -189,7 +191,8 @@ PACKS = [
     P("trombone-short", "brass", "brass", "Trombone, short notes", "Trombón, notas cortas", "short", [(V, "Brass/Tenor Trombone/stac", r"(rr[12]|RR[12]|_[12]\.)")],
       tags=["trombone", "short", "staccato"], layers=1, takes=2, step=3, rate=40000, params=SHORT),
     P("french-horn", "brass", "brass", "French horn", "Corno francés", "long", [(V, "Brass/F Horn/sus", r".")],
-      tags=["horn", "french horn"], step=3, rate=40000, loop=(0.8, 2.0), params=dict(LONG, release=0.22)),
+      tags=["horn", "french horn"], step=3, rate=40000, loop=(0.8, 2.0), params=dict(LONG, release=0.22),
+      drop=("MOHorn_sus_F2_v3_1.wav",)),  # begins 40 cents flat and 6 dB soft
     P("french-horn-short", "brass", "brass", "French horn, short notes", "Corno francés, notas cortas", "short", [(V, "Brass/F Horn/stac", r"(rr[12]|RR[12]|_[12]\.)")],
       tags=["horn", "french horn", "short", "staccato"], layers=1, takes=2, step=3, rate=40000, params=SHORT),
     P("tuba", "brass", "brass", "Tuba", "Tuba", "long", [(V, "Brass/Tuba/sus", r".")],
@@ -227,7 +230,7 @@ FAMILIES = {
 # (which packs, ending of the id, English, Spanish, knobs)
 SOLO_LONG = {p["id"] for p in PACKS if p["kind"] == "long" and "section" not in p["id"]}
 NO_VIBRATO = {"soprano-sax", "alto-sax", "tenor-sax", "baritone-sax", "flute-plain", "piccolo", "recorder", "ocarina", "clarinet", "bassoon",
-              "trumpet", "trumpet-muted", "trombone", "french-horn", "tuba", "double-bass"}
+              "trumpet", "trumpet-muted", "trombone", "french-horn", "tuba", "double-bass"} - {"flute-plain"}
 VARIANTS = [
     ({p["id"] for p in PACKS if p["kind"] == "long"}, "soft", "{}, slow and soft", "{}, lento y suave",
      dict(attack=0.18, release=0.7, bright=0.75, velocity=0.85)),
@@ -242,13 +245,24 @@ VARIANTS = [
 # (packcheck: "loud" and "peak" with the fader at -12 dB), is as loud as the synth sounds (-32) and peaks under
 # -17.5. Written by `python tools/packs/trims.py <packcheck.jsonl>` after a build; run it and build again until
 # it changes nothing.
-TRIMS = {"alto-sax": 0.3, "archtop-guitar": 6.5, "baritone-sax": -0.1, "bassoon": 0.7, "bassoon-short": 2.9, "cello": -0.8, "cello-plucked": 11.8, "cello-short": 2.9, "clarinet": 0.0, "clarinet-short": 1.1, "double-bass": 0.8, "double-bass-short": 0.1, "electric-bass": -3.0, "electric-guitar": -1.2, "electric-guitar-distorted": -0.1, "electric-guitar-muted": -6.0, "flute": 0.4, "flute-plain": 0.6, "flute-short": 5.3, "french-horn": 1.0, "french-horn-short": 2.0, "nylon-guitar": 2.6, "oboe": -0.7, "oboe-short": 2.1, "ocarina": 0.9, "piccolo": 0.5, "recorder": 0.3, "recorder-short": 3.7, "soprano-sax": 0.7, "string-section": -3.0, "string-section-plucked": -4.4, "string-section-short": -0.9, "string-section-tremolo": -2.9, "tenor-sax": 0.4, "tenor-sax-short": -0.4, "trombone": 0.3, "trombone-short": 7.7, "trumpet": -0.7, "trumpet-muted": -2.2, "trumpet-short": 1.8, "tuba": 0.7, "upright-bass": 8.5, "viola-section": -0.1, "violin": 0.4, "violin-plucked": 8.5, "violin-short": 4.1, "violin-tremolo": 1.2}
-# Short-note packs in which mixing each note with the neighbouring recording ("blend") made neighbours more equal
-# in the real player (packcheck, 31 Dec 2026: cello 8.6 -> 3.0 dB, horn 9.8 -> 3.1, oboe 4.4 -> 1.6). Short notes do
-# not cancel each other the way held tones do. In the other short packs it made them less equal, so they keep 0.
-BLENDED = ("cello-short", "french-horn-short", "oboe-short", "trombone-short", "trumpet-short", "tenor-sax-short",
-           "string-section-short", "string-section-plucked")
+TRIMS = {"alto-sax": 0.3, "archtop-guitar": 6.2, "baritone-sax": 0.4, "bassoon": 0.7, "bassoon-short": 6.0, "cello": -0.8, "cello-plucked": 7.7, "cello-short": 5.9, "clarinet": 0.0, "clarinet-short": 9.7, "double-bass": 0.8, "double-bass-short": 8.5, "electric-bass": 5.6, "electric-guitar": 2.6, "electric-guitar-distorted": 3.0, "electric-guitar-muted": 0.8, "flute": 0.4, "flute-plain": 0.6, "flute-short": 8.5, "french-horn": 1.0, "french-horn-short": 7.3, "nylon-guitar": 6.4, "oboe": -0.7, "oboe-short": 7.3, "ocarina": 0.9, "piccolo": 0.5, "recorder": 0.3, "recorder-short": 7.4, "soprano-sax": 0.7, "string-section": -3.0, "string-section-plucked": 6.8, "string-section-short": 7.2, "string-section-tremolo": -2.9, "tenor-sax": 0.4, "tenor-sax-short": 7.8, "trombone": 0.3, "trombone-short": 7.7, "trumpet": -0.7, "trumpet-muted": -2.2, "trumpet-short": 6.9, "tuba": 0.7, "upright-bass": 6.5, "viola-section": -0.1, "violin": 0.4, "violin-plucked": 8.5, "violin-short": 8.9, "violin-tremolo": -0.0}
 for _p in PACKS:
     _p["trim"] = TRIMS.get(_p["id"], 0.0)
-    if _p["id"] in BLENDED:
-        _p["params"] = dict(_p["params"], blend=0.5)
+
+
+def es_variant(tail, name, pack_id):
+    """The Spanish name of a ready-made sound. Spanish words agree with the instrument: "Flauta, lenta y suave",
+    "Violas, lentas y suaves", "Contrabajo con arco y vibrato"."""
+    first = name.split()[0].strip(",")
+    if tail == "soft":
+        if first == "Violas":
+            return f"{name}, lentas y suaves"
+        feminine = first in ("Flauta", "Trompeta", "Tuba", "Ocarina", "Sección")
+        return f"{name}, lenta y suave" if feminine else f"{name}, lento y suave"
+    if tail == "vibrato":
+        return f"{name} y vibrato" if " con " in name else f"{name}, con vibrato"
+    if tail == "legato":
+        return f"{name}, notas ligadas"
+    if tail == "mellow":
+        return f"{name}, sonido oscuro" if pack_id == "electric-guitar-distorted" else f"{name}, sonido suave"
+    raise ValueError(tail)

@@ -188,6 +188,124 @@ def as_played(folder, strength, a=0.12, b=0.40):
     return out
 
 
+def stroke_db(x, sr, window=0.075):
+    """How loud the stroke of a note is: its loudest 75 ms, wherever they fall, as the ear weighs them. Short and
+    plucked notes are made equal by this: what follows the stroke differs from note to note by nature."""
+    return float(loudness(x, sr, window))
+
+
+def loop_dip(m, sr, a, b, seconds=8.0):
+    """A note held for `seconds` with its loop going round: how far its level falls under its usual level where
+    the loop is joined (from 0.15 s before the join to 0.05 s after it), how far it falls elsewhere in the loop,
+    and how far it rises above the usual level, in dB (30 ms at a time). A loop whose end and beginning cancel
+    each other where they are joined dips at every turn; a vibrato dips everywhere, which is the playing."""
+    turns = int(math.ceil((seconds * sr - b) / (b - a))) + 1
+    h = np.concatenate([m[:b]] + [m[a:b]] * max(1, turns))[: int(seconds * sr)]
+    at, db = env_db(h, sr, 0.03, 0.01)
+    keep = at > a
+    at, db = at[keep], db[keep]
+    if len(db) < 8:
+        return 0.0, 0.0, 0.0
+    mid = float(np.median(db))
+    phase = (at - a) % (b - a)
+    seam = (phase > (b - a) - 0.15 * sr) | (phase < 0.05 * sr)
+    at_seam = mid - float(db[seam].min()) if seam.any() else 0.0
+    elsewhere = mid - float(db[~seam].min()) if (~seam).any() else 0.0
+    return at_seam, elsewhere, float(db.max()) - mid
+
+
+def dips_at_the_join(dip):
+    """Whether what `loop_dip` found is a fault of the loop: over 4 dB down where it is joined, and clearly more
+    than the note dips anywhere else."""
+    return dip[0] > 4.0 and dip[0] > dip[1] + 1.5
+
+
+class Played:
+    """The pack as the player plays it (engine/src/units/instr/multi.rs, `pick`, `neighbour`, `start`), on the
+    files: which recording a key takes at a strength and a turn, at which speed, and with `blend` how much of the
+    neighbouring recording is mixed in. Only the first `seconds` are made: enough for the stroke."""
+
+    def __init__(self, folder, seconds=0.9):
+        import json
+        from pathlib import Path
+        self.folder = Path(folder)
+        self.pack = json.loads((self.folder / "pack.json").read_text("utf-8"))
+        self.seconds = seconds
+        self.sounds = {}
+        self.zones = self.pack["zones"]
+        keys = [z["root"] for z in self.zones]
+        self.lo, self.hi = min(keys), max(keys)
+
+    def _sound(self, z):
+        if z["file"] not in self.sounds:
+            x, sr = load(self.folder / z["file"])
+            self.sounds[z["file"]] = (mono(x), sr)
+        return self.sounds[z["file"]]
+
+    def _layer(self, strength):
+        return [z for z in self.zones if z.get("velLow", 1) <= strength <= z.get("velHigh", 127)]
+
+    def _takes(self, zones, root):
+        return [z for z in zones if z["root"] == root]
+
+    def turns(self, strength):
+        zones = self._layer(strength)
+        return max(len(self._takes(zones, r)) for r in {z["root"] for z in zones})
+
+    def note(self, key, strength, turn=0, blend=0.0):
+        zones = self._layer(strength)
+        roots = sorted({z["root"] for z in zones})
+        ra = min(roots, key=lambda r: (abs(r + self._fine(zones, r) - key), r))
+        ta = self._takes(zones, ra)
+        a = ta[turn % len(ta)]
+        parts = [(a, 1.0)]
+        off = key - (a["root"] + a.get("fine", 0.0) / 100)
+        if blend > 0 and abs(off) >= 0.5:
+            beyond = [r for r in roots if (r > ra if off > 0 else r < ra)]
+            if beyond:
+                rb = min(beyond, key=lambda r: abs(r - ra))
+                tb = self._takes(zones, rb)
+                b = tb[turn % len(tb)]
+                t = off / ((b["root"] + b.get("fine", 0.0) / 100) - (a["root"] + a.get("fine", 0.0) / 100))
+                share = float(np.clip((t - (0.5 - 0.5 * blend)) / blend, 0.0, 1.0))
+                if share > 0.01:
+                    parts = [(a, math.cos(share * math.pi / 2)), (b, math.sin(share * math.pi / 2))]
+        out, rate = None, None
+        for z, share in parts:
+            m, sr = self._sound(z)
+            speed = 2 ** ((key - z["root"] - z.get("fine", 0.0) / 100) / 12)
+            pos = np.arange(int(self.seconds * sr)) * speed
+            y = np.interp(pos, np.arange(len(m)), m, right=0.0) * share * 10 ** (z.get("gainDb", 0.0) / 20)
+            out, rate = (y if out is None else out + y), sr
+        return out, rate
+
+    @staticmethod
+    def _fine(zones, root):
+        return next(z.get("fine", 0.0) for z in zones if z["root"] == root) / 100
+
+    def strokes(self, strength, blend=0.0):
+        """{key: [stroke in dB for each turn]} for every key from the lowest to the highest recording."""
+        n = self.turns(strength)
+        return {key: [stroke_db(*self.note(key, strength, t, blend)) for t in range(n)] for key in range(self.lo, self.hi + 1)}
+
+
+def stroke_steps(strokes):
+    """From `Played.strokes`: the largest step between two neighbouring keys (same turn), where, and the largest
+    difference between the takes of one key, where."""
+    keys = sorted(strokes)
+    step, at = 0.0, None
+    for k1, k2 in zip(keys, keys[1:]):
+        for t, (x, y) in enumerate(zip(strokes[k1], strokes[k2])):
+            if abs(y - x) > step:
+                step, at = abs(y - x), (k1, k2, t)
+    spread, where = 0.0, None
+    for k in keys:
+        d = max(strokes[k]) - min(strokes[k])
+        if d > spread:
+            spread, where = d, k
+    return step, at, spread, where
+
+
 def worst_step(played):
     """The largest difference in dB between two neighbouring notes of `as_played`, and the two notes."""
     if len(played) < 2:
