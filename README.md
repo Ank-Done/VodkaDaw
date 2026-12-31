@@ -8,10 +8,16 @@ VodkaDaw is only a name. It was first called Redoble; projects saved as `.redobl
 
 ## What is in it
 
-- **Instruments**: a drum synthesiser with 18 models, a two-oscillator synth, a four-operator FM synth, plucked
-  strings and mallets, an organ, a choir, a sampler. 145 presets and 8 drum kits.
+- **Instruments**: a drum synthesiser with 47 models, a two-oscillator synth, a four-operator FM synth, plucked
+  strings and mallets, an organ, a choir, a sampler. 409 sounds on shelves (kicks, snares, toms, basses, leads,
+  pads...) and 14 drum kits. Rest the mouse on a sound to hear it.
 - **Effects**: equaliser, filter, compressor, ducker (side chain), reverb, delay, chorus, phaser, drive, gate,
-  stereo width, limiter. Automation for every knob.
+  stereo width, limiter, voice tuner.
+- **Lines**: any knob can move by itself while the song plays. Draw its line in the Song view, or record the knob.
+- **Microphone**: record your voice over the song, see the note you sing and how far off it is, and move each sung
+  note by hand afterwards.
+- **Sung voice**: write notes and words, and a voice sings them in Spanish, English or Japanese. The singing program
+  is a separate download that one button starts; `docs/singer.md` names it, its voice and their terms.
 - **Export**: WAV (16, 24, 32 bit), FLAC, stems, and `.rtsong`, the song format of the rhythm games SpikeBeats
   and Arcana Tempo, where one channel is the line the player plays.
 - **Import**: MIDI files; WAV, MP3, FLAC, OGG and M4A as samples.
