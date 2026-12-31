@@ -51,7 +51,8 @@ Everything that lies in `demos/` goes into the installer, so only finished proje
   the person's songs and settings are never touched by it.
 - `node tools/installer.mjs "<who>"` does all of the above from the last commit, in a clean copy of the project
   (`out/installer-tree`, a git worktree with a junction to `app/ui/node_modules`; remove the junction with
-  `cmd /c rmdir` before you delete that folder). The installer is then `out/VodkaDaw-Setup.exe`.
+  `cmd /c rmdir` before you delete that folder). The installer `VodkaDaw-Setup.exe` and the program `VodkaDaw.exe`, which runs
+  without installing, are then at the top of the project.
 - The program was called Redoble up to 0.1.6, with another identifier. An installed Redoble is a program of its own
   to Windows: this installer does not replace it, and the person removes it in Windows' list of apps. Its songs and
   settings are taken over at the first start of VodkaDaw (`app/desk/src/home.rs`, `take_over`).

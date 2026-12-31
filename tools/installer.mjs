@@ -1,8 +1,9 @@
 // Builds the Windows installer from the last commit, in a clean copy of the project (out/installer-tree), and lays it
-// down as out/VodkaDaw-Setup.exe. What somebody is editing at the same moment can never slip into it.
+// down beside this project's README as VodkaDaw-Setup.exe, with VodkaDaw.exe, the program itself, which runs without
+// installing. What somebody is editing at the same moment can never slip into it.
 //   node tools/installer.mjs "<who>"
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync } from 'node:fs'
+import { copyFileSync, existsSync, readFileSync, readdirSync, statSync, symlinkSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -61,7 +62,8 @@ if (!file) {
   console.error(`No installer of version ${version} in ${folder}`)
   process.exit(1)
 }
-mkdirSync(join(root, 'out'), { recursive: true })
-const made = join(root, 'out', 'VodkaDaw-Setup.exe')
+const made = join(root, 'VodkaDaw-Setup.exe')
 copyFileSync(join(folder, file), made)
-console.log(`out/VodkaDaw-Setup.exe: ${statSync(made).size.toLocaleString('en')} bytes, version ${version}, commit ${commit.slice(0, 7)}`)
+// It finds the demo songs in the folder `demos` beside it.
+copyFileSync(join(target, 'release', 'VodkaDaw.exe'), join(root, 'VodkaDaw.exe'))
+console.log(`VodkaDaw-Setup.exe and VodkaDaw.exe: ${statSync(made).size.toLocaleString('en')} bytes, version ${version}, commit ${commit.slice(0, 7)}`)
