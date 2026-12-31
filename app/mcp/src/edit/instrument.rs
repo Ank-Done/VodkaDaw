@@ -104,16 +104,19 @@ fn add(p: &mut Project, args: &Value) -> Res<String> {
         let strip_name = text(args, "strip").unwrap_or("Drums").to_string();
         let strip = strip_or_new(p, &strip_name);
         let mut names = Vec::new();
+        let mut hats = Vec::new();
         for part in parts {
             let at = new_channel(p, &part.name.en, Some(part), &part.kind);
             p.channels[at].strip = strip;
             // A closed hat ends the open one, as on a real kit.
-            if part.id.contains("hat") {
+            if part.id.contains("hat") || matches!(part.group.as_str(), "drums.closed-hats" | "drums.open-hats") {
                 p.channels[at].choke = 1;
+                hats.push(format!("\"{}\"", part.name.en));
             }
             names.push(format!("\"{}\"", part.name.en));
         }
-        return Ok(format!("Added the {kit} kit as {} channels on strip \"{strip_name}\": {}. Write their steps with vodka_write.", names.len(), names.join(", ")));
+        let cut = if hats.len() > 1 { format!(" The hats cut each other off (choke group 1): {}.", hats.join(", ")) } else { String::new() };
+        return Ok(format!("Added the {kit} kit as {} channels on strip \"{strip_name}\": {}.{cut} Write their steps with vodka_write.", names.len(), names.join(", ")));
     }
     let from = text(args, "preset").map(preset).transpose()?;
     let kind = match (from, text(args, "kind")) {

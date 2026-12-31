@@ -59,7 +59,7 @@ crate::params! {
         ("Contratiempo cerrado", "Closed hat"), ("Contratiempo abierto", "Open hat"), ("Platillo de ritmo", "Ride"), ("Platillo de choque", "Crash"),
         ("Tom", "Tom"), ("Shaker", "Shaker"), ("Cencerro", "Cowbell"), ("Conga", "Conga"), ("Tic", "Tick"), ("Metal", "Metal"),
         ("Impacto", "Impact"), ("Subida", "Riser"), ("Güiro", "Güiro"),
-        ("Bombo acústico", "Acoustic kick"), ("Bombo duro", "Hard kick"), ("Tarola acústica", "Acoustic snare"), ("Tarola seca", "Tight snare"), ("Escobilla", "Brush"), ("Chasquido", "Finger snap"), ("Baqueta cruzada", "Side stick"), ("Tom acústico", "Acoustic tom"), ("Bongó", "Bongo"), ("Yembé", "Djembe"), ("Timbal", "Timbale"), ("Clave", "Clave"), ("Caja china", "Wood block"), ("Triángulo", "Triangle"), ("Agogó", "Agogo"), ("Cajón", "Cajon"), ("Cabasa", "Cabasa"), ("Maraca", "Maraca"), ("Quijada", "Vibraslap"), ("Zap", "Zap"), ("Tambor de tronco", "Log drum"), ("Taiko", "Taiko"), ("Timbal de orquesta", "Timpani"), ("Contratiempo de pedal", "Pedal hat"), ("Platillo splash", "Splash"), ("Platillo china", "China"), ("Pandero", "Tambourine"), ("Contratiempo de ruido", "Noise hat"), ("Contratiempo de cristal", "Glass hat")];
+        ("Bombo acústico", "Acoustic kick"), ("Bombo duro", "Hard kick"), ("Tarola acústica", "Acoustic snare"), ("Tarola seca", "Tight snare"), ("Escobilla", "Brush"), ("Chasquido", "Finger snap"), ("Baqueta cruzada", "Side stick"), ("Tom acústico", "Acoustic tom"), ("Bongó", "Bongo"), ("Yembé", "Djembe"), ("Timbal", "Timbale"), ("Clave", "Clave"), ("Caja china", "Wood block"), ("Triángulo", "Triangle"), ("Agogó", "Agogo"), ("Cajón", "Cajon"), ("Cabasa", "Cabasa"), ("Maraca", "Maraca"), ("Quijada", "Rattle"), ("Zap", "Zap"), ("Tambor de tronco", "Log drum"), ("Taiko", "Taiko"), ("Timbal de orquesta", "Timpani"), ("Contratiempo de pedal", "Pedal hat"), ("Platillo splash", "Splash"), ("Platillo china", "China"), ("Pandero", "Tambourine"), ("Contratiempo de ruido", "Noise hat"), ("Contratiempo de cristal", "Glass hat")];
     TUNE = "tune", "Afinación", "Tune", "main", -24, 24, 0, "st", Lin;
     DECAY = "decay", "Caída", "Decay", "main", 0, 1, 0.5, "", Lin;
     TONE = "tone", "Tono", "Tone", "main", 0, 1, 0.5, "", Lin;
@@ -83,6 +83,31 @@ pub fn unit() -> Unit {
         ),
         group: "instrument",
         mix: None,
-        params: params(),
+        params: listed(),
     }
+}
+
+/// The models as the first version had them end: automation lines of old songs count their shares up to here.
+pub const FIRST_LAST: usize = GUIRO;
+
+/// The parameters as the catalog shows them: the model list keeps its old end for automation and is sorted into
+/// short lists, since nobody reads forty-seven names in one.
+fn listed() -> Vec<crate::units::spec::Param> {
+    use crate::units::spec::ChoiceSet;
+    let mut all = params();
+    let set = |es: &str, en: &str, items: &[usize]| ChoiceSet { name: text(es, en), items: items.iter().map(|i| *i as u32).collect() };
+    all[MODEL].auto_max = Some(FIRST_LAST as f32);
+    all[MODEL].sets = vec![
+        set("Bombos", "Kicks", &[KICK, K808, KICK_ACOUSTIC, KICK_HARD]),
+        set("Tarolas", "Snares", &[SNARE, SNARE_ACOUSTIC, SNARE_TIGHT, BRUSH]),
+        set("Palmadas y aros", "Claps and rims", &[CLAP, SNAP, RIM, SIDESTICK]),
+        set("Contratiempos", "Hats", &[CLOSED_HAT, OPEN_HAT, PEDAL_HAT, HAT_NOISE, HAT_FM]),
+        set("Platillos", "Cymbals", &[RIDE, CRASH, SPLASH, CHINA]),
+        set("Toms y tambores grandes", "Toms and big drums", &[TOM, TOM_ACOUSTIC, TAIKO, TIMPANI]),
+        set("Percusión de mano", "Hand percussion", &[CONGA, BONGO, DJEMBE, TIMBALE, CAJON]),
+        set("Maderas y metales", "Wood and metal", &[COWBELL, TICK, METAL, CLAVE, WOODBLOCK, TRIANGLE, AGOGO, LOGDRUM]),
+        set("Sonajas", "Shakers", &[SHAKER, GUIRO, CABASA, MARACA, VIBRASLAP, TAMBOURINE]),
+        set("Efectos", "Effects", &[IMPACT, RISER, ZAP]),
+    ];
+    all
 }

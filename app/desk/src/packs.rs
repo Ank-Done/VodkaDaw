@@ -29,6 +29,34 @@ pub fn places(data: Option<&Path>, demos: Option<&Path>) -> Vec<PathBuf> {
     all.into_iter().filter(|p| p.is_dir()).collect()
 }
 
+/// The identifier of the program, as `app/brand.json` has it: the name of its data folder.
+pub const IDENTIFIER: &str = "app.vodkadaw.studio";
+
+/// Where the window keeps its data on this system, as far as the environment says.
+pub fn window_data() -> Option<PathBuf> {
+    data_from(|name| std::env::var_os(name).map(PathBuf::from), std::env::consts::OS)
+}
+fn data_from(env: impl Fn(&str) -> Option<PathBuf>, os: &str) -> Option<PathBuf> {
+    let base = match os {
+        "windows" => env("APPDATA")?,
+        "macos" => env("HOME")?.join("Library").join("Application Support"),
+        _ => env("XDG_DATA_HOME").filter(|p| !p.as_os_str().is_empty()).or_else(|| env("HOME").map(|home| home.join(".local").join("share")))?,
+    };
+    Some(base.join(IDENTIFIER))
+}
+
+/// Lets go of the packs nobody uses, every half minute, for as long as the program runs. Without it a pack
+/// tried by ear would stay in memory until the next edit of the song.
+pub fn keep_memory_low() {
+    static STARTED: std::sync::Once = std::sync::Once::new();
+    STARTED.call_once(|| {
+        let _ = std::thread::Builder::new().name("packs".into()).spawn(|| loop {
+            std::thread::sleep(std::time::Duration::from_secs(30));
+            pack::release_unused(pack::IDLE);
+        });
+    });
+}
+
 /// Every pack under a folder: a folder that holds a `pack.json`, or a `.vodkapack` file.
 fn found(folder: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     if folder.join("pack.json").is_file() {
@@ -49,30 +77,43 @@ fn found(folder: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     }
 }
 
-fn from_zip(path: &Path, name: &str) -> Result<Vec<u8>, String> {
-    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
-    let mut zip = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
-    let mut entry = zip.by_name(name).map_err(|_| format!("{name} is not in the pack"))?;
-    if entry.size() > decode::MAX_FILE_BYTES {
-        return Err(format!("{name} is too large"));
-    }
+/// `pack.json` is a description, not a store: a megabyte is far more than 2048 zones need.
+const MAX_JSON_BYTES: u64 = 1024 * 1024;
+/// One recording of a pack as it lies on the disk. An instrument's note is seconds long, not an album.
+const MAX_RECORDING_BYTES: u64 = 64 * 1024 * 1024;
+/// The sounds of one pack in memory once decoded. Compressed sizes say little: silence packs a thousandfold.
+const MAX_DECODED_BYTES: u64 = 768 * 1024 * 1024;
+
+/// Reads at most `limit` bytes, and says so when there are more. What a file or a zip claims about its size is
+/// never believed: the bytes are counted as they come.
+fn read_within(from: impl Read, limit: u64, name: &str) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
-    entry.read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    from.take(limit + 1).read_to_end(&mut bytes).map_err(|e| format!("{name}: {e}"))?;
+    if bytes.len() as u64 > limit {
+        return Err(format!("{name} is larger than {} MB", limit.div_ceil(1024 * 1024)));
+    }
     Ok(bytes)
 }
 
-/// The bytes of one file of a pack, whether the pack is a folder or one zipped file.
-fn bytes_of(pack: &Path, name: &str) -> Result<Vec<u8>, String> {
+fn from_zip(path: &Path, name: &str, limit: u64) -> Result<Vec<u8>, String> {
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut zip = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
+    let entry = zip.by_name(name).map_err(|_| format!("{name} is not in the pack"))?;
+    read_within(entry, limit, name)
+}
+
+/// The bytes of one file of a pack, whether the pack is a folder or one zipped file, and never more than `limit`.
+fn bytes_of(pack: &Path, name: &str, limit: u64) -> Result<Vec<u8>, String> {
     if pack.is_dir() {
-        std::fs::read(pack.join(name)).map_err(|e| format!("{name}: {e}"))
+        read_within(std::fs::File::open(pack.join(name)).map_err(|e| format!("{name}: {e}"))?, limit, name)
     } else {
-        from_zip(pack, name)
+        from_zip(pack, name, limit)
     }
 }
 
 /// The description of the pack at a place.
 pub fn describe(pack: &Path) -> Result<PackInfo, String> {
-    let json = String::from_utf8(bytes_of(pack, "pack.json")?).map_err(|_| "pack.json is not text".to_string())?;
+    let json = String::from_utf8(bytes_of(pack, "pack.json", MAX_JSON_BYTES)?).map_err(|_| "pack.json is not text".to_string())?;
     PackInfo::read(&json)
 }
 
@@ -84,16 +125,27 @@ pub fn read(pack: &Path) -> Result<Pack, String> {
     let mut total = 0u64;
     let mut raw = Vec::with_capacity(files.len());
     for name in &files {
-        let bytes = bytes_of(pack, name)?;
+        let bytes = bytes_of(pack, name, MAX_RECORDING_BYTES.min(MAX_PACK_BYTES - total))?;
         total += bytes.len() as u64;
         if total > MAX_PACK_BYTES {
             return Err("the pack is larger than 1 GB".to_string());
         }
         raw.push(bytes);
     }
+    // What the sounds take once decoded is counted across the threads: past the limit no further file is decoded.
+    let in_memory = std::sync::atomic::AtomicU64::new(0);
     let decode_one = |name: &str, bytes: Vec<u8>| {
+        use std::sync::atomic::Ordering;
+        let too_much = || format!("the pack's sounds take more than {} MB of memory", MAX_DECODED_BYTES / (1024 * 1024));
+        if in_memory.load(Ordering::Relaxed) > MAX_DECODED_BYTES {
+            return Err(too_much());
+        }
         let ending = Path::new(name).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
-        decode::decode_bytes(bytes, ending.as_deref()).map(Arc::new).map_err(|said| format!("{name}: {said}"))
+        let sound = decode::decode_bytes(bytes, ending.as_deref()).map_err(|said| format!("{name}: {said}"))?;
+        if in_memory.fetch_add((sound.data.len() * std::mem::size_of::<f32>()) as u64, Ordering::Relaxed) + (sound.data.len() * std::mem::size_of::<f32>()) as u64 > MAX_DECODED_BYTES {
+            return Err(too_much());
+        }
+        Ok(Arc::new(sound))
     };
     let threads = std::thread::available_parallelism().map_or(2, |n| n.get()).clamp(1, 6).min(files.len().max(1));
     let mut work: Vec<Vec<(usize, Vec<u8>)>> = (0..threads).map(|_| Vec::new()).collect();
@@ -152,6 +204,41 @@ mod tests {
 
     fn pack_json(id: &str) -> String {
         format!(r#"{{"format":1,"id":"{id}","name":{{"es":"Tono","en":"Tone"}},"group":"strings","by":"A test","licence":"CC0-1.0","zones":[{{"file":"a.wav","root":57}},{{"file":"b.wav","root":69,"loopStart":4800,"loopEnd":24000}}]}}"#)
+    }
+
+    #[test]
+    fn the_tools_find_the_data_folder_of_the_window() {
+        let env = |pairs: &'static [(&'static str, &'static str)]| move |name: &str| pairs.iter().find(|(k, _)| *k == name).map(|(_, v)| PathBuf::from(v));
+        assert_eq!(data_from(env(&[("APPDATA", "C:/Users/a/AppData/Roaming")]), "windows"), Some(PathBuf::from("C:/Users/a/AppData/Roaming").join("app.vodkadaw.studio")));
+        assert_eq!(data_from(env(&[("HOME", "/Users/a")]), "macos"), Some(PathBuf::from("/Users/a/Library/Application Support/app.vodkadaw.studio")));
+        assert_eq!(data_from(env(&[("HOME", "/home/a")]), "linux"), Some(PathBuf::from("/home/a/.local/share/app.vodkadaw.studio")));
+        assert_eq!(data_from(env(&[("HOME", "/home/a"), ("XDG_DATA_HOME", "/data")]), "linux"), Some(PathBuf::from("/data/app.vodkadaw.studio")));
+        assert_eq!(data_from(env(&[]), "windows"), None);
+        // The same name as the window's own configuration.
+        let brand: serde_json::Value = serde_json::from_str(include_str!("../../brand.json")).expect("brand.json reads");
+        assert_eq!(brand["id"], IDENTIFIER);
+    }
+
+    #[test]
+    fn a_pack_cannot_take_more_than_it_may_whatever_it_says_about_itself() {
+        let root = std::env::temp_dir().join(format!("vodkadaw-packs-limits-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("big-json")).expect("a folder");
+        // A description of two megabytes is not read into memory.
+        std::fs::write(root.join("big-json").join("pack.json"), vec![b' '; 2 * 1024 * 1024]).expect("writes");
+        assert!(describe(&root.join("big-json")).expect_err("too large").contains("larger than 1 MB"));
+        // A zip whose entry unpacks to far more than it weighs: the bytes are counted as they come out.
+        let path = root.join("bomb.vodkapack");
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&path).expect("a file"));
+        let packed = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        use std::io::Write;
+        zip.start_file("pack.json", packed).expect("starts");
+        zip.write_all(&vec![b' '; 8 * 1024 * 1024]).expect("writes");
+        zip.finish().expect("closes");
+        assert!(std::fs::metadata(&path).expect("is there").len() < 100_000);
+        assert!(describe(&path).expect_err("too large").contains("larger than 1 MB"));
+        assert!(read_within(&[0u8; 100][..], 99, "x").is_err() && read_within(&[0u8; 100][..], 100, "x").is_ok());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

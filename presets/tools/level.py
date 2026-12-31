@@ -6,6 +6,10 @@ Nobody listens while sounds are made here, so they are measured:
     python presets/tools/level.py out/measure.jsonl            # the table, and the pairs that are too alike
     python presets/tools/level.py out/measure.jsonl --apply    # writes "level" into presets/*.json
 
+Only new sounds are ever moved. The sounds of the first version (first-ids.txt) keep their level for good: people
+have songs and habits built on them. The pieces of a drum kit are not moved either: a kit is balanced as a whole,
+and levelling its conga against all congas would put the kit out of balance.
+
 A preset without a "level" is new: it is set to the middle loudness of the sounds of its shelf that have one (of the
 whole shelf when none has). With --all, every preset further than 3 dB from that middle is moved too. No sound is
 made louder than a peak of CEILING: a click is all peak and little loudness, and would otherwise be driven into the
@@ -43,6 +47,8 @@ def main():
     looks = [json.loads(line) for line in open(args[0], encoding='utf-8') if line.strip()]
     files = {path: json.load(open(path, encoding='utf-8')) for path in sorted(glob.glob('presets/*.json')) if not path.endswith('groups.json')}
     presets = {p['id']: p for items in files.values() for p in items}
+    first = set(open('presets/tools/first-ids.txt', encoding='utf-8').read().split())
+    fixed = lambda p: p['id'] in first or any(t.startswith('kit:') for t in p['tags'])
     groups = {}
     for look in looks:
         groups.setdefault(look['group'], []).append(look)
@@ -56,7 +62,7 @@ def main():
             off = m['loud'] - middle
             preset = presets.get(m['id'])
             new = preset is not None and 'level' not in preset['params']
-            if preset is not None and group not in FREE and (new or (everything and abs(off) > TOLERANCE)):
+            if preset is not None and group not in FREE and not fixed(preset) and (new or (everything and abs(off) > TOLERANCE)):
                 up = min(-off, CEILING - m['peak'])
                 moves[m['id']] = round(max(-24.0, min(12.0, preset['params'].get('level', 0.0) + up)), 2)
             if not quiet:

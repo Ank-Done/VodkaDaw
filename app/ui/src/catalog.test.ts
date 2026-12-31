@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { kitOf, readCatalog, shelvesOf, soundFits, soundsLike, soundsOf } from './catalog'
+import { fold, fromUnit, kitOf, readCatalog, shelvesOf, soundFits, soundsLike, soundsOf, toUnit } from './catalog'
 import raw from './dev/catalog.json'
 import { en } from './i18n/en'
 import { es } from './i18n/es'
@@ -68,5 +68,29 @@ describe('the catalog the screens are built against', () => {
     expect([violin.pack, violin.credit, violin.group]).toEqual(['violin', 'Somebody · CC0-1.0', 'strings'])
     expect(soundFits(withPack, violin, 'cuerdas violin')).toBe(true)
     expect(soundsLike(withPack, { kind: 'multi', preset: 'pack.violin' }).some(p => p.kind !== 'multi')).toBe(true)
+  })
+  it('finds sounds whatever accents and hyphens are typed, and by the words the screens show for a tag', () => {
+    const found = (word: string) => catalog.presets.filter(p => soundFits(catalog, p, word)).length
+    expect(fold('Batería Hi-Hat GÜIRO')).toBe('bateria hihat guiro')
+    expect(found('bateria')).toBe(found('batería'))
+    expect(found('bateria')).toBeGreaterThan(100)
+    for (const word of ['organo', 'calido', 'guiro', 'acido']) expect([word, found(word) > 0]).toEqual([word, true])
+    expect(found('hihat')).toBe(found('hi-hat'))
+    expect(found('hihat')).toBeGreaterThanOrEqual(20)
+    // "cálido" is what the screens show for the tag "warm": both find the same sounds and more than the names alone.
+    expect(found('calido')).toBeGreaterThanOrEqual(catalog.presets.filter(p => p.tags.includes('warm')).length)
+  })
+  it('keeps the meaning of old automation points on a list that got longer, and sorts that list', () => {
+    const model = catalog.units.find(u => u.kind === 'drum')!.params.find(p => p.id === 'model')!
+    expect(model.max).toBeGreaterThanOrEqual(46)
+    expect(model.autoMax).toBe(17)
+    // The crash was model 8 of 0 to 17: its point stands at 8/17, and still means the crash.
+    expect(fromUnit(model, 8 / 17)).toBe(8)
+    expect(toUnit(model, 8)).toBeCloseTo(8 / 17)
+    expect(fromUnit(model, 1)).toBe(17)
+    expect(toUnit(model, 40)).toBe(1)
+    const sets = model.sets!
+    expect(sets.flatMap(s => s.items).sort((a, b) => a - b)).toEqual(model.choices!.map((_, i) => i))
+    expect(Math.max(sets.length, ...sets.map(s => s.items.length))).toBeLessThanOrEqual(12)
   })
 })

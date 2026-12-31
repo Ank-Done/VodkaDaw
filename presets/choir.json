@@ -1,8 +1,8 @@
 [
   {"id": "choir.ah", "kind": "choir", "name": {"es": "Coro en ah", "en": "Choir ahs"}, "tags": ["choir", "warm", "orchestral"], "group": "voices", "params": {"vowel": 0.0, "voices": 5.0, "level": -6.32}},
-  {"id": "choir.oh", "kind": "choir", "name": {"es": "Coro en oh", "en": "Choir ohs"}, "tags": ["choir", "dark", "calm"], "group": "voices", "params": {"vowel": 3.0, "voices": 4.0, "gender": -2.0, "level": -0.68}},
+  {"id": "choir.oh", "kind": "choir", "name": {"es": "Coro en oh", "en": "Choir ohs"}, "tags": ["choir", "dark", "calm"], "group": "voices", "params": {"vowel": 3.0, "voices": 4.0, "gender": -2.0, "level": -10.35}},
   {"id": "choir.ninos", "kind": "choir", "name": {"es": "Coro de niños", "en": "Boys choir"}, "tags": ["choir", "bright", "orchestral"], "group": "voices", "params": {"vowel": 0.5, "gender": 5.0, "breath": 0.15, "bright": 0.7, "level": -4.73}},
-  {"id": "choir.graves", "kind": "choir", "name": {"es": "Voces graves", "en": "Low voices"}, "tags": ["choir", "dark"], "group": "voices", "params": {"vowel": 4.0, "voices": 4.0, "gender": -5.0, "level": -9.98}},
-  {"id": "choir.aire", "kind": "choir", "name": {"es": "Voces de aire", "en": "Breathy voices"}, "tags": ["choir", "dreamy", "soft"], "group": "voices", "params": {"vowel": 1.0, "breath": 0.8, "attack": 0.4, "release": 1.5, "level": -0.42}},
+  {"id": "choir.graves", "kind": "choir", "name": {"es": "Voces graves", "en": "Low voices"}, "tags": ["choir", "dark"], "group": "voices", "params": {"vowel": 4.0, "voices": 4.0, "gender": -5.0, "level": -6.16}},
+  {"id": "choir.aire", "kind": "choir", "name": {"es": "Voces de aire", "en": "Breathy voices"}, "tags": ["choir", "dreamy", "soft"], "group": "voices", "params": {"vowel": 1.0, "breath": 0.8, "attack": 0.4, "release": 1.5, "level": -8.77}},
   {"id": "choir.sola", "kind": "choir", "name": {"es": "Voz sola", "en": "Solo voice"}, "tags": ["choir", "calm"], "group": "voices", "params": {"voices": 1.0, "vibDepth": 30.0, "attack": 0.06, "width": 0.2, "level": -6.53}}
 ]

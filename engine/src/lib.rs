@@ -24,4 +24,4 @@ pub use render::{render, AUDIO_CLIPS};
 pub use sound::{Bank, Sound};
 pub use units::catalog::catalog;
 pub use pack::{Pack, PackInfo};
-pub use units::spec::{Catalog, Curve, Group, Param, Preset, Text, Unit};
+pub use units::spec::{fold, Catalog, Curve, Group, Param, Preset, Text, Unit};

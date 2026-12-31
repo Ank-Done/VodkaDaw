@@ -2,6 +2,9 @@
 // parameter by heart. It comes from the engine at start; in a plain browser from dev/catalog.json.
 import { clamp } from './model'
 
+import { en } from './i18n/en'
+import { es } from './i18n/es'
+
 export type Lang = 'es' | 'en'
 export type Words = Record<Lang, string>
 
@@ -18,6 +21,13 @@ export interface ParamInfo {
   choices?: Words[]
   /** Whole numbers only: a number of voices, an octave. Choices are always whole. */
   whole?: boolean
+  /**
+   * Where the top of an automation line stands, when that is not `max`: a list that got longer keeps its old end
+   * here, so that the points of old songs mean what they meant. Lines reach the choices up to it.
+   */
+  autoMax?: number
+  /** A long list of choices sorted into short ones: each set names some of the choices by their numbers. */
+  sets?: { name: Words; items: number[] }[]
 }
 export interface UnitInfo {
   kind: string
@@ -46,6 +56,8 @@ export interface PresetInfo {
 export interface GroupInfo {
   id: string
   name: Words
+  /** Other words people look for it by: "hi-hat" for the hats. */
+  words?: string[]
 }
 /** Whether an instrument is set to one note at a time. Only the synth has that choice. */
 export const oneNote = (i: { kind: string; params: Record<string, number> }): boolean => i.kind === 'synth' && Math.round(i.params.mode ?? 0) > 0
@@ -96,6 +108,12 @@ export function readCatalog(raw: unknown): Catalog {
       }
       if (Array.isArray(p.choices) && p.choices.length) info.choices = p.choices.map((c, i) => words(isObj(c) && 'name' in c ? c.name : c, String(i)))
       if (p.whole === true || info.choices) info.whole = true
+      if (typeof p.autoMax === 'number' && Number.isFinite(p.autoMax) && p.autoMax > min && p.autoMax < max) info.autoMax = p.autoMax
+      if (info.choices && Array.isArray(p.sets)) {
+        const n = info.choices.length
+        const sets = p.sets.filter(isObj).map((s, i) => ({ name: words(s.name, String(i)), items: (Array.isArray(s.items) ? s.items : []).filter((x): x is number => Number.isInteger(x) && x >= 0 && x < n) })).filter(s => s.items.length > 0)
+        if (sets.length) info.sets = sets
+      }
       params.push(info)
     }
     const given = typeof u.group === 'string' ? u.group : ''
@@ -112,7 +130,7 @@ export function readCatalog(raw: unknown): Catalog {
     presets.push({ id: p.id, kind: p.kind, name: words(p.name, p.id), tags: Array.isArray(p.tags) ? p.tags.filter((t): t is string => typeof t === 'string') : [], params, group: typeof p.group === 'string' ? p.group : '', ...pack })
   }
   const groups: GroupInfo[] = []
-  for (const g of Array.isArray(src.groups) ? src.groups : []) if (isObj(g) && typeof g.id === 'string' && g.id && !groups.some(x => x.id === g.id)) groups.push({ id: g.id, name: words(g.name, g.id) })
+  for (const g of Array.isArray(src.groups) ? src.groups : []) if (isObj(g) && typeof g.id === 'string' && g.id && !groups.some(x => x.id === g.id)) groups.push({ id: g.id, name: words(g.name, g.id), ...(Array.isArray(g.words) ? { words: g.words.filter((w): w is string => typeof w === 'string') } : {}) })
   // A sound on a shelf nobody described still has to be found: the shelf is shown under its id, after the others.
   for (const p of presets) for (const id of [p.group.split('.')[0]!, p.group]) if (id && !groups.some(g => g.id === id)) groups.push({ id, name: { es: id, en: id } })
   return { units, groups, presets }
@@ -134,12 +152,22 @@ export function shelvesOf(c: Catalog): { group: GroupInfo; inside: GroupInfo[] }
   const used = new Set(c.presets.map(p => p.group))
   return c.groups.filter(g => !parentOf(g.id)).map(group => ({ group, inside: c.groups.filter(g => parentOf(g.id) === group.id && used.has(g.id)) })).filter(s => used.has(s.group.id) || s.inside.length > 0)
 }
-/** Whether every word typed is in the sound's name, its tags or the names of its shelves, in either language. */
+/** A text as a search compares it: small letters, no accents, no hyphens. "bateria" finds "Batería", "hihat" finds "hi-hat". */
+export const fold = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-_]/g, '')
+/** The words of a tag in both languages, as the screens show it: "warm" is also "cálido". */
+function tagWords(tag: string): string[] {
+  const key = (tag.startsWith('kit:') ? `kit.${tag.slice(4)}` : `tag.${tag}`) as keyof typeof en
+  return key in en ? [tag, en[key], (es as Record<string, string>)[key] ?? ''] : [tag]
+}
+/**
+ * Whether every word typed is in the sound's name, its tags (as written and as the screens show them), the names of
+ * its shelves or the other words those are known by, in either language, whatever accents and hyphens were typed.
+ */
 export function soundFits(c: Catalog, p: PresetInfo, typed: string): boolean {
-  const words = typed.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = typed.split(/\s+/).map(fold).filter(Boolean)
   if (!words.length) return true
-  const shelves = [p.group, parentOf(p.group)].map(id => c.groups.find(g => g.id === id)).flatMap(g => (g ? [g.name.es, g.name.en] : []))
-  const text = [p.name.es, p.name.en, ...p.tags, ...shelves].join(' ').toLowerCase()
+  const shelves = [p.group, parentOf(p.group)].map(id => c.groups.find(g => g.id === id)).flatMap(g => (g ? [g.name.es, g.name.en, ...(g.words ?? [])] : []))
+  const text = fold([p.name.es, p.name.en, ...p.tags.flatMap(tagWords), ...shelves].join(' '))
   return words.every(w => text.includes(w))
 }
 /**
@@ -158,16 +186,18 @@ export const instrumentsOf = (c: Catalog): UnitInfo[] => c.units.filter(u => u.g
 export const effectsOf = (c: Catalog): UnitInfo[] => c.units.filter(u => u.group === 'effect')
 
 /** Where a value stands on its knob, 0 to 1, along the curve of the parameter. */
-export function toUnit(p: Pick<ParamInfo, 'min' | 'max' | 'curve'>, value: number): number {
-  const v = clamp(value, p.min, p.max)
-  if (p.max === p.min) return 0
-  if (p.curve === 'log') return Math.log(v / p.min) / Math.log(p.max / p.min)
-  return (v - p.min) / (p.max - p.min)
+export function toUnit(p: Pick<ParamInfo, 'min' | 'max' | 'curve' | 'autoMax'>, value: number): number {
+  const max = p.autoMax ?? p.max
+  const v = clamp(value, p.min, max)
+  if (max === p.min) return 0
+  if (p.curve === 'log') return Math.log(v / p.min) / Math.log(max / p.min)
+  return (v - p.min) / (max - p.min)
 }
 /** The value at a place of the knob. Choices land on whole numbers. */
-export function fromUnit(p: Pick<ParamInfo, 'min' | 'max' | 'curve' | 'choices' | 'whole'>, unit: number): number {
+export function fromUnit(p: Pick<ParamInfo, 'min' | 'max' | 'curve' | 'choices' | 'whole' | 'autoMax'>, unit: number): number {
   const u = clamp(unit, 0, 1)
-  const v = p.curve === 'log' ? p.min * (p.max / p.min) ** u : p.min + (p.max - p.min) * u
+  const max = p.autoMax ?? p.max
+  const v = p.curve === 'log' ? p.min * (max / p.min) ** u : p.min + (max - p.min) * u
   return p.choices || p.whole ? Math.round(v) : v
 }
 

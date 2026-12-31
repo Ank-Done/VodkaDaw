@@ -14,9 +14,11 @@ which pack is missing.
 
 In this order; a later pack with the same id takes the place of an earlier one, so a person's own folder wins.
 
-1. `packs/` beside `demos/` (in the installed program, and in the repository).
+1. `packs/` beside `demos/` (in the installed program, and in the repository). The installer carries the packs
+   there; `node tools/packs.mjs` lays them into the repository's `packs/`, which git leaves out but for its note.
 2. `packs/` and `resources/packs/` beside the program's own file.
-3. `packs/` in the program's data folder.
+3. `packs/` in the program's data folder (`app.vodkadaw.studio` under the system's folder for program data).
+   Claude's tools look there too.
 4. The folder named by the environment variable `VODKADAW_PACKS`.
 
 Under each of these a pack may lie up to three folders deep, so packs can be sorted by family:
@@ -58,7 +60,12 @@ violin/
 or the same files zipped into one file ending in `.vodkapack`, with `pack.json` at the top of the zip.
 
 Recordings are FLAC, 16 or 24 bit, mono or stereo, at any sample rate (each file may have its own). WAV is read
-too. One file may be 200 MB at most, a pack 1 GB, and a pack names at most 2048 zones.
+too. `pack.json` may be 1 MB at most, one recording 64 MB as it lies on the disk, a pack 1 GB on the disk and
+768 MB once decoded, and a pack names at most 2048 zones. The sizes are counted as the bytes are read: what a
+zip says about itself is not believed.
+
+A pack that cannot be read (a file is missing or broken) stays silent and the bar at the bottom says why. It is
+tried again a few seconds later, so a folder that was still being copied plays without a restart.
 
 ## pack.json
 

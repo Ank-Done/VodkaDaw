@@ -1,7 +1,7 @@
 // Things a person can ask for from more than one place: a menu, a key, a button, the browser. Each is one step of undo
 // and leaves the window looking at what it made.
 import { bridge } from '../bridge'
-import { type Catalog, type PresetInfo, homeNote, instrumentsOf, kitOf, kitsOf, shelvesOf, soundsLike, soundsOf, unitOf } from '../catalog'
+import { type Catalog, type ParamInfo, type PresetInfo, homeNote, instrumentsOf, kitOf, kitsOf, shelvesOf, soundsLike, soundsOf, unitOf } from '../catalog'
 import { type Channel, PALETTE, type Project, channelOf, colorAt, nextId, patternOf } from '../model'
 import { type Key, t, tr } from '../i18n'
 import { en } from '../i18n/en'
@@ -63,7 +63,15 @@ export function usePreset(channel: number, preset: PresetInfo): void {
 /** A whole drum kit: each of its drums on a row of its own. The last one is in hand, and the step view shows them. */
 export function addKit(tag: string): void {
   let last: number | null = null
-  for (const p of ui().catalog.presets.filter(x => x.tags.includes(tag))) last = addFromPreset(p, false) ?? last
+  const hats: number[] = []
+  for (const p of ui().catalog.presets.filter(x => x.tags.includes(tag))) {
+    const id = addFromPreset(p, false)
+    if (!id) continue
+    if (p.group === 'drums.closed-hats' || p.group === 'drums.open-hats') hats.push(id)
+    last = id
+  }
+  // A closed hat ends the open one, as on a real kit.
+  if (hats.length > 1) edit(t('undo.choke'), p => hats.reduce((q, id) => setChannel(q, id, { choke: 1 }), p))
   if (last) { focusChannel(last); showView('steps') }
 }
 /** A kit's name: "kit:house" is the House kit. A kit without words of its own shows its tag. */
@@ -74,23 +82,43 @@ export function kitName(tag: string): string {
 
 /** A list of a menu never grows longer than a window of 720 px shows: 26 px a row. */
 const MENU_ROWS = 22
+/** The start of a name, short enough that two of them fit one row: "Violín, lento y suave" is "Violín". */
+const brief = (name: string): string => { const head = name.split(/[,(]/)[0]!.trim(); return head.length > 18 ? `${head.slice(0, 17)}…` : head }
+
 /** Rows of a menu; a list too long for one menu is cut into parts named by their first and last sound. */
 function inParts(list: PresetInfo[], lang: 'es' | 'en', row: (x: PresetInfo) => MenuItem): MenuItem[] {
   if (list.length <= MENU_ROWS) return list.map(row)
   const parts: MenuItem[] = []
   for (let i = 0; i < list.length; i += MENU_ROWS) {
     const part = list.slice(i, i + MENU_ROWS)
-    parts.push({ label: `${part[0]!.name[lang]} … ${part[part.length - 1]!.name[lang]}`, sub: part.map(row) })
+    parts.push({ label: `${brief(part[0]!.name[lang])} … ${brief(part[part.length - 1]!.name[lang])}`, sub: part.map(row) })
   }
   return parts
 }
 /** The sounds of a shelf as rows that add a channel. */
 const soundRows = (list: PresetInfo[], lang: 'es' | 'en'): MenuItem[] => inParts(list, lang, x => ({ label: x.name[lang], hear: () => hearPreset(x), run: () => addFromPreset(x) }))
 
+/** A sound's name as lists show it: a piece of a drum kit says which kit, since two kits may each have an "Acoustic kick". */
+export function soundName(p: PresetInfo, lang: 'es' | 'en'): string {
+  const kit = kitOf(p)
+  return kit ? `${p.name[lang]} · ${kitName(kit)}` : p.name[lang]
+}
+
 /** The list "Sound" of a channel: the sounds of the shelf its sound stands on, to change to. */
 export function soundMenu(c: Channel): MenuItem[] {
   const { catalog, lang } = ui()
-  return inParts(soundsLike(catalog, c.instrument), lang, p => ({ label: p.name[lang], checked: p.id === c.instrument.preset, hear: () => hearPreset(p, c.root), run: () => usePreset(c.id, p) }))
+  return inParts(soundsLike(catalog, c.instrument), lang, p => ({ label: soundName(p, lang), checked: p.id === c.instrument.preset, hear: () => hearPreset(p, c.root), run: () => usePreset(c.id, p) }))
+}
+
+/**
+ * The list of a parameter that is a choice. A long one that the engine sorted into sets (the forty-seven drum
+ * models) opens as those sets, each a short list; the set of the current choice is ticked.
+ */
+export function choiceMenu(info: ParamInfo, value: number, pick: (i: number) => void): MenuItem[] {
+  const { lang } = ui()
+  const row = (i: number): MenuItem => ({ label: info.choices?.[i]?.[lang] ?? String(i), checked: i === value, run: () => pick(i) })
+  if (!info.sets) return (info.choices ?? []).map((_, i) => row(i))
+  return info.sets.map((s): MenuItem => ({ label: s.name[lang], checked: s.items.includes(value), sub: s.items.map(row) }))
 }
 /** In a menu a shelf lists the sounds that stand alone; the pieces of drum kits are found under their kit. */
 const alone = (c: Catalog, group: string): PresetInfo[] => soundsOf(c, group).filter(p => !kitOf(p))

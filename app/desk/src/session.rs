@@ -85,6 +85,7 @@ impl Session {
         for line in crate::packs::offer_all(&crate::packs::places(Some(&home.data), home.demos.as_deref())) {
             eprintln!("vodkadaw: a pack of recordings was left out: {line}");
         }
+        crate::packs::keep_memory_low();
         let studio = Studio::new(48_000);
         let (mut recovery, offered) = crate::files::recovery::open(&home);
         if let Some(copy) = &offered {

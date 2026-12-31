@@ -269,17 +269,22 @@ struct Shelved {
     info: PackInfo,
     read: Option<Reader>,
     pack: Option<Arc<Pack>>,
-    failed: Option<String>,
+    /// Why it could not be read, and when that was: it is tried again a little later, since a folder that was
+    /// still being copied or a drive that was not there yet is no reason to stay silent until the next start.
+    failed: Option<(String, u64)>,
     /// When it was last asked for, in milliseconds since the program began.
     used: AtomicU64,
 }
 /// A pack nobody plays is let go this long after it was last asked for: long enough to try a few sounds in turn
 /// without reading the same files again, short enough that trying fifty instruments does not keep fifty in memory.
 pub const IDLE: Duration = Duration::from_secs(90);
+/// How long a pack that could not be read is left alone before it is tried again.
+pub const RETRY: Duration = Duration::from_secs(5);
 
 fn now() -> u64 {
     static START: OnceLock<Instant> = OnceLock::new();
-    START.get_or_init(Instant::now).elapsed().as_millis() as u64
+    // Counted from an hour before the start, so that "a while ago" can be said of the very first moments too.
+    3_600_000 + START.get_or_init(Instant::now).elapsed().as_millis() as u64
 }
 /// Reads a pack's sounds from wherever they lie. Never called on the sound thread.
 pub type Reader = Box<dyn Fn() -> Result<Pack, String> + Send + Sync>;
@@ -318,7 +323,7 @@ pub fn fetch(id: &str) -> Result<Arc<Pack>, String> {
                 used.store(now(), Ordering::Relaxed);
                 return Ok(pack.clone());
             }
-            Some(Shelved { failed: Some(why), .. }) => return Err(why.clone()),
+            Some(Shelved { failed: Some((why, when)), .. }) if now().saturating_sub(*when) < RETRY.as_millis() as u64 => return Err(why.clone()),
             Some(_) => {}
         }
     }
@@ -334,11 +339,13 @@ pub fn fetch(id: &str) -> Result<Arc<Pack>, String> {
         Some(Ok(pack)) => {
             let pack = Arc::new(pack);
             entry.pack = Some(pack.clone());
+            entry.failed = None;
             Ok(pack)
         }
         Some(Err(why)) => {
-            entry.failed = Some(format!("cannot be read: {why}"));
-            Err(entry.failed.clone().unwrap_or_default())
+            let why = format!("cannot be read: {why}");
+            entry.failed = Some((why.clone(), now()));
+            Err(why)
         }
         None => Err("is not installed".to_string()),
     }
@@ -444,5 +451,35 @@ mod tests {
         let info = PackInfo::read(&info(r#"{"file":"a.flac","root":60}"#)).expect("reads");
         let why = Pack::build(info, &mut |name| Err(format!("{name} is not there"))).expect_err("fails");
         assert!(why.contains("a.flac"), "{why}");
+    }
+
+    #[test]
+    fn a_pack_that_could_not_be_read_is_tried_again_later() {
+        use std::sync::atomic::AtomicBool;
+        static THERE: AtomicBool = AtomicBool::new(false);
+        static ASKED: AtomicU64 = AtomicU64::new(0);
+        let json = r#"{"format":1,"id":"retry-test","name":{"es":"a","en":"a"},"group":"strings","licence":"CC0-1.0","zones":[{"file":"a.flac","root":60}]}"#;
+        let info = PackInfo::read(json).expect("reads");
+        offer(info.clone(), Box::new(move || {
+            ASKED.fetch_add(1, Ordering::Relaxed);
+            if !THERE.load(Ordering::Relaxed) {
+                return Err("a.flac: the file is not there".to_string());
+            }
+            Pack::build(info.clone(), &mut |_| Ok(Arc::new(Sound::new(48_000, 1, vec![0.1; 4800]))))
+        }));
+        assert!(fetch("retry-test").expect_err("not there yet").contains("a.flac"));
+        // Asked again at once (every edit compiles): the files are not read over and over.
+        assert!(fetch("retry-test").is_err());
+        assert_eq!(ASKED.load(Ordering::Relaxed), 1);
+        // The files arrive. After the wait the pack plays, without a restart.
+        THERE.store(true, Ordering::Relaxed);
+        {
+            let mut shelf = SHELF.write().unwrap();
+            let entry = shelf.iter_mut().find(|p| p.info.id == "retry-test").unwrap();
+            entry.failed = entry.failed.take().map(|(why, when)| (why, when.saturating_sub(RETRY.as_millis() as u64)));
+        }
+        assert_eq!(fetch("retry-test").expect("plays after the wait").zones.len(), 1);
+        assert_eq!(ASKED.load(Ordering::Relaxed), 2);
+        remove("retry-test");
     }
 }

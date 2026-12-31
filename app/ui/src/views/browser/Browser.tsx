@@ -60,7 +60,7 @@ function Sounds(): JSX.Element {
     <Fragment key={p.id}>
       <div className={`list-row${deep ? ' deep' : ''}${heard === p.id ? ' on' : ''}`} draggable data-hint={p.credit ? t('browser.packHint', { credit: p.credit }) : t('browser.presetHint')} onClick={() => hear(p)} onDoubleClick={() => addFromPreset(p)} onContextMenu={e => menu(e, p)}
         onDragStart={e => { e.dataTransfer.setData(PRESET_MIME, p.id); e.dataTransfer.effectAllowed = 'copy' }}>
-        <span className="cut grow">{p.name[lang]}</span>{p.pack && <span className="dim">{t('browser.recorded')}</span>}
+        <span className="cut grow" title={p.name[lang]}>{p.name[lang]}</span>{kitOf(p) && <span className="dim cut kit-of">{kitName(kitOf(p)!)}</span>}{p.pack && <span className="dim">{t('browser.recorded')}</span>}
       </div>
       {/* Who recorded a real instrument and under which licence: said where the sound is chosen, as some licences ask. */}
       {p.credit && heard === p.id && <p className={`credit${deep ? ' deep' : ''}`}>{t('browser.credit', { credit: p.credit })}</p>}

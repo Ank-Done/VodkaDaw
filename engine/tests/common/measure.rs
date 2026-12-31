@@ -259,7 +259,7 @@ pub fn play(p: &Preset) -> Sound {
         }],
         patterns: vec![pattern],
         playlist: Playlist { lanes: vec![Lane { name: String::new(), mute: false }], clips: vec![Clip { id: 1, lane: 0, at: 0, len, from: 0, mute: false, what: ClipWhat::Pattern { pattern: 1 } }] },
-        automations: Vec::new(), mixer: vec![strip], markers: Vec::new(), samples: Vec::new(), game: GameInfo::default(),
+        automations: Vec::new(), mixer: vec![strip], markers: Vec::new(), samples: Vec::new(), game: GameInfo::default(), sung: Vec::new(),
     };
     render(&project, &Bank::new(), RATE, None, None, &mut |_| true)
 }

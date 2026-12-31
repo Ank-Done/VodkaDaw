@@ -20,6 +20,25 @@ fn median(mut v: Vec<f32>) -> f32 {
     v[v.len() / 2]
 }
 
+/// The sounds of the first version, as they were: id, instrument and every knob.
+fn first() -> &'static Vec<(String, String, BTreeMap<String, f32>)> {
+    static ALL: OnceLock<Vec<(String, String, BTreeMap<String, f32>)>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let list: Vec<serde_json::Value> = serde_json::from_str(include_str!("data/presets-0.3.0.json")).expect("the list reads");
+        list.iter().map(|p| (p["id"].as_str().unwrap().to_string(), p["kind"].as_str().unwrap().to_string(), serde_json::from_value(p["params"].clone()).unwrap())).collect()
+    })
+}
+
+#[test]
+fn the_sounds_of_the_first_version_are_what_they_were() {
+    let cat = catalog();
+    assert!(first().len() >= 140);
+    for (id, kind, params) in first() {
+        let now = cat.presets.iter().find(|p| &p.id == id).unwrap_or_else(|| panic!("{id} is gone"));
+        assert_eq!((&now.kind, &now.params), (kind, params), "{id} changed: a new channel from it would sound different");
+    }
+}
+
 #[test]
 fn every_sound_stands_on_a_shelf_of_the_catalog() {
     let cat = catalog();
@@ -76,7 +95,9 @@ fn the_sounds_of_a_shelf_are_about_equally_loud() {
             continue;
         }
         let middle = median(list.iter().map(|(_, l)| l.loud_db).collect());
-        for (p, l) in list {
+        // The sounds of the first version keep the level people know them at, and a kit is balanced as a whole,
+        // not piece by piece against the other kits: neither is brought to the shelf's loudness.
+        for (p, l) in list.into_iter().filter(|(p, _)| !is_kit(p) && !first().iter().any(|old| old.0 == p.id)) {
             // A click is all peak and little loudness: it may stay quieter instead of being driven into the guard.
             // And a thin sound whose level knob is at its end (12 dB) cannot be brought up further.
             let at_ceiling = l.peak_db > -17.7 || p.params.get("level").is_some_and(|v| *v >= 11.9);
