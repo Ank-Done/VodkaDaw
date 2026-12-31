@@ -52,6 +52,8 @@ impl Engine {
         while let Some(g) = self.glides.pop() {
             self.send(g.loc, g.to);
         }
+        // Holds too are counted in the old plan. A hand that still holds says so again within a second.
+        self.grips = [None; super::engine::GRIPS];
         let old = &mut *self.cur;
         let fade = self.fade;
         let mut starts: [Option<(Loc, f32, f32)>; 64] = [None; 64];
