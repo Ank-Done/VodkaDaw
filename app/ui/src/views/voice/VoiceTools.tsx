@@ -48,7 +48,7 @@ export function VoiceTools(): JSX.Element {
       </div>
       {mode === 'clip' && (
         <>
-          <Pick className="quiet" width={190} hint={t('voice.pickHint')} label={now ? nameOf(now) : t('voice.pickNone')}
+          <Pick className="quiet voice-pick" width={190} hint={t('voice.pickHint')} label={now ? nameOf(now) : t('voice.pickNone')}
             items={() => (clips.length ? clips.map(c => ({ label: nameOf(c), checked: c.id === id, run: () => tuneClip(c.id) })) : [{ label: t('voice.noClips'), disabled: true }])} />
           <span className="sep" />
           <button className="btn quiet" disabled={!now} data-hint={t('voice.toKeyHint')} onClick={() => act('undo.voiceKey', (tb, chosen) => toKey(tb.notes(), chosen, key))}>{t('voice.toKey')}</button>

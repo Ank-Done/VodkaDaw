@@ -36,3 +36,11 @@
 .mic-badge.rec .mic-dot { background: var(--rec); animation: mic-beat 1s ease-in-out infinite; }
 @keyframes mic-beat { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .mic-badge.rec .mic-dot { animation: none; } }
+
+/* In a narrow window the name of the recording gives way first, down to a readable rest, and the row stands closer:
+   the words on the other buttons stay whole. */
+.btn.voice-pick { min-width: 84px; flex-shrink: 1000; }
+@media (max-width: 1140px) {
+  .voice-pick ~ .sep { display: none; }
+  .btn.voice-pick, .voice-pick ~ .btn { padding-left: 5px; padding-right: 5px; }
+}
