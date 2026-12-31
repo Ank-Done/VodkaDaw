@@ -1,4 +1,5 @@
-// Menus of our own: one list that opens at the mouse or under a button, with one level of lists inside lists.
+// Menus of our own: one list that opens at the mouse or under a button, with lists inside lists. A list inside
+// opens beside its row, on the side its parent opened on, so that three lists stand in a row and none covers another.
 // A row with `hear` is a sound: resting on it plays it before it is chosen, and leaving it is silence.
 // Any part of the program opens one with `openMenu`; the host at the root of the window draws it.
 import { type JSX, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -12,7 +13,7 @@ export type MenuItem =
 type Row = Exclude<MenuItem, 'sep' | { title: string }>
 const isRow = (m: MenuItem | undefined): m is Row => typeof m === 'object' && 'label' in m
 
-interface Open { x: number; y: number; items: MenuItem[]; minWidth?: number }
+interface Open { x: number; y: number; items: MenuItem[]; minWidth?: number; /** The row a list inside opened from, and the side its parent went to. */ from?: { left: number; right: number }; dir?: 1 | -1 }
 const useMenu = create<{ open: Open | null }>(() => ({ open: null }))
 
 /** Opens a menu at a point, or under an element (as wide as it at least). */
@@ -34,7 +35,10 @@ function List({ at, onLeft }: { at: Open; onLeft?: () => void }): JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ x: at.x, y: at.y })
   const [hot, setHot] = useState(-1)
-  const [sub, setSub] = useState<{ i: number; x: number; y: number } | null>(null)
+  const [sub, setSub] = useState<{ i: number; x: number; y: number; from: { left: number; right: number } } | null>(null)
+  // The side this list went to: the lists inside it go the same way.
+  const [dir, setDir] = useState<1 | -1>(at.dir ?? 1)
+  const [placed, setPlaced] = useState(false)
   const rows = at.items
   const [heard, setHeard] = useState(-1)
   const quiet = useRef<(() => void) | null>(null)
@@ -55,16 +59,33 @@ function List({ at, onLeft }: { at: Open; onLeft?: () => void }): JSX.Element {
     const el = ref.current
     if (!el) return
     const r = el.getBoundingClientRect()
-    setPos({ x: Math.max(4, Math.min(at.x, window.innerWidth - r.width - 4)), y: Math.max(4, Math.min(at.y, window.innerHeight - r.height - 4)) })
+    let x = at.x
+    if (at.from) {
+      // Beside the row it came from, as wide as it really is: on the side of its parent if it fits there, else on
+      // the other, else where there is more room.
+      const right = at.from.right - 2
+      const left = at.from.left - r.width + 2
+      const fits = { 1: right + r.width <= window.innerWidth - 4, [-1]: left >= 4 }
+      const want = at.dir ?? 1
+      const side: 1 | -1 = fits[want] ? want : fits[-want as 1 | -1] ? (-want as 1 | -1) : window.innerWidth - at.from.right >= at.from.left ? 1 : -1
+      x = side === 1 ? right : left
+      setDir(side)
+    }
+    setPos({ x: Math.max(4, Math.min(x, window.innerWidth - r.width - 4)), y: Math.max(4, Math.min(at.y, window.innerHeight - r.height - 4)) })
+    setPlaced(true)
+    // A list of choices opens at the one that is chosen, in sight.
+    const chosen = rows.findIndex(m => isRow(m) && m.checked === true)
+    if (chosen >= 0) { setHot(chosen); el.children[chosen]?.scrollIntoView({ block: 'center' }) }
   }, [at])
+  /** A row reached with the keys is brought into sight. */
+  const reach = (i: number) => { setHot(i); ref.current?.children[i]?.scrollIntoView({ block: 'nearest' }) }
 
   const openSub = (i: number) => {
     const el = ref.current?.children[i]
     const item = rows[i]
     if (!el || !isRow(item) || !item.sub || item.disabled) { setSub(null); return }
     const r = el.getBoundingClientRect()
-    const wide = 240
-    setSub({ i, x: r.right + wide > window.innerWidth ? r.left - wide : r.right - 2, y: r.top - 4 })
+    setSub({ i, x: r.right - 2, y: r.top - 4, from: { left: r.left, right: r.right } })
   }
   const run = (item: Row) => {
     if (item.disabled) return
@@ -79,8 +100,8 @@ function List({ at, onLeft }: { at: Open; onLeft?: () => void }): JSX.Element {
     const step = (from: number, dir: number) => { for (let k = 1; k <= rows.length; k++) { const i = (from + dir * k + rows.length * 2) % rows.length; const r = rows[i]; if (isRow(r) && !r.disabled) return i } return from }
     const onKey = (e: KeyboardEvent) => {
       const item = rows[hot]
-      if (e.key === 'ArrowDown') { const i = step(hot, 1); setHot(i); taste(i) }
-      else if (e.key === 'ArrowUp') { const i = step(hot < 0 ? 0 : hot, -1); setHot(i); taste(i) }
+      if (e.key === 'ArrowDown') { const i = step(hot, 1); reach(i); taste(i) }
+      else if (e.key === 'ArrowUp') { const i = step(hot < 0 ? 0 : hot, -1); reach(i); taste(i) }
       else if (e.key === 'Enter' || e.key === ' ') { if (isRow(item)) { if (item.sub) openSub(hot); else run(item) } }
       else if (e.key === 'ArrowRight') { if (isRow(item) && item.sub) openSub(hot) }
       else if (e.key === 'ArrowLeft') { if (onLeft) onLeft() }
@@ -96,7 +117,7 @@ function List({ at, onLeft }: { at: Open; onLeft?: () => void }): JSX.Element {
   const subItem = sub ? rows[sub.i] : undefined
   return (
     <>
-      <div ref={ref} className="menu" role="menu" style={{ left: pos.x, top: pos.y, minWidth: at.minWidth }} onPointerLeave={hush} onContextMenu={e => e.preventDefault()}>
+      <div ref={ref} className="menu" role="menu" style={{ left: pos.x, top: pos.y, minWidth: at.minWidth, visibility: placed ? undefined : 'hidden' }} onPointerLeave={hush} onContextMenu={e => e.preventDefault()}>
         {rows.map((m, i) => {
           if (m === 'sep') return <div key={i} className="menu-sep" />
           if (!isRow(m)) return <div key={i} className="menu-title">{m.title}</div>
@@ -105,7 +126,7 @@ function List({ at, onLeft }: { at: Open; onLeft?: () => void }): JSX.Element {
               onPointerEnter={() => { setHot(i); taste(i); if (m.sub) openSub(i); else setSub(null) }} onClick={() => (m.sub ? openSub(i) : run(m))}>
               {m.checked !== undefined && <span className="tick">{m.checked ? '✓' : ''}</span>}
               {m.color && <span className="chip" style={{ background: m.color }} />}
-              <span className="cut grow">{m.label}</span>
+              <span className="cut grow" title={m.label}>{m.label}</span>
               {m.keys && <span className="keys">{m.keys}</span>}
               {m.hear && <span className={`ear${heard === i ? ' on' : ''}`} onClick={e => { e.stopPropagation(); taste(i, 0) }}><Icon name="wave" size={12} /></span>}
               {m.sub && <span className="keys">›</span>}
@@ -113,7 +134,7 @@ function List({ at, onLeft }: { at: Open; onLeft?: () => void }): JSX.Element {
           )
         })}
       </div>
-      {sub && isRow(subItem) && subItem.sub && <List key={sub.i} at={{ x: sub.x, y: sub.y, items: subItem.sub }} onLeft={() => setSub(null)} />}
+      {sub && isRow(subItem) && subItem.sub && <List key={sub.i} at={{ x: sub.x, y: sub.y, items: subItem.sub, from: sub.from, dir }} onLeft={() => setSub(null)} />}
     </>
   )
 }

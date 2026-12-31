@@ -39,6 +39,21 @@ pub struct Param {
     /// Whole numbers only (a number of voices, an octave). Choices are always whole.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub whole: bool,
+    /// Where the top of an automation line stands, when that is not `max`. An automation point is a share of the
+    /// range, so a range that grows would give every old point another meaning: a list that got longer keeps its
+    /// old end here, and lines reach the entries up to it.
+    #[serde(rename = "autoMax", skip_serializing_if = "Option::is_none")]
+    pub auto_max: Option<f32>,
+    /// A long list of choices sorted into short ones, for the screens: each set names some of the choices.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sets: Vec<ChoiceSet>,
+}
+
+/// Some choices of a list under one name: "Kicks" holds the kick models.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ChoiceSet {
+    pub name: Text,
+    pub items: Vec<u32>,
 }
 
 impl Param {
@@ -47,7 +62,7 @@ impl Param {
         let choices: Vec<Text> = choices.iter().map(|(es, en)| text(es, en)).collect();
         // "n" marks a whole number without it showing as a unit.
         let (unit, whole) = if unit == "n" { ("", true) } else { (unit, !choices.is_empty()) };
-        Param { id, name: text(es, en), group, min, max, default, unit, curve, choices, whole }
+        Param { id, name: text(es, en), group, min, max, default, unit, curve, choices, whole, auto_max: None, sets: Vec::new() }
     }
     /// A value of a project or a preset, brought into what the unit can work with.
     pub fn clean(&self, v: f32) -> f32 {
@@ -57,7 +72,8 @@ impl Param {
     /// From a place on the knob, 0 to 1, to the value: what an automation point means.
     pub fn at(&self, unit: f32) -> f32 {
         let u = unit.clamp(0.0, 1.0);
-        let v = if self.curve == Curve::Log && self.min > 0.0 { self.min * (self.max / self.min).powf(u) } else { self.min + (self.max - self.min) * u };
+        let max = self.auto_max.unwrap_or(self.max);
+        let v = if self.curve == Curve::Log && self.min > 0.0 { self.min * (max / self.min).powf(u) } else { self.min + (max - self.min) * u };
         self.clean(v)
     }
 }
@@ -84,6 +100,50 @@ pub struct Preset {
     pub tags: Vec<String>,
     #[serde(default)]
     pub params: std::collections::BTreeMap<String, f32>,
+    /// Where a musician looks for it: the id of a `Group` of the catalog, like "drums.kicks" or "bass.sub".
+    #[serde(default)]
+    pub group: String,
+    /// The pack of recordings it plays (`multi` only). The channel made from it carries the same id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pack: Option<String>,
+    /// Who made its recordings, their licence and where they come from, to show with the sound.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credit: Option<String>,
+}
+/// A shelf of the sound browser. An id with a dot is a shelf inside another one: "drums.kicks" stands in "drums".
+/// The order of the catalog's list is the order the screens show.
+#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
+pub struct Group {
+    pub id: String,
+    pub name: TextIn,
+    /// Other words people look for it by, in any language: "hi-hat" for the hats.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub words: Vec<String>,
+}
+
+/// A text as a search compares it: small letters, no accents, no hyphens, so that "bateria" finds "Batería"
+/// and "hihat" finds "hi-hat".
+pub fn fold(text: &str) -> String {
+    text.chars()
+        .flat_map(char::to_lowercase)
+        .filter_map(|c| match c {
+            'á' | 'à' | 'ä' | 'â' | 'ã' => Some('a'),
+            'é' | 'è' | 'ë' | 'ê' => Some('e'),
+            'í' | 'ì' | 'ï' | 'î' => Some('i'),
+            'ó' | 'ò' | 'ö' | 'ô' | 'õ' => Some('o'),
+            'ú' | 'ù' | 'ü' | 'û' => Some('u'),
+            'ñ' => Some('n'),
+            'ç' => Some('c'),
+            '-' | '_' | '\u{301}' | '\u{303}' | '\u{308}' => None,
+            c => Some(c),
+        })
+        .collect()
+}
+impl Group {
+    /// The shelf it stands in, if any.
+    pub fn parent(&self) -> Option<&str> {
+        self.id.rsplit_once('.').map(|(parent, _)| parent)
+    }
 }
 /// `Text` as it stands in the preset files.
 #[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
@@ -95,6 +155,8 @@ pub struct TextIn {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Catalog {
     pub units: Vec<Unit>,
+    /// The shelves the presets are sorted into, in the order to show them.
+    pub groups: Vec<Group>,
     pub presets: Vec<Preset>,
 }
 impl Catalog {

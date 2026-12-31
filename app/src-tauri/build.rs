@@ -14,5 +14,14 @@ fn main() {
     println!("cargo:rustc-env=TAURI_CONFIG={patch}");
     println!("cargo:rustc-env=VODKADAW_NAME={name}");
     println!("cargo:rustc-env=VODKADAW_FILE_TYPE={}", brand["fileType"].as_str().expect("brand.json has a fileType"));
+    // The recorded instruments are bundled from `packs/` like the demos, but are too big for the repository. A
+    // build without them works and passes its tests; it says so, since an installer made from it lacks them.
+    println!("cargo:rerun-if-changed=../../packs");
+    let has_pack = |folder: &std::path::Path| folder.join("pack.json").is_file();
+    let families: Vec<std::path::PathBuf> = std::fs::read_dir("../../packs").map(|list| list.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default();
+    let any = families.iter().any(|f| has_pack(f) || std::fs::read_dir(f).is_ok_and(|list| list.flatten().any(|e| has_pack(&e.path()))));
+    if !any {
+        println!("cargo:warning=NO RECORDED INSTRUMENTS in packs/: this build has no violins, saxophones or guitars on its shelves. Run `node tools/packs.mjs` before building an installer.");
+    }
     tauri_build::build();
 }

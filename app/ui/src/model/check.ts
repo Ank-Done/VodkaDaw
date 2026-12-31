@@ -102,6 +102,7 @@ export function checkProject(raw: unknown): Checked {
     const instrument: Channel['instrument'] = { kind: text(ins.kind, 'synth') || 'synth', params: params(ins.params) }
     if (typeof ins.sample === 'number' && sampleIds.has(ins.sample)) instrument.sample = ins.sample
     if (typeof ins.preset === 'string') instrument.preset = text(ins.preset)
+    if (typeof ins.pack === 'string' && ins.pack) instrument.pack = text(ins.pack)
     const strip = int(c.strip, 0, 0x7fffffff, 0)
     channels.push({
       id, name: text(c.name), color: color(c.color, i), instrument, volumeDb: num(c.volumeDb, -60, 12, 0), pan: num(c.pan, -1, 1, 0),

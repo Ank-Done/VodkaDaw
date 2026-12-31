@@ -5,7 +5,10 @@ use std::sync::OnceLock;
 
 /// Every instrument and effect with its parameters, and the presets that ship with the program.
 pub fn catalog() -> Catalog {
-    Catalog { units: units().to_vec(), presets: super::presets::all() }
+    let mut presets = super::presets::all();
+    // The packs of recordings that were found when the program started are sounds like any other.
+    presets.extend(crate::pack::presets());
+    Catalog { units: units().to_vec(), groups: super::presets::groups(), presets }
 }
 
 /// The same list without the presets and without a copy: `compile` and `Remote` look parameters up here.
@@ -14,6 +17,7 @@ pub fn units() -> &'static [Unit] {
     UNITS.get_or_init(|| {
         let mut all = vec![specs::drum::unit(), specs::synth::unit(), specs::fm::unit()];
         all.extend(specs::keys::units());
+        all.push(specs::multi::unit());
         all.extend(specs::fx::units());
         all
     })

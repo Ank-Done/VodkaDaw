@@ -86,6 +86,11 @@ impl Session {
         if let Some(path) = started_with.as_deref().map(Path::new) {
             if path.is_file() { grants.write(path) } else { grants.read(path) }
         }
+        // The packs of recordings are sounds of the catalog from the first moment on. A broken one is left out.
+        for line in crate::packs::offer_all(&crate::packs::places(Some(&home.data), home.demos.as_deref())) {
+            eprintln!("vodkadaw: a pack of recordings was left out: {line}");
+        }
+        crate::packs::keep_memory_low();
         let studio = Studio::new(48_000);
         let (mut recovery, offered) = crate::files::recovery::open(&home);
         if let Some(copy) = &offered {

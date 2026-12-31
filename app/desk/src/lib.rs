@@ -10,6 +10,7 @@ pub mod home;
 pub mod link;
 pub mod mic;
 pub mod midi;
+pub mod packs;
 pub mod pump;
 pub mod say;
 pub mod session;

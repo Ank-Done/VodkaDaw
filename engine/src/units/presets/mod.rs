@@ -1,11 +1,12 @@
 //! The presets that ship with the program. They are written as plain lists in `presets/*.json`, one preset on a
 //! line, and are built into the program here: a sound can be changed without touching code, and no file has to be
 //! found when the program runs.
-use crate::units::spec::Preset;
+use crate::units::spec::{Group, Preset};
 
 /// The files in the order the browser shows their sounds: what a song is built from first.
-const FILES: [(&str, &str); 12] = [
+const FILES: [(&str, &str); 13] = [
     ("kits", include_str!("../../../../presets/kits.json")),
+    ("drums", include_str!("../../../../presets/drums.json")),
     ("bass", include_str!("../../../../presets/bass.json")),
     ("lead", include_str!("../../../../presets/lead.json")),
     ("pad", include_str!("../../../../presets/pad.json")),
@@ -24,6 +25,11 @@ fn read(text: &str) -> Result<Vec<Preset>, String> {
     serde_json::from_str(text).map_err(|e| e.to_string())
 }
 
+/// The shelves of the sound browser, in the order they are shown (`presets/groups.json`).
+pub fn groups() -> Vec<Group> {
+    serde_json::from_str(include_str!("../../../../presets/groups.json")).unwrap_or_default()
+}
+
 pub fn all() -> Vec<Preset> {
     FILES.iter().flat_map(|(_, text)| read(text).unwrap_or_default()).collect()
 }
@@ -40,7 +46,8 @@ mod tests {
             let list = read(text).unwrap_or_else(|e| panic!("presets/{name}.json: {e}"));
             assert!(list.len() >= 5, "presets/{name}.json has only {} presets", list.len());
         }
-        assert!(all().len() >= 120, "{} presets", all().len());
+        assert!(all().len() >= 400, "{} presets", all().len());
+        assert!(groups().len() >= 25, "the shelves could not be read");
     }
 
     #[test]
@@ -67,10 +74,10 @@ mod tests {
     }
 
     #[test]
-    fn the_basic_kit_and_the_other_seven_are_there() {
+    fn the_basic_kit_and_the_others_are_there() {
         let presets = all();
         let kit = |name: &str| presets.iter().filter(|p| p.tags.iter().any(|t| t == &format!("kit:{name}"))).count();
-        for name in ["basico", "house", "techno", "trap", "dnb", "breaks", "lofi", "latin"] {
+        for name in ["basico", "house", "techno", "trap", "dnb", "breaks", "lofi", "latin", "acustico", "rock", "electro", "afro", "urbano", "jazz"] {
             assert!(kit(name) >= 5, "kit {name} has {} pieces", kit(name));
         }
         // The first project of the screens is built from these four.

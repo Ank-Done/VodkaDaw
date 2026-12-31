@@ -39,6 +39,8 @@ pub(crate) struct ChanPlan {
     pub choke: u32,
     pub hole: bool,
     pub sample: Option<Arc<Sound>>,
+    /// The recordings `multi` plays.
+    pub pack: Option<Arc<crate::pack::Pack>>,
 }
 
 #[derive(Debug, Clone)]
@@ -256,6 +258,8 @@ fn finite(v: f32, lo: f32, hi: f32, or: f32) -> f32 {
 
 /// Never fails: what cannot be played is left out and listed in `Plan::notes`.
 pub fn compile(p: &Project, bank: &Bank, rate: f32) -> Plan {
+    // Packs of recordings that no song plays any more give their memory back; those of this project are fetched below.
+    crate::pack::release_unused(crate::pack::IDLE);
     let mut notes = Vec::new();
     let rate = if rate.is_finite() { rate.clamp(8_000.0, 384_000.0) } else { 48_000.0 };
     let bpm = if p.bpm.is_finite() { p.bpm.clamp(40.0, 300.0) } else { 120.0 };
@@ -288,6 +292,13 @@ pub fn compile(p: &Project, bank: &Bank, rate: f32) -> Plan {
             }
             found
         });
+        let pack = c.instrument.pack.as_deref().and_then(|id| match crate::pack::fetch(id) {
+            Ok(pack) => Some(pack),
+            Err(why) => {
+                notes.push(format!("channel \"{}\": the pack of recordings \"{id}\" {why}; it stays silent", c.name));
+                None
+            }
+        });
         let strip = strip_of(c.strip).unwrap_or_else(|| {
             notes.push(format!("channel \"{}\": strip {} does not exist; it plays into the master", c.name, c.strip));
             0
@@ -307,6 +318,7 @@ pub fn compile(p: &Project, bank: &Bank, rate: f32) -> Plan {
             choke: c.choke,
             hole: c.hole,
             sample,
+            pack,
         });
     }
     if channels.len() > u16::MAX as usize {

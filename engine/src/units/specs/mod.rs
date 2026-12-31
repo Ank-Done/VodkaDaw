@@ -3,4 +3,5 @@ pub mod drum;
 pub mod fm;
 pub mod fx;
 pub mod keys;
+pub mod multi;
 pub mod synth;

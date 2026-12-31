@@ -1,7 +1,7 @@
 // The right side: the instrument or the effect that was touched last. Every knob is drawn from the catalog; a few
 // groups get a picture that says what they do.
 import { type JSX, useReducer } from 'react'
-import { hearPreset, usePreset } from '../../app/commands'
+import { choiceMenu, soundMenu } from '../../app/commands'
 import { type Catalog, type Lang, type ParamInfo, type UnitInfo, unitOf, oneNote } from '../../catalog'
 import { type Key as WordKey, useT } from '../../i18n'
 import { en } from '../../i18n/en'
@@ -30,7 +30,7 @@ function Choice({ target, info, lang }: { target: Target; info: ParamInfo; lang:
   return (
     <div className="choice-row">
       <span className="label cut">{info.name[lang]}</span>
-      <Pick label={info.choices?.[value]?.[lang] ?? String(value)} hint={info.name[lang]} items={() => (info.choices ?? []).map((c, i) => ({ label: c[lang], checked: i === value, run: () => setParam(target, i, t('undo.turn', { name: info.name[lang] })) }))} />
+      <Pick label={info.choices?.[value]?.[lang] ?? String(value)} hint={info.name[lang]} items={() => choiceMenu(info, value, i => setParam(target, i, t('undo.turn', { name: info.name[lang] })))} />
     </div>
   )
 }
@@ -99,7 +99,9 @@ function ChannelPanel({ c }: { c: Channel }): JSX.Element {
       <h2><span className="chip" style={{ background: c.color }} /><span className="cut grow">{c.name}</span><span className="dim cut">{unit?.name[lang] ?? c.instrument.kind}</span><LineButton words owner={{ kind: 'channel', id: c.id }} /></h2>
       <div className="scroll">
         <section className="group first">
-          {presets.length > 0 && <div className="choice-row"><span className="label">{t('ins.sound')}</span><Pick label={now?.name[lang] ?? t('ins.own')} hint={t('ins.soundHint')} items={() => presets.map(p => ({ label: p.name[lang], checked: p.id === c.instrument.preset, hear: () => hearPreset(p, c.root), run: () => usePreset(c.id, p) }))} /></div>}
+          {presets.length > 0 && <div className="choice-row"><span className="label">{t('ins.sound')}</span><Pick label={now?.name[lang] ?? t('ins.own')} hint={t('ins.soundHint')} items={() => soundMenu(c)} /></div>}
+          {/* Who recorded a real instrument and under which licence: some licences ask that it be said where the sound is used. */}
+          {now?.credit && <p className="what credit">{t('browser.credit', { credit: now.credit })}</p>}
           {c.instrument.kind === 'synth' && <div className="choice-row"><span className="label">{t('ins.playing')}</span><span className="row two">
             {[true, false].map(chords => <button key={String(chords)} className={`btn small${oneNote(c.instrument) !== chords ? ' on' : ''}`} aria-pressed={oneNote(c.instrument) !== chords} data-hint={t(chords ? 'ins.chordsHint' : 'ins.oneNoteHint')}
               onClick={() => { if (oneNote(c.instrument) === chords) setParam({ of: 'channel', id: c.id, param: 'mode' }, chords ? 0 : 2, t('undo.playing')) }}>{t(chords ? 'ins.chords' : 'ins.oneNote')}</button>)}

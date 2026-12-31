@@ -3,6 +3,7 @@
 //   node tools/licences.mjs
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { packsIn } from './packs.mjs'
 import { homedir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -33,6 +34,43 @@ function packages() {
   }
   wanted.forEach(walk)
   return [...seen.values()]
+}
+
+// The recorded instruments: who made the recordings of each pack, under which licence, and where they come from,
+// read from each pack.json. They lie in packs/ (or out/packs, where they are made) and are not in the repository:
+// without them the section of the last run is kept, so that the file is the same wherever it is written.
+const BEGIN = '<!-- recordings -->'
+const END = '<!-- /recordings -->'
+function recordings() {
+  const folders = [join(root, 'packs'), join(root, 'out', 'packs'), process.env.VODKADAW_PACKS ?? ''].filter(Boolean).map(f => packsIn(f)).find(list => list.length) ?? []
+  if (!folders.length) {
+    const before = existsSync(join(root, 'docs', 'licences.md')) ? readFileSync(join(root, 'docs', 'licences.md'), 'utf8') : ''
+    const [a, b] = [before.indexOf(BEGIN), before.indexOf(END)]
+    return a >= 0 && b > a ? before.slice(a, b + END.length) : `${BEGIN}\n## Recorded instruments\n\nNot listed: no packs were found when this file was written.\n${END}`
+  }
+  const sources = new Map()
+  for (const folder of folders) {
+    const p = JSON.parse(readFileSync(join(folder, 'pack.json'), 'utf8'))
+    const key = `${p.by ?? ''}|${p.licence}|${p.source ?? ''}`
+    const s = sources.get(key) ?? { by: p.by ?? '', licence: p.licence, source: p.source ?? '', packs: [] }
+    s.packs.push(p.name?.en ?? p.id)
+    sources.set(key, s)
+  }
+  const rows = [...sources.values()].sort((a, b) => a.licence.localeCompare(b.licence) || a.by.localeCompare(b.by))
+  const credit = rows.filter(s => !/^CC0/i.test(s.licence))
+  return `${BEGIN}
+## Recorded instruments
+
+The installer carries ${folders.length} instruments made of recordings (\`packs/\`, format in \`docs/packs.md\`). The
+recordings are not in this repository. \`packs/CREDITS.md\` names every source and what was changed, and
+\`packs/licences/\` holds the licence texts; both go along in the installer. The program shows who made the
+recordings of a sound, the licence and the source where the sound is chosen: under it in the browser on the left,
+and under "Sound" on the right for the channel in hand.
+
+${credit.length ? `**Credit that must be given** (${credit.map(s => s.licence).filter((x, i, all) => all.indexOf(x) === i).join(', ')}): ${credit.map(s => `${s.packs.sort().join(', ')}: ${s.by}, ${s.licence}, ${s.source}`).join('. ')}. Music made with these sounds needs no credit; a copy of the recordings does.\n\n` : ''}| Recordings by | Licence | Source | Instruments |
+|---|---|---|---|
+${rows.map(s => `| ${s.by} | ${s.licence} | ${s.source} | ${s.packs.sort().join(', ')} |`).join('\n')}
+${END}`
 }
 
 const all = new Map()
@@ -78,6 +116,8 @@ Written by \`tools/licences.mjs\` from the lock files: ${all.size} libraries, as
 Do not edit by hand.
 
 ${asks}
+${recordings()}
+
 ## By licence
 
 | Licence | Libraries |

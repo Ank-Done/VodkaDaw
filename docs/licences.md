@@ -28,6 +28,31 @@ below. None of them forbids giving the program away or selling it, and none asks
 A release should carry this file. Before one, run `node tools/licences.mjs` again and read the groups at the end
 of the list: a licence that is new here (a copyleft one above all) is a decision for a person, not for a script.
 
+<!-- recordings -->
+## Recorded instruments
+
+The installer carries 48 instruments made of recordings (`packs/`, format in `docs/packs.md`). The
+recordings are not in this repository. `packs/CREDITS.md` names every source and what was changed, and
+`packs/licences/` holds the licence texts; both go along in the installer. The program shows who made the
+recordings of a sound, the licence and the source where the sound is chosen: under it in the browser on the left,
+and under "Sound" on the right for the channel in hand.
+
+**Credit that must be given** (CC-BY-4.0): Alto sax, Baritone sax, Soprano sax, Tenor sax: Music Technology Group, Universitat Pompeu Fabra (recordings); kinwie (trimmed, looped, mapped). Cut, tuned, levelled and looped for VodkaDaw., CC-BY-4.0, MTG Solo Saxophones, https://github.com/sfzinstruments/MTG.SoloSax. Music made with these sounds needs no credit; a copy of the recordings does.
+
+| Recordings by | Licence | Source | Instruments |
+|---|---|---|---|
+| Music Technology Group, Universitat Pompeu Fabra (recordings); kinwie (trimmed, looped, mapped). Cut, tuned, levelled and looped for VodkaDaw. | CC-BY-4.0 | MTG Solo Saxophones, https://github.com/sfzinstruments/MTG.SoloSax | Alto sax, Baritone sax, Soprano sax, Tenor sax |
+| Karoryfer Samples (D. Smolken) | CC0-1.0 | Growlybass, https://github.com/sfzinstruments/karoryfer.growlybass | Electric bass |
+| Karoryfer Samples (D. Smolken) | CC0-1.0 | Meatbass, https://github.com/sfzinstruments/karoryfer.meatbass | Double bass, bowed, Upright bass, plucked |
+| Karoryfer Samples (D. Smolken) | CC0-1.0 | Shinyguitar, https://github.com/sfzinstruments/karoryfer.shinyguitar | Archtop guitar (acoustic) |
+| Karoryfer Samples (recorded by Brian Wood) | CC0-1.0 | Black And Green Guitars, https://github.com/sfzinstruments/karoryfer.black-and-green-guitars | Electric guitar, clean, Electric guitar, short muted notes |
+| Karoryfer Samples and bigcat instruments | CC0-1.0 | Karoryfer x bigcat cello, https://github.com/sfzinstruments/karoryfer-bigcat.cello | Cello, Cello, plucked, Cello, short notes |
+| roberto@zenvoid.org for the FreePats project | CC0-1.0 | Spanish classical guitar, https://freepats.zenvoid.org/Guitar/acoustic-guitar.html | Nylon guitar |
+| the FreePats project | CC0-1.0 | Electric Guitar FSBS (dist2), https://github.com/freepats/electric-guitar-FSBS-dist2 | Electric guitar, distorted |
+| Versilian Studios | CC0-1.0 | Versilian Community Sample Library, https://github.com/sgossner/VCSL | Ocarina, Recorder, Recorder, short notes, Tenor sax, short notes |
+| Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell) | CC0-1.0 | VSCO 2: Community Edition, https://github.com/sgossner/VSCO-2-CE | Bassoon, Bassoon, short notes, Clarinet, Clarinet, short notes, Double bass, short notes, Double bass, tremolo, Flute, Flute, no vibrato, Flute, short notes, French horn, French horn, short notes, Oboe, Oboe, short notes, Piccolo, String section, String section, plucked, String section, short notes, String section, tremolo, Trombone, Trombone, short notes, Trumpet, Trumpet with mute, Trumpet, short notes, Tuba, Violas (section), Violin, Violin, plucked, Violin, short notes, Violin, tremolo |
+<!-- /recordings -->
+
 ## By licence
 
 | Licence | Libraries |

@@ -6,6 +6,10 @@ node_modules
 *.log
 /listen
 
+# The recorded instruments: too big for the repository. tools/packs.mjs lays them here.
+/packs/*
+!/packs/README.md
+
 __pycache__/
 
 # The finished installer and program, for the person who tries them
