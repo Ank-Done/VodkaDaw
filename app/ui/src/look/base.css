@@ -57,6 +57,9 @@ input { user-select: text; -webkit-user-select: text; }
 .menu-item:disabled { color: var(--text3); }
 .menu-item .tick { width: 12px; flex: none; text-align: center; }
 .menu-item .keys { margin-left: auto; padding-left: 16px; color: var(--text3); font-size: 11px; }
+.menu-item .ear { flex: none; display: flex; align-items: center; height: 100%; margin: 0 -8px 0 auto; padding: 0 8px 0 12px; color: var(--text3); }
+.menu-item .ear:hover { color: var(--text); }
+.menu-item .ear.on { color: var(--rec); }
 .menu-item.danger { color: #f08a80; }
 .menu-title { padding: 6px 8px 3px; color: var(--text3); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
 .menu-sep { height: 1px; margin: 4px 0; background: var(--line2); }

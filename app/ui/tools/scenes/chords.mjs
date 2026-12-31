@@ -1,0 +1,26 @@
+// Several keys at once: every key goes down and stays down until it is let go, and what is recorded is a chord.
+export default async ({ page, shot, sleep, project, check, calls }) => {
+  const notes = async () => (await calls('note')).map(c => c.args)
+  const p = await project()
+  const bass = p.channels.find(c => c.instrument.kind === 'synth')
+  await page.locator(`[data-channel="${bass.id}"] .name`).click()
+  const at = (await notes()).length
+  for (const k of ['KeyZ', 'KeyC', 'KeyB']) await page.keyboard.down(k)
+  await sleep(80)
+  const down = (await notes()).slice(at)
+  check('three keys are three notes, none let go', down.length === 3 && down.every(n => n[2] > 0) && down.map(n => n[1]).join() === '60,64,67', JSON.stringify(down))
+  for (const k of ['KeyZ', 'KeyC', 'KeyB']) await page.keyboard.up(k)
+  await sleep(40)
+  check('each is let go', (await notes()).slice(at + 3).length === 3)
+  check('nothing is told while chords sound', !(await page.getByText('one note at a time').count()))
+  await shot('chords')
+  await page.getByRole('button', { name: 'One note', exact: true }).click()
+  check('the switch changes the instrument', (await project()).channels.find(c => c.id === bass.id).instrument.params.mode === 2)
+  await page.keyboard.down('KeyZ'); await page.keyboard.down('KeyC')
+  await sleep(80)
+  check('two keys on a one-note instrument are explained', await page.getByText('one note at a time').count() === 1)
+  await shot('told')
+  await page.keyboard.up('KeyZ'); await page.keyboard.up('KeyC')
+  await page.getByRole('button', { name: 'Chords', exact: true }).click()
+  check('and back', (await project()).channels.find(c => c.id === bass.id).instrument.params.mode === 0)
+}

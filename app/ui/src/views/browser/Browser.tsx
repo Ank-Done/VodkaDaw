@@ -1,7 +1,7 @@
 // The left side: sounds to pick from. Presets by instrument and mood, the drum kit, the sound files of your
 // folders, your projects. One click lets a sound be heard, a double click or a drag puts it into the song.
 import { type DragEvent, type JSX, useEffect, useMemo, useState } from 'react'
-import { addFromPreset, addOfKind, usePreset } from '../../app/commands'
+import { addFromPreset, addOfKind, hearPreset, hearUnit, usePreset } from '../../app/commands'
 import { type BrowseEntry, type FileEntry, bridge } from '../../bridge'
 import { type PresetInfo, instrumentsOf } from '../../catalog'
 import { type Key as WordKey, useT } from '../../i18n'
@@ -37,7 +37,7 @@ function Sounds(): JSX.Element {
   const kitName = (tag: string) => { const k = `kit.${tag.slice(4)}` as WordKey; return k in en ? t(k) : tag.slice(4) }
   const tagName = (tag: string) => { const k = `tag.${tag}` as WordKey; return k in en ? t(k) : tag }
 
-  const hear = (p: PresetInfo) => { setHeard(p.id); bridge().audition({ preset: p.id, note: 60 }) }
+  const hear = (p: PresetInfo) => { setHeard(p.id); hearPreset(p) }
   const menu = (e: React.MouseEvent, p: PresetInfo) => {
     e.preventDefault()
     const now = channelOf(project(), channel)
@@ -76,7 +76,7 @@ function Sounds(): JSX.Element {
                   <span className="cut grow">{p.name[lang]}</span>
                 </div>
               ))}
-              {open && !word && !mood && <div className="list-row dim" data-hint={t('browser.plainHint')} onDoubleClick={() => addOfKind(unit.kind)} onClick={() => setHeard(null)}><span className="cut grow">{t('add.plain', { name: unit.name[lang] })}</span></div>}
+              {open && !word && !mood && <div className={`list-row dim${heard === unit.kind ? ' on' : ''}`} data-hint={t('browser.plainHint')} onDoubleClick={() => addOfKind(unit.kind)} onClick={() => { setHeard(unit.kind); if (unit.kind !== 'sampler') hearUnit(unit.kind) }}><span className="cut grow">{t('add.plain', { name: unit.name[lang] })}</span></div>}
             </section>
           )
         })}

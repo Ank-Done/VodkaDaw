@@ -1,12 +1,13 @@
 // Where the play line stands inside a pattern, and notes played by hand: the typing keys, a MIDI keyboard, a click
 // on the piano's keys. While recording, what is played goes into the open pattern.
 import { bridge } from '../bridge'
-import { PPQ, type Project, type Ticks, patternOf, partOf } from '../model'
+import { oneNote } from '../catalog'
+import { PPQ, type Project, type Ticks, channelOf, patternOf, partOf } from '../model'
 import { t } from '../i18n'
 import { setPart } from './actions/notes'
-import { edit, project } from './doc'
+import { edit, project, useDoc } from './doc'
 import { live } from './live'
-import { snapTicks, ui } from './ui'
+import { snapTicks, toast, ui } from './ui'
 
 /** The place of the play line inside a pattern, or null when that pattern is not sounding now. */
 export function patternPlayhead(p: Project, pattern: number, mode: 'pattern' | 'song', open: number, at: Ticks): Ticks | null {
@@ -29,6 +30,9 @@ export function recordFrom(playing: boolean, count: number, head: Ticks | null):
   return playing || (count > 0 && count <= EARLY) ? head : null
 }
 
+/** The channels, by song, whose one note at a time was explained already. */
+const told = new Set<string>()
+
 const held = new Map<string, { channel: number; note: number; from: Ticks | null; pattern: number }>()
 
 /** A note goes down. `key` names the finger: the same key lets go of it later. */
@@ -36,6 +40,12 @@ export function noteOn(key: string, channel: number, note: number, velocity = 0.
   if (held.has(key) || note < 0 || note > 127) return
   const s = ui()
   const from = s.recording ? recordFrom(live.playing, live.count ?? 0, patternPlayhead(project(), s.pattern, s.mode, s.pattern, live.at)) : null
+  // Two keys down on an instrument that plays one note: say why only one is heard, and where to change it.
+  const which = `${useDoc.getState().path}:${channel}:${channelOf(project(), channel)?.name}`
+  if (!told.has(which) && [...held.values()].some(h => h.channel === channel && h.note !== note)) {
+    const c = channelOf(project(), channel)
+    if (c && oneNote(c.instrument)) { told.add(which); toast(t('ins.oneNoteTold', { name: c.name })) }
+  }
   held.set(key, { channel, note, from, pattern: s.pattern })
   bridge().note(channel, note, velocity)
 }

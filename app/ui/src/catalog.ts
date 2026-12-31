@@ -36,6 +36,10 @@ export interface PresetInfo {
   tags: string[]
   params: Record<string, number>
 }
+/** Whether an instrument is set to one note at a time. Only the synth has that choice. */
+export const oneNote = (i: { kind: string; params: Record<string, number> }): boolean => i.kind === 'synth' && Math.round(i.params.mode ?? 0) > 0
+/** The key on which a sound is judged and starts: middle C, and for a bass the C two octaves below. */
+export const homeNote = (p: PresetInfo): number => (p.tags.includes('bass') ? 36 : 60)
 export interface Catalog {
   units: UnitInfo[]
   presets: PresetInfo[]

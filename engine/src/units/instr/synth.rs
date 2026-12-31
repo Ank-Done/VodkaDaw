@@ -200,12 +200,19 @@ impl Instrument for Synth {
     }
 
     fn note_off(&mut self, key: u8) {
+        // Taken off the pile in every mode: the mode may have changed while the key was down.
+        if let Some(at) = self.stack[..self.held].iter().rposition(|k| *k == key) {
+            self.stack.copy_within(at + 1..self.held, at);
+            self.held -= 1;
+        }
         if self.p[MODE] as usize != 0 {
-            if let Some(at) = self.stack[..self.held].iter().rposition(|k| *k == key) {
-                self.stack.copy_within(at + 1..self.held, at);
-                self.held -= 1;
+            let newest = self.newest();
+            // The rest of a chord that was held when the instrument became one of single notes.
+            for (_, v) in self.voices.iter_mut().enumerate().filter(|(i, v)| Some(*i) != newest && v.key == key && !v.amp.released()) {
+                v.amp.gate_off();
+                v.fenv.gate_off();
             }
-            if let Some(i) = self.newest().filter(|&i| self.voices[i].key == key) {
+            if let Some(i) = newest.filter(|&i| self.voices[i].key == key) {
                 match self.held {
                     0 => {
                         self.voices[i].amp.gate_off();

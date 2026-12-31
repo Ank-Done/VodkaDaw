@@ -125,6 +125,8 @@ kbd { flex: none; min-width: 108px; font: inherit; color: var(--text2); }
 .knobs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 4px; justify-items: center; }
 .knobs .knob { width: 62px; }
 .choice-row { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; }
+.choice-row .two { gap: 4px; }
+.choice-row .two .btn { flex: 1; justify-content: center; }
 .choice-row .btn { justify-content: space-between; min-width: 0; height: 24px; }
 .group .list-row { padding-left: 8px; border-radius: 4px; }
 

@@ -1,6 +1,7 @@
 // Things a person can ask for from more than one place: a menu, a key, a button, the browser. Each is one step of undo
 // and leaves the window looking at what it made.
-import { type PresetInfo, instrumentsOf, unitOf } from '../catalog'
+import { bridge } from '../bridge'
+import { type PresetInfo, homeNote, instrumentsOf, unitOf } from '../catalog'
 import { PALETTE, type Project, channelOf, colorAt, nextId, patternOf } from '../model'
 import { t, tr } from '../i18n'
 import type { MenuItem } from '../look/Menu'
@@ -13,12 +14,22 @@ import { ping } from '../store/play'
 import { openPattern } from '../store/transport'
 import { focusChannel, setUi, showView, ui } from '../store/ui'
 
+/** Lets a sound be heard before it is chosen; what comes back makes it quiet again. */
+export function hearPreset(preset: PresetInfo, note = homeNote(preset)): () => void {
+  bridge().audition({ preset: preset.id, note })
+  return () => bridge().audition(null)
+}
+export function hearUnit(unit: string): () => void {
+  bridge().audition({ unit, note: 60 })
+  return () => bridge().audition(null)
+}
+
 const newest = (p: Project): number => p.channels.reduce((m, c) => Math.max(m, c.id), 0)
 
 /** A new channel that plays a preset. It becomes the one in hand, and is heard once. */
 export function addFromPreset(preset: PresetInfo, sound = true): number | null {
   const lang = ui().lang
-  const ok = edit(t('undo.addChannel'), p => addChannel(p, { name: preset.name[lang], kind: preset.kind, params: { ...preset.params }, preset: preset.id }))
+  const ok = edit(t('undo.addChannel'), p => addChannel(p, { name: preset.name[lang], kind: preset.kind, params: { ...preset.params }, preset: preset.id, root: homeNote(preset) }))
   if (!ok) return null
   const id = newest(project())
   focusChannel(id)
@@ -52,9 +63,9 @@ export function addMenu(): MenuItem[] {
   for (const unit of instrumentsOf(catalog)) {
     const presets = catalog.presets.filter(x => x.kind === unit.kind)
     items.push({ label: unit.name[lang], sub: [
-      ...presets.map((x): MenuItem => ({ label: x.name[lang], run: () => addFromPreset(x) })),
+      ...presets.map((x): MenuItem => ({ label: x.name[lang], hear: () => hearPreset(x), run: () => addFromPreset(x) })),
       ...(presets.length ? ['sep' as const] : []),
-      { label: t('add.plain', { name: unit.name[lang] }), run: () => addOfKind(unit.kind) },
+      { label: t('add.plain', { name: unit.name[lang] }), hear: unit.kind === 'sampler' ? undefined : () => hearUnit(unit.kind), run: () => addOfKind(unit.kind) },
     ] })
   }
   return items.length ? [{ title: t('add.title') }, ...items] : [{ label: t('add.none'), disabled: true }]

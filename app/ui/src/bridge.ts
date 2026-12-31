@@ -24,8 +24,8 @@ export type TransportCmd =
 
 export type ExportKind = 'wav16' | 'wav24' | 'wav32' | 'flac' | 'stems' | 'game'
 export interface ExportJob { kind: ExportKind; path: string; range?: [Ticks, Ticks] }
-/** What the browser asks to hear once, beside everything: a file, a sample of the project, or a preset on one note. */
-export type Audition = { path: string } | { sample: number } | { preset: string; note?: number } | null
+/** What the browser asks to hear once, beside everything: a file, a sample of the project, a preset or a plain instrument on one note. */
+export type Audition = { path: string } | { sample: number } | { preset: string; note?: number } | { unit: string; note?: number } | null
 
 /** 60 times a second while something moves. One entry for each strip and each channel of the project, in the project's order. `latency` in seconds. */
 export interface EngineState { at: Ticks; playing: boolean; load: number; voices: number; strips: [number, number][]; channels: number[]; latency?: number; /** Ticks left of a count-in; 0 or missing when none runs. */ count?: number }
@@ -95,6 +95,7 @@ export function f32FromBase64(text: string): Float32Array {
 async function realBridge(): Promise<Bridge> {
   const { invoke } = await import('@tauri-apps/api/core')
   const { listen } = await import('@tauri-apps/api/event')
+  let turn = 0
   // Commands that give nothing back are not waited for, but a failure must not vanish: it is a sentence for a person.
   const fire = (cmd: string, args: Record<string, unknown>) => { invoke(cmd, args).catch(e => failed(String(e))) }
   return {
@@ -105,7 +106,8 @@ async function realBridge(): Promise<Bridge> {
     setParam: (target, value) => fire('set_param', { target, value }),
     transport: cmd => fire('transport', { cmd }),
     note: (channel, note, velocity) => fire('note', { channel, note, velocity }),
-    audition: what => fire('audition', { what }),
+    // Calls can overtake each other on their way; the number says which wish is the latest.
+    audition: what => fire('audition', { what, turn: (turn = Math.max(turn + 1, Date.now())) }),
     addSampleBytes: async (name, bytes) => {
       const r = await invoke<{ sample: Sample; peaks: string }>('add_sample_bytes', bytes, { headers: { 'x-name': hexOf(name) } })
       return { sample: r.sample, peaks: Array.from(f32FromBase64(r.peaks)) }

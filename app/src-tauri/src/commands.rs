@@ -80,8 +80,8 @@ pub fn note(p: P<'_>, channel: u32, note: u8, velocity: f32) {
 }
 
 #[tauri::command]
-pub async fn audition(app: AppHandle, what: Option<Hear>) -> Said<()> {
-    aside(move || app.state::<Program>().session.audition(what)).await
+pub async fn audition(app: AppHandle, turn: u64, what: Option<Hear>) -> Said<()> {
+    aside(move || app.state::<Program>().session.audition_turn(turn, what)).await
 }
 
 #[tauri::command(async)]

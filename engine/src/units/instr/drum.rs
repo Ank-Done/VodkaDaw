@@ -64,6 +64,8 @@ impl Hit {
 }
 
 const HITS: usize = 5;
+/// Fingers that come down within this time, in seconds, meant one chord.
+const CHORD: f32 = 0.04;
 
 pub struct Drum {
     rate: f32,
@@ -116,7 +118,9 @@ impl Instrument for Drum {
             }
         }
         if !rings(model) {
-            for h in self.hits.iter_mut().filter(|h| h.on) {
+            // Other keys struck in the same moment are a chord and ring together; anything older is cut.
+            let together = (CHORD * self.rate) as u32;
+            for h in self.hits.iter_mut().filter(|h| h.on && (h.key == n.key || h.t > together)) {
                 h.fade(0.006);
             }
         }

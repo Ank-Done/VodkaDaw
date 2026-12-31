@@ -50,10 +50,13 @@ pub enum Hear {
     Path { path: String },
     Sample { sample: u32 },
     Preset { preset: String, #[serde(default)] note: Option<u8> },
+    /// An instrument as it comes, every knob at its default.
+    Unit { unit: String, #[serde(default)] note: Option<u8> },
 }
 
-/// A project of one note, to hear what a preset sounds like before it is put on a channel.
-fn one_note(kind: &str, preset: &str, params: &std::collections::BTreeMap<String, f32>, note: u8) -> Project {
+/// A project of one note, to hear what a preset sounds like before it is put on a channel. A drum is heard as it was
+/// made, whatever the note: a channel that gets it has that note as its root.
+fn one_note(kind: &str, preset: &str, params: &std::collections::BTreeMap<String, f32>, note: u8, long: u32) -> Project {
     let bar = 4 * vodkadaw_engine::model::PPQ;
     Project {
         format: 1,
@@ -63,8 +66,8 @@ fn one_note(kind: &str, preset: &str, params: &std::collections::BTreeMap<String
         beats_per_bar: 4,
         swing: 0.0,
         key: None,
-        channels: vec![Channel { id: 1, name: String::new(), color: "#888888".into(), instrument: Instrument { kind: kind.into(), params: params.clone(), sample: None, preset: Some(preset.into()) }, volume_db: 0.0, pan: 0.0, mute: false, solo: false, strip: 0, root: 60, choke: 0, hole: false }],
-        patterns: vec![Pattern { id: 1, name: String::new(), color: "#888888".into(), len: bar, parts: [(1, vec![Note { t: 0, d: vodkadaw_engine::model::PPQ, n: note.min(127), v: 0.8, p: 0.0, glide: false }])].into() }],
+        channels: vec![Channel { id: 1, name: String::new(), color: "#888888".into(), instrument: Instrument { kind: kind.into(), params: params.clone(), sample: None, preset: (!preset.is_empty()).then(|| preset.into()) }, volume_db: 0.0, pan: 0.0, mute: false, solo: false, strip: 0, root: if kind == "drum" { note } else { 60 }, choke: 0, hole: false }],
+        patterns: vec![Pattern { id: 1, name: String::new(), color: "#888888".into(), len: bar, parts: [(1, vec![Note { t: 0, d: long.min(bar), n: note.min(127), v: 0.8, p: 0.0, glide: false }])].into() }],
         playlist: Playlist { lanes: vec![Lane { name: String::new(), mute: false }], clips: vec![Clip { id: 1, lane: 0, at: 0, len: bar, from: 0, mute: false, what: ClipWhat::Pattern { pattern: 1 } }] },
         automations: Vec::new(),
         mixer: vec![Strip { id: 0, name: String::new(), color: "#888888".into(), volume_db: 0.0, pan: 0.0, width: 1.0, mute: false, solo: false, slots: Vec::new(), sends: Vec::new(), out: 0 }],
@@ -74,10 +77,30 @@ fn one_note(kind: &str, preset: &str, params: &std::collections::BTreeMap<String
     }
 }
 
+/// How long a key is held to judge a sound, in beats at 120: a drum is over at once, a pad or a riser needs time to open.
+fn held_beats(kind: &str, tags: &[String]) -> u32 {
+    let is = |words: &[&str]| tags.iter().any(|tag| words.contains(&tag.as_str()));
+    if is(&["pad", "strings", "choir", "organ", "fx"]) {
+        4
+    } else if kind == "drum" && !is(&["bass"]) {
+        1
+    } else {
+        2
+    }
+}
+
+pub fn hear_unit(rate: f32, kind: &str, note: u8) -> Said<vodkadaw_engine::Sound> {
+    if !catalog().units.iter().any(|u| u.kind == kind) {
+        return Err(say("Este instrumento no está en el programa.", "This instrument is not in the program."));
+    }
+    let long = held_beats(kind, &[]) * vodkadaw_engine::model::PPQ;
+    Ok(vodkadaw_engine::render(&one_note(kind, "", &Default::default(), note, long), &vodkadaw_engine::Bank::new(), rate, None, None, &mut |_| true))
+}
+
 pub fn hear_preset(rate: f32, preset: &str, note: u8) -> Said<vodkadaw_engine::Sound> {
     let all = catalog();
     let found = all.presets.iter().find(|p| p.id == preset).ok_or_else(|| say("Este sonido ya no está en el programa.", "This sound is not in the program any more."))?;
-    Ok(vodkadaw_engine::render(&one_note(&found.kind, &found.id, &found.params, note), &vodkadaw_engine::Bank::new(), rate, None, None, &mut |_| true))
+    Ok(vodkadaw_engine::render(&one_note(&found.kind, &found.id, &found.params, note, held_beats(&found.kind, &found.tags) * vodkadaw_engine::model::PPQ), &vodkadaw_engine::Bank::new(), rate, None, None, &mut |_| true))
 }
 
 /// Text that came in a header of a request, where only plain letters travel: the page writes each byte of
@@ -139,5 +162,39 @@ mod tests {
         }
         assert!(all.presets.is_empty() || heard > 0, "no preset made a sound");
         assert!(hear_preset(48_000.0, "no such preset", 60).is_err());
+    }
+
+    /// Pointing at a sound must tell what it is, soon: every one is heard, basses low and pads until they are open.
+    #[test]
+    fn every_sound_of_the_menus_is_heard_before_it_is_chosen() {
+        let all = catalog();
+        let level = |s: &vodkadaw_engine::Sound| s.peak();
+        let mut slowest = (0.0f32, String::new());
+        for preset in &all.presets {
+            let note = if preset.tags.iter().any(|t| t == "bass") { 36 } else { 60 };
+            let start = std::time::Instant::now();
+            let sound = hear_preset(48_000.0, &preset.id, note).expect("a sound");
+            let took = start.elapsed().as_secs_f32();
+            if took > slowest.0 {
+                slowest = (took, preset.id.clone());
+            }
+            assert!(level(&sound) > 0.03 && level(&sound) < 1.6, "{} peaks at {}", preset.id, level(&sound));
+        }
+        println!("slowest: {} {} s", slowest.1, slowest.0);
+        for unit in all.units.iter().filter(|u| ["drum", "synth", "fm", "pluck", "organ", "choir"].contains(&u.kind)) {
+            assert!(level(&hear_unit(48_000.0, &unit.kind, 60).expect("a sound")) > 0.03, "{}", unit.kind);
+        }
+        assert!(hear_unit(48_000.0, "no such unit", 60).is_err());
+        let hear = |text: &str| serde_json::from_str::<Hear>(text).ok();
+        assert!(matches!(hear(r#"{"unit":"synth","note":60}"#), Some(Hear::Unit { note: Some(60), .. })));
+        assert_eq!((held_beats("drum", &[]), held_beats("drum", &["bass".into()]), held_beats("synth", &["pad".into()]), held_beats("synth", &[])), (1, 2, 4, 2));
+    }
+
+    /// The deep 808 on its low key is heard as the channel will play it, not two octaves under it.
+    #[test]
+    fn a_drum_is_heard_at_its_own_pitch() {
+        let (low, middle) = (hear_preset(48_000.0, "bass.808-largo", 36).expect("a sound"), hear_preset(48_000.0, "bass.808-largo", 60).expect("a sound"));
+        let turns = |s: &vodkadaw_engine::Sound| (4800..24_000).filter(|&i| (s.at(i).0 < 0.0) != (s.at(i + 1).0 < 0.0)).count();
+        assert!(turns(&low) > 10 && turns(&low) == turns(&middle), "{} and {}", turns(&low), turns(&middle));
     }
 }

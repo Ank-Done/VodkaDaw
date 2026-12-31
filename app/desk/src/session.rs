@@ -1,6 +1,6 @@
 //! One sitting of the program: everything it holds while it runs, and every command of the screens as a method.
 //! Each method checks what it is given, and each failure is a sentence for the person.
-use crate::ask::{Cmd, Hear, hear_preset, transport_of};
+use crate::ask::{Cmd, Hear, hear_preset, hear_unit, transport_of};
 use crate::desk::{Studio, hold};
 use crate::export::{Exports, Job, Kind};
 use crate::files::recent::Entry;
@@ -35,6 +35,9 @@ pub struct Start {
     pub started_with: Option<String>,
 }
 
+/// What was tasted: "preset" or "unit", its name, the note and the rate.
+type Taste = (&'static str, String, u8, u32);
+
 pub struct Session {
     pub home: Home,
     pub studio: Arc<Studio>,
@@ -52,8 +55,8 @@ pub struct Session {
     midi_channel: Arc<AtomicU32>,
     /// Counts the sounds asked to be heard, so that a long file that finishes decoding late does not play over a newer wish.
     audition: AtomicU64,
-    /// The presets heard last, ready to sound again: preset, note and rate, and the sound.
-    heard: Mutex<Vec<((String, u8, u32), Arc<vodkadaw_engine::Sound>)>>,
+    /// The sounds tasted last, ready to sound again.
+    heard: Mutex<Vec<(Taste, Arc<vodkadaw_engine::Sound>)>>,
     tell: Arc<dyn Tell>,
     quit: Arc<AtomicBool>,
     /// How many states went out: for whoever checks that silence sends nothing.
@@ -252,9 +255,16 @@ impl Session {
     /// Plays a sound once, past the mixer: a file of the browser, a sound of the project, a preset. `None` stops
     /// it. Reading a long file takes a moment: call it off the thread that answers the window.
     pub fn audition(&self, what: Option<Hear>) -> Said<()> {
-        let mine = self.audition.fetch_add(1, Relaxed) + 1;
+        self.audition_turn(self.audition.load(Relaxed) + 1, what)
+    }
+
+    /// The same for wishes that may arrive out of order: `turn` grows with each one, and only the latest counts.
+    pub fn audition_turn(&self, turn: u64, what: Option<Hear>) -> Said<()> {
+        if self.audition.fetch_max(turn, Relaxed) >= turn {
+            return Ok(());
+        }
         let Some(what) = what else {
-            self.studio.desk().remote.audition(None);
+            self.audition_send(turn, None);
             return Ok(());
         };
         let sound = match what {
@@ -264,28 +274,33 @@ impl Session {
                 self.grants.may_read(&path)?;
                 Arc::new(crate::files::decode::read_file(&path)?.1)
             }
-            Hear::Preset { preset, note } => {
-                // The last few stay, so that the second click on a preset sounds at once.
-                let key = (preset, note.unwrap_or(60), self.studio.rate() as u32);
-                let kept = hold(&self.heard).iter().find(|(k, _)| *k == key).map(|(_, s)| s.clone());
-                match kept {
-                    Some(sound) => sound,
-                    None => {
-                        let sound = Arc::new(hear_preset(self.studio.rate(), &key.0, key.1)?);
-                        let mut heard = hold(&self.heard);
-                        heard.push((key, sound.clone()));
-                        let extra = heard.len().saturating_sub(12);
-                        heard.drain(..extra);
-                        sound
-                    }
-                }
-            }
+            Hear::Preset { preset, note } => self.taste(("preset", preset, note.unwrap_or(60), self.studio.rate() as u32))?,
+            Hear::Unit { unit, note } => self.taste(("unit", unit, note.unwrap_or(60), self.studio.rate() as u32))?,
         };
-        // A newer wish came while this one was read: the person has moved on.
-        if self.audition.load(Relaxed) == mine {
-            self.studio.desk().remote.audition(Some(sound));
-        }
+        self.audition_send(turn, Some(sound));
         Ok(())
+    }
+
+    /// Looks for a newer wish with the desk in hand, so that no sound slips in behind the silence that came after it.
+    fn audition_send(&self, turn: u64, sound: Option<Arc<vodkadaw_engine::Sound>>) {
+        let mut desk = self.studio.desk();
+        if self.audition.load(Relaxed) == turn {
+            desk.remote.audition(sound);
+        }
+    }
+
+    /// One key of a preset or of a plain instrument. The last few stay, so that pointing at one again sounds at once.
+    fn taste(&self, key: Taste) -> Said<Arc<vodkadaw_engine::Sound>> {
+        if let Some((_, sound)) = hold(&self.heard).iter().find(|(k, _)| *k == key) {
+            return Ok(sound.clone());
+        }
+        let make = if key.0 == "unit" { hear_unit } else { hear_preset };
+        let sound = Arc::new(make(self.studio.rate(), &key.1, key.2)?);
+        let mut heard = hold(&self.heard);
+        heard.push((key, sound.clone()));
+        let extra = heard.len().saturating_sub(24);
+        heard.drain(..extra);
+        Ok(sound)
     }
 
     // ---- MIDI ----

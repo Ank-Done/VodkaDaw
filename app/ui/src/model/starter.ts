@@ -16,7 +16,7 @@ export function starterProject(lang: Lang): Project {
   const clap = newChannel(2, es ? 'Palmada' : 'Clap', colorAt(1), 'drum', { model: 3 })
   const hat = newChannel(3, es ? 'Contratiempo cerrado' : 'Closed hat', colorAt(2), 'drum', { model: 5 })
   const open = newChannel(4, es ? 'Contratiempo abierto' : 'Open hat', colorAt(3), 'drum', { model: 6 })
-  const bass = newChannel(5, es ? 'Bajo' : 'Bass', colorAt(6), 'synth', { wave1: 2, mix2: 0, sub: 0.6, subOct: 1, filterType: 1, cutoff: 500, reso: 0.2, filterEnv: 2.5, filterDecay: 0.25, decay: 0.3, sustain: 0.5, release: 0.12, mode: 2 })
+  const bass = newChannel(5, es ? 'Bajo' : 'Bass', colorAt(6), 'synth', { wave1: 2, mix2: 0, sub: 0.6, subOct: 1, filterType: 1, cutoff: 500, reso: 0.2, filterEnv: 2.5, filterDecay: 0.25, decay: 0.3, sustain: 0.5, release: 0.12 })
   const keys = newChannel(6, es ? 'Teclas' : 'Keys', colorAt(8), 'synth', { wave1: 2, wave2: 3, mix2: 0.5, cutoff: 2600, filterEnv: 1.5, filterDecay: 0.5, decay: 0.9, sustain: 0.35, release: 0.5 })
   kick.instrument.preset = 'drum.kick'; clap.instrument.preset = 'drum.clap'; hat.instrument.preset = 'drum.closed-hat'; open.instrument.preset = 'drum.open-hat'
   hat.choke = 1; open.choke = 1

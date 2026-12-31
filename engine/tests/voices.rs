@@ -108,3 +108,81 @@ fn every_instrument_ends_its_notes() {
         assert!(out.peak() < 0.25, "drum model {model} is too loud: {} dB at 0", db(out.peak()) + 12.0);
     }
 }
+
+/// How many voices still sound a moment after three keys went down one shortly after the other, as fingers do.
+fn three_keys(kind: &str, params: &std::collections::BTreeMap<String, f32>, apart: usize) -> u32 {
+    let all = catalog();
+    let unit = all.unit(kind).expect("an instrument of the catalog");
+    let mut inst = instrument(kind, RATE, None).expect("an instrument");
+    for (i, p) in unit.params.iter().enumerate() {
+        inst.set(i, params.get(p.id).copied().unwrap_or(p.default));
+    }
+    let ctx = Ctx::new(RATE);
+    let run = |inst: &mut Box<dyn vodkadaw_engine::units::Instrument>, frames: usize| {
+        for _ in 0..frames / 64 {
+            inst.render(&ctx, &mut [0f32; 64], &mut [0f32; 64]);
+        }
+    };
+    for key in [60u8, 64, 67] {
+        inst.note_on(&NoteOn { key, vel: 0.8, pan: 0.0, glide: false, root: 60 });
+        run(&mut inst, apart);
+    }
+    run(&mut inst, 1024);
+    inst.voices()
+}
+
+#[test]
+fn a_chord_played_by_hand_sounds_as_a_chord() {
+    // Two sounds are made to slide from note to note; one note at a time is what they are.
+    let slides = ["bass.acido", "lead.deslizante"];
+    for p in catalog().presets.iter().filter(|p| p.kind != "drum") {
+        let voices = three_keys(&p.kind, &p.params, 480);
+        assert_eq!(voices, if slides.contains(&&*p.id) { 1 } else { 3 }, "{}", p.id);
+    }
+    // The pitched drums: together they are a chord, one after the other the new one still cuts the old one.
+    for model in [1.0, 11.0] {
+        let params = [("model".to_string(), model)].into();
+        assert_eq!(three_keys("drum", &params, 480), 3, "drum model {model}");
+        assert_eq!(three_keys("drum", &params, 9600), 1, "drum model {model}, a line");
+    }
+}
+
+#[test]
+fn no_note_hangs_when_the_way_of_playing_changes_under_the_fingers() {
+    let all = catalog();
+    let unit = all.unit("synth").expect("the synth");
+    let at = |id: &str| unit.params.iter().position(|p| p.id == id).expect("a parameter");
+    let ctx = Ctx::new(RATE);
+    let run = |inst: &mut Box<dyn vodkadaw_engine::units::Instrument>, frames: usize| {
+        for _ in 0..frames / 64 {
+            inst.render(&ctx, &mut [0f32; 64], &mut [0f32; 64]);
+        }
+    };
+    let on = |key: u8| NoteOn { key, vel: 0.8, pan: 0.0, glide: false, root: 60 };
+    for (before, after) in [(0.0, 1.0), (0.0, 2.0), (1.0, 0.0), (2.0, 0.0)] {
+        let mut inst = instrument("synth", RATE, None).expect("an instrument");
+        for (i, p) in unit.params.iter().enumerate() {
+            inst.set(i, p.default);
+        }
+        inst.set(at("sustain"), 1.0);
+        inst.set(at("release"), 0.05);
+        inst.set(at("mode"), before);
+        for key in [60, 64, 67] {
+            inst.note_on(&on(key));
+            run(&mut inst, 480);
+        }
+        inst.set(at("mode"), after);
+        for key in [60, 64, 67] {
+            inst.note_off(key);
+        }
+        run(&mut inst, 48_000);
+        assert_eq!(inst.voices(), 0, "from {before} to {after}");
+        // And back again: nothing of the old keys is remembered.
+        inst.set(at("mode"), 2.0);
+        inst.note_on(&on(72));
+        run(&mut inst, 480);
+        inst.note_off(72);
+        run(&mut inst, 48_000);
+        assert_eq!(inst.voices(), 0, "a phantom key after {before} to {after}");
+    }
+}
