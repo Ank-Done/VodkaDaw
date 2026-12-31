@@ -206,6 +206,25 @@ fn main() {
             if k == lo { kept = db(rms(&out[(7.0 * RATE) as usize..(7.9 * RATE) as usize]) / rms(&out[(0.6 * RATE) as usize..(1.5 * RATE) as usize]).max(1e-9)).max(-99.0) }
         }
 
+        // On request (PACKCHECK_HELD=79-96): each of these keys held for eight seconds, and the deepest fall of its
+        // level under its usual level, 30 ms at a time, from 0.3 s on. Finds a hole a note passes through once.
+        if let Ok(range) = std::env::var("PACKCHECK_HELD") {
+            let ends: Vec<u8> = range.split('-').filter_map(|x| x.trim().parse().ok()).collect();
+            if let [from, to] = ends[..] {
+                for k in from..=to {
+                    let out = left(&play(info, vec![Note { t: 0, d: 16 * PPQ, n: k, v: 0.9, p: 0.0, glide: false }], 20));
+                    let body = &out[(0.3 * RATE) as usize..(7.9 * RATE) as usize];
+                    let blocks: Vec<f32> = body.chunks(1440).map(rms).collect();
+                    let mut sorted = blocks.clone();
+                    sorted.sort_by(f32::total_cmp);
+                    let usual = sorted[sorted.len() / 2].max(1e-9);
+                    let (at, low) = blocks.iter().enumerate().fold((0, f32::MAX), |m, (i, b)| if *b < m.1 { (i, *b) } else { m });
+                    let top = sorted[sorted.len() - 1];
+                    println!("    held key {k}: deepest {:.1} dB under its usual level at {:.2} s, highest {:.1} dB over it", -db(low.max(1e-9) / usual), 0.3 + at as f32 * 0.03, db(top / usual));
+                }
+            }
+        }
+
         // A chord of three, loud, with the fader at -12 dB: its peak says how much room a new channel has.
         let chord = play(info, [0u8, 4, 7].iter().map(|s| Note { t: 0, d: 4 * PPQ, n: (mid + s).min(127), v: 0.95, p: 0.0, glide: false }).collect(), 8);
         let chord_peak = db(chord.peak());

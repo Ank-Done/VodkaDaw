@@ -103,7 +103,7 @@ PACKS = [
     P("violin-plucked", "strings", "strings", "Violin, plucked", "Violín, pizzicato", "pluck",
       [(V, "Strings/Solo Violin/Pizz", r".")], tags=["violin", "solo", "pizzicato", "plucked"], takes=2, step=3, maxlen=1.6, params=PLUCK),
     P("violin-tremolo", "strings", "strings", "Violin, tremolo", "Violín, trémolo", "long",
-      [(V, "Strings/Solo Violin/Trem", r".")], tags=["violin", "solo", "tremolo"], layers=1, step=4, loop=(1.2, 2.2), params=LONG),
+      [(V, "Strings/Solo Violin/Trem", r".")], tags=["violin", "solo", "tremolo"], layers=1, step=4, loop=(1.2, 2.2), params=LONG),  # see SOFTEN below
     P("cello", "strings", "strings", "Cello", "Violonchelo", "long", [("cello", "Samples/sus", r"_(p|f)_d\.")],
       tags=["cello", "solo", "bowed"], step=2, loop=(1.0, 2.4), params=dict(LONG, release=0.32)),
     P("cello-short", "strings", "strings", "Cello, short notes", "Violonchelo, notas cortas", "short",
@@ -155,7 +155,8 @@ PACKS = [
     P("flute-short", "winds", "winds.flutes", "Flute, short notes", "Flauta, notas cortas", "short", [(V, "Woodwinds/Flute/stac", r"rr[12]")],
       tags=["flute", "short", "staccato"], layers=2, takes=2, step=3, params=SHORT),
     P("piccolo", "winds", "winds.flutes", "Piccolo", "Flautín", "long", [(V, "Woodwinds/Piccolo/Sus", r".")],
-      tags=["piccolo", "flute"], layers=1, step=2, loop=(0.8, 2.0), params=dict(LONG, release=0.18)),
+      tags=["piccolo", "flute"], layers=1, step=2, loop=(0.8, 2.0), params=dict(LONG, release=0.18),
+      drop=("piccolo_G4_sustain1.wav",)),  # flutters: held, it falls 9 to 11 dB again and again; c6 plays those keys
     P("recorder", "winds", "winds.flutes", "Recorder", "Flauta dulce", "long",
       [("vcsl", "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain", r"."), ("vcsl", "Aerophones/Edge-blown Aerophones/Baroque Soprano Recorder/Sustain", r".")],
       tags=["recorder", "flute", "baroque"], layers=1, step=3, loop=(0.8, 2.0), params=dict(LONG, release=0.15),
@@ -217,8 +218,17 @@ PACKS = [
       tags=["bass", "electric", "fingered"], layers=2, takes=2, step=2, rate=32000, maxlen=4.5, params=dict(PLUCK, release=0.15)),
     P("upright-bass", "basses", "bass.plucked", "Upright bass, plucked", "Contrabajo pulsado", "pluck",
       [("meatbass", "Samples/pizz", r"_vl[24]_rr[12]")], tags=["bass", "upright", "double bass", "jazz", "pizzicato"], layers=2, takes=2, step=3,
-      rate=32000, maxlen=3.5, params=dict(PLUCK, release=0.2)),
+      rate=32000, maxlen=3.5, params=dict(PLUCK, release=0.2),
+      drop=("a0_vl2_rr1.wav", "a0_vl2_rr2.wav")),  # the soft a0 stops after 1.3 s; c1 plays those keys softly
 ]
+# Held packs whose notes may open at most this many dB above their held part; a louder opening is turned down.
+SOFTEN = {"violin-tremolo": 4.0}
+for _p in PACKS:
+    if _p["id"] in SOFTEN:
+        _p["soften"] = SOFTEN[_p["id"]]
+# Knobs of single ready-made sounds beyond their variant's. The clean electric guitar loses 4 to 5 dB when it is
+# made mellow (its highs carry its loudness), so that sound is raised by as much.
+VARIANT_EXTRA = {("electric-guitar", "mellow"): dict(level=4.5)}
 
 FAMILIES = {
     "strings": ("Strings", "Cuerdas"), "saxes": ("Saxophones", "Saxofones"), "winds": ("Winds", "Vientos"),

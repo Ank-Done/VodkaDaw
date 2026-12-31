@@ -164,6 +164,11 @@ def cut_one(job):
         alive = at[(db > steady - 4.0) & (at > on)]
         s1 = int(alive[-1] - 0.08 * sr) if len(alive) else end
         s0 = said + int(0.3 * sr)
+        gap = dsp.hole(m, sr, said + int(0.15 * sr), s1)
+        if gap is not None:
+            # The player's breath failed for a moment there. The note is used up to just before it.
+            info["hole_at"], info["hole_db"] = round(gap[0] - start / sr, 3), round(gap[1], 1)
+            s1 = int(gap[0] * sr - 0.1 * sr)
         if s1 - s0 > 0.5 * sr:
             # The loop is held at the level of the note's first half second, so a held note neither sinks nor grows.
             x = dsp.flatten(x, sr, s0, s1, ref_db=dsp.body_db(m, sr, said, 0.10, 0.40))
@@ -174,7 +179,10 @@ def cut_one(job):
             loop = dsp.find_loop(m, sr, f0, said + int(0.12 * sr), max(s1, said + int(0.6 * sr)), 0.3, pack["loop"][1])
     if loop is not None:
         y, fade, r = dsp.bake_loop(x, loop["a"], loop["b"], sr)
-        if dsp.dips_at_the_join(dsp.loop_dip(dsp.mono(y), sr, loop["a"], loop["b"])):
+        # A loop is also not good enough when the note falls 8 dB or more somewhere inside it: it would do so at
+        # every turn.
+        poor = lambda d: dsp.dips_at_the_join(d) or d[1] > 8.0
+        if poor(dsp.loop_dip(dsp.mono(y), sr, loop["a"], loop["b"])):
             # The best-looking stretch cancels itself where it is joined (airy high notes do). Other stretches of
             # the note are tried: its first half, its second half, its middle; shorter ones are allowed.
             span = s1 - s0
@@ -183,7 +191,7 @@ def cut_one(job):
                 if other is None:
                     continue
                 y2, fade2, r2 = dsp.bake_loop(x, other["a"], other["b"], sr)
-                if not dsp.dips_at_the_join(dsp.loop_dip(dsp.mono(y2), sr, other["a"], other["b"])):
+                if not poor(dsp.loop_dip(dsp.mono(y2), sr, other["a"], other["b"])):
                     loop, y, fade, r = other, y2, fade2, r2
                     info["loop_retried"] = True
                     break
@@ -240,6 +248,19 @@ def finish(pack, y, info, loop, key_guess):
     a, b = loop if loop is not None else (0, 0)
     my = dsp.mono(y)
     spoke = dsp.speaks(my)
+    if loop is not None and pack.get("soften"):
+        # A held note that opens far louder than it goes on (a tremolo's first stroke) is turned down for its
+        # first 80 ms, back to full over the next 80, so that it opens at most `soften` dB above the held part.
+        burst = dsp.stroke_db(my[: spoke + int(0.5 * sr)], sr) - dsp.loudness(my[a:b], sr)
+        if burst > pack["soften"]:
+            n1, n2 = spoke + int(0.08 * sr), spoke + int(0.16 * sr)
+            g = 10 ** (-(burst - pack["soften"]) / 20)
+            y = y.copy()
+            y[:n1] *= g
+            y[n1:n2] *= np.linspace(g, 1.0, n2 - n1)[:, None]
+            info["softened_db"] = round(burst - pack["soften"], 1)
+            my = dsp.mono(y)
+            spoke = dsp.speaks(my)
     info["speaks_ms"] = spoke / sr * 1000
     # The pitch a listener goes by is that of the first half second; the player's check reads it there too.
     lo, hi = spoke + int(0.08 * sr), min(len(my) - int(0.01 * sr), spoke + int(0.45 * sr))
@@ -273,6 +294,7 @@ def finish(pack, y, info, loop, key_guess):
             info["loop_cents"] = None if k is None else (k - stored) * 100
             info["corner"], info["corner_at"] = dsp.corner(held(my, (a, b), sr), sr)
             info["loop_dip"] = list(dsp.loop_dip(my, sr, a, b))
+            info["hole"] = dsp.hole(my, sr, spoke + int(0.15 * sr), b)
             # A burst at the start far above the held note: the key is struck, not bowed or blown.
             info["burst_db"] = dsp.stroke_db(my[: spoke + int(0.5 * sr)], sr) - dsp.loudness(my[a:b], sr)
         else:
@@ -310,6 +332,8 @@ def unfit(pack, f, info):
         return f"leaves its pitch at {info['bends_loud']:.2f} s while still loud"
     if info.get("corner", 0.0) > 3.5:
         return f"a click at {info['corner_at']:.2f} s ({info['corner']:.0f} times its surroundings)"
+    if info.get("hole"):
+        return f"a hole at {info['hole'][0]:.2f} s ({info['hole'][1]:.0f} dB down)"
     if "loop_dip" in info and dsp.dips_at_the_join(info["loop_dip"]):
         return f"held, its level dips {info['loop_dip'][0]:.0f} dB at every turn of the loop"
     if "loop_dip" in info and info["loop_dip"][2] > (9.0 if "tremolo" in pack["id"] else 6.0):
@@ -620,7 +644,7 @@ def presets(reports):
             if p["id"] in ids:
                 out.append(dict(id=f"pack.{p['id']}.{tail}", kind="multi", name=dict(es=plan.es_variant(tail, p["es"], p["id"]), en=en.format(p["en"])),
                                 tags=p["tags"] + [tail], group=p["group"], pack=p["id"],
-                                params=dict(made[p["id"]].get("params", p["params"]), **knobs)))
+                                params=dict(made[p["id"]].get("params", p["params"]), **knobs, **plan.VARIANT_EXTRA.get((p["id"], tail), {}))))
     text = "[\n" + ",\n".join("  " + json.dumps(x, ensure_ascii=False) for x in out) + "\n]\n"
     (OUT / "presets.json").write_text(text, "utf-8")
 

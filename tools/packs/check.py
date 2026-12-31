@@ -13,6 +13,8 @@ FLAC files (and, for two numbers that cannot be seen in the result, the build's 
             after the note starts (3 dB). Short and plucked notes: their stroke (the loudest 75 ms, as the ear
             weighs them), every key at both strengths and every take, played as the player does with the pack's
             blend: neighbours within 3 dB, the takes of one key within 2 dB.
+  holes     a held recording must have no stretch of 30 ms or more that lies over 12 dB under the level around
+            it, before or in its loop: a note held through it stumbles once.
   loops     the level of each held note over 8 seconds: a dip over 4 dB where the loop is joined, clearly deeper
             than the note dips elsewhere (a vibrato dips everywhere), fails; so does a swell over 6 dB.
   attack    nothing loud may have been trimmed away before the note, and the note must speak at once.
@@ -28,6 +30,7 @@ Writes out/packs/_check/<id>.png, out/packs/_check/summary.json and prints one l
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -38,7 +41,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import dsp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "out" / "packs"
+# The packs to check: the build's own, or another folder of packs named in PACKS_DIR (the one that is shipped).
+OUT = Path(os.environ["PACKS_DIR"]) if os.environ.get("PACKS_DIR") else ROOT / "out" / "packs"
 CHECK = OUT / "_check"
 
 
@@ -132,6 +136,8 @@ def check_pack(folder):
             # The level of the note held for eight seconds: a loop that cancels itself where it is joined dips
             # at every turn, which no look at the seam's highs shows.
             row["loop_dip"] = list(dsp.loop_dip(m, sr, a, b))
+            # A hole the note passes through once, before or in the loop.
+            row["hole"] = dsp.hole(m, sr, spoke + int(0.15 * sr), b)
             row["burst_db"] = dsp.stroke_db(m[: spoke + int(0.5 * sr)], sr) - dsp.loudness(m[a:b], sr)
             k = dsp.track_period(m, sr, a, b, f0)
             row["loop_cents"] = None if k is None else float((k - claimed) * 100)
@@ -216,6 +222,8 @@ def judge(info, rows):
             fails.append(f"{name}: its first half second reads {r['player_cents']:+.0f} cents off in the player's measure")
         if r.get("loop_cents") is not None and abs(r["loop_cents"]) > 15.0:
             fails.append(f"{name}: the held part is {r['loop_cents']:+.0f} cents from the start of the note")
+        if r.get("hole"):
+            fails.append(f"{name}: a hole at {r['hole'][0]:.2f} s, {r['hole'][1]:.0f} dB down for 30 ms or more")
         if "loop_dip" in r and dsp.dips_at_the_join(r["loop_dip"]):
             fails.append(f"{name}: held for 8 s its level dips {r['loop_dip'][0]:.0f} dB at every turn of the loop (elsewhere {r['loop_dip'][1]:.0f} dB)")
         if "loop_dip" in r and r["loop_dip"][2] > (9.0 if tremolo else 6.0):

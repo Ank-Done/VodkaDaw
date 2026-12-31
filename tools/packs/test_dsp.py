@@ -231,6 +231,17 @@ def test_a_loop_that_dips_at_every_turn_is_found():
     assert dip[0] > 10.0 and dsp.dips_at_the_join(dip), f"a hole of 22 dB at the loop's end reads as a dip of only {dip[0]:.1f} dB"
 
 
+def test_a_hole_in_a_held_note_is_found():
+    x = 0.2 * tone(72, 4.0, vibrato_cents=20.0, tremolo_db=3.0)
+    assert dsp.hole(x, SR, int(0.2 * SR), int(3.8 * SR)) is None, "a note that only wavers has no hole"
+    x[int(2.05 * SR): int(2.10 * SR)] *= 0.1  # 20 dB down for 50 ms
+    got = dsp.hole(x, SR, int(0.2 * SR), int(3.8 * SR))
+    assert got is not None and abs(got[0] - 2.07) < 0.04 and got[1] > 12.0, f"the hole at 2.05 s was read as {got}"
+    x = 0.2 * tone(72, 4.0)
+    x[int(2.05 * SR): int(2.06 * SR)] *= 0.1  # 10 ms: too short to count
+    assert dsp.hole(x, SR, int(0.2 * SR), int(3.8 * SR)) is None, "a dip of 10 ms is not a hole"
+
+
 def test_a_stretch_shorter_than_one_window_has_a_level():
     at, db = dsp.env_db(0.1 * np.ones(40), SR, 0.004, 0.001)
     assert len(db) == 1 and np.isfinite(db[0])

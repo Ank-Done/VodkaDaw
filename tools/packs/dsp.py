@@ -214,6 +214,32 @@ def loop_dip(m, sr, a, b, seconds=8.0):
     return at_seam, elsewhere, float(db.max()) - mid
 
 
+def hole(m, sr, lo, hi):
+    """A hole in a held note between frames `lo` and `hi`: a stretch of 30 ms or more that lies over 12 dB under
+    the level around it (the middle level of the 0.8 s around). Returns (seconds, dB down) of the deepest, or None.
+    A player's breath that fails for a moment makes one; a note held through it stumbles once."""
+    lo, hi = max(0, lo), min(len(m), hi)
+    if hi - lo < 0.3 * sr:
+        return None
+    hop = int(0.005 * sr)
+    at, db = env_db(m[lo:hi], sr, 0.01, 0.005)
+    around = sg.medfilt(db, 2 * int(0.4 * sr / hop) + 1) if len(db) > 2 * int(0.4 * sr / hop) + 1 else np.full(len(db), np.median(db))
+    down = around - db
+    deep = down > 12.0
+    best, run = None, 0
+    for i in range(len(deep) + 1):
+        if i < len(deep) and deep[i]:
+            run += 1
+            continue
+        # A window of 10 ms every 5 ms: five in a row are 30 ms.
+        if run >= 5:
+            j = i - run + int(np.argmax(down[i - run: i]))
+            if best is None or down[j] > best[1]:
+                best = ((lo + at[j]) / sr, float(down[j]))
+        run = 0
+    return best
+
+
 def dips_at_the_join(dip):
     """Whether what `loop_dip` found is a fault of the loop: over 4 dB down where it is joined, and clearly more
     than the note dips anywhere else."""
