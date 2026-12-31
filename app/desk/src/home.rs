@@ -105,12 +105,21 @@ pub fn write_private(file: &Path, bytes: &[u8]) -> bool {
 
 /// One spelling for one file: whole path, links followed, and on Windows without regard to capitals.
 pub fn key(path: &Path) -> String {
+    let path = &std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
     let whole = std::fs::canonicalize(path).ok().or_else(|| {
-        // A file that is not there yet (save as): its folder decides.
-        let folder = std::fs::canonicalize(path.parent()?).ok()?;
-        Some(folder.join(path.file_name()?))
+        // A file that is not there yet (save as), perhaps in a folder that is not there yet either: the nearest folder
+        // that exists decides, so that a short name of Windows (RUNNER~1) and the long one give the same key.
+        let mut rest = vec![path.file_name()?];
+        let mut folder = path.parent()?;
+        loop {
+            if let Ok(real) = std::fs::canonicalize(folder) {
+                return Some(rest.iter().rev().fold(real, |whole, name| whole.join(name)));
+            }
+            rest.push(folder.file_name()?);
+            folder = folder.parent()?;
+        }
     });
-    let text = whole.unwrap_or_else(|| std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf())).to_string_lossy().replace('/', "\\");
+    let text = whole.unwrap_or_else(|| path.clone()).to_string_lossy().replace('/', "\\");
     let text = text.strip_prefix(r"\\?\").unwrap_or(&text).to_string();
     if cfg!(windows) { text.to_lowercase() } else { text.replace('\\', "/") }
 }
@@ -206,6 +215,21 @@ pub fn file_name(wish: &str, fallback: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn a_folder_that_is_not_there_yet_has_one_key_in_every_spelling() {
+        let folder = std::env::temp_dir().join(format!("VodkaDaw-long-folder-name-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("folder");
+        let short = std::process::Command::new("cmd").args(["/d", "/c", "for %I in (.) do @echo %~sI"]).current_dir(&folder).output().expect("short name");
+        let short = std::path::PathBuf::from(String::from_utf8_lossy(&short.stdout).trim());
+        for tail in ["song.vodka", "new\\song.vodka", "new\\deeper\\song.vodka"] {
+            assert_eq!(super::key(&short.join(tail)), super::key(&folder.join(tail)), "{} and {}", short.display(), folder.display());
+        }
+        let out = folder.join("new\\..\\..\\song.vodka");
+        assert!(!super::key(&out).starts_with(&super::key(&folder)), "a way out through a folder that is not there");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
 
     #[test]
     fn the_old_name_still_opens_and_its_folder_comes_along() {
