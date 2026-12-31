@@ -4,7 +4,7 @@ import { type Clip, PPQ, type Project, type Ticks, barTicks, patternOf, songEnd 
 import { dbToGain } from '../../model/music'
 import { fitText, roundRect } from '../../look/canvas'
 import { alpha, canvasFont, inkOn, shade, tokens } from '../../look/tokens'
-import { type SongView, TITLE, laneToY, lineBox, pointXY, tickToX, xToTick, yToLane } from './geo'
+import { type SongView, TITLE, bendShare, bendXY, laneHeight, laneToY, lineBox, pointXY, tickToX, xToTick, yToLane } from './geo'
 
 export interface SongData {
   project: Project
@@ -14,10 +14,21 @@ export interface SongData {
   band: { x: number; y: number; w: number; h: number } | null
   /** Peaks of the sounds that have arrived, by sample id: low and high for each bucket. */
   peaks: ReadonlyMap<number, Float32Array>
-  words: { lane: (n: number) => string; empty: string; automation: string; sound: string; fitted: (bars: number) => string; pitched: (semitones: number) => string }
+  words: { lane: (n: number) => string; empty: string; automation: string; sound: string; fitted: (bars: number) => string; pitched: (semitones: number) => string; line: string; lineOff: string }
   /** A clip and a point of it under the mouse, to light it up. */
   hot: { clip: number; point: number } | null
+  /** The lanes that are the line of one knob, and what stands at their head. */
+  lines: ReadonlyMap<number, LineHead>
+  /** The lane under the mouse: a line shows there where it can be bent. */
+  overLane: number | null
+  /** The stretch of a line whose bend is in the hand or under the mouse: its clip and its first point. */
+  hotBend: { clip: number; index: number } | null
+  /** The value in the hand, in the knob's own units, written beside the point. */
+  tip: { x: number; y: number; text: string } | null
+  /** A lane that lights up for a moment: the line somebody asked to see. */
+  flash: number | null
 }
+export interface LineHead { auto: number; name: string; color: string; folded: boolean }
 
 interface Span { lo: number; hi: number }
 const spans = new WeakMap<object, Span>()
@@ -34,7 +45,7 @@ function spanOf(pat: { parts: Record<string, { n: number }[]> }): Span {
 }
 
 export function drawSong(ctx: CanvasRenderingContext2D, v: SongView, d: SongData): void {
-  const { w, h, headW, rulerH, laneH } = v
+  const { w, h, headW, rulerH } = v
   const p = d.project
   const bar = p.beatsPerBar * PPQ
   const t0 = Math.max(0, xToTick(v, headW)), t1 = xToTick(v, w)
@@ -49,8 +60,21 @@ export function drawSong(ctx: CanvasRenderingContext2D, v: SongView, d: SongData
   for (let l = Math.max(0, yToLane(v, rulerH)); l < lanes; l++) {
     const y = laneToY(v, l)
     if (y > h) break
+    const laneH = laneHeight(v, l)
+    const line = d.lines.get(l)
     ctx.fillStyle = l % 2 ? tokens.rowDark : tokens.rowLight
     ctx.fillRect(headW, y, w - headW, laneH - 1)
+    if (line) {
+      // The lane of a line is a sheet for a curve: a tint of what it moves, and faint rules at the quarters of the knob's way.
+      ctx.fillStyle = alpha(line.color, 0.05)
+      ctx.fillRect(headW, y, w - headW, laneH - 1)
+      if (!line.folded) {
+        const top = y + TITLE + 4, tall = Math.max(4, laneH - TITLE - 9)
+        ctx.fillStyle = alpha(tokens.text, 0.045)
+        for (const q of [0, 0.25, 0.5, 0.75, 1]) ctx.fillRect(headW, Math.round(top + q * tall), w - headW, 1)
+      }
+    }
+    if (d.flash === l) { ctx.fillStyle = alpha(tokens.focus, 0.14); ctx.fillRect(headW, y, w - headW, laneH - 1) }
   }
   const unit = PPQ * v.ppt >= 9 ? PPQ : bar * v.ppt >= 9 ? bar : bar * 4
   for (let t = Math.floor(t0 / unit) * unit; t <= t1; t += unit) {
@@ -62,14 +86,26 @@ export function drawSong(ctx: CanvasRenderingContext2D, v: SongView, d: SongData
     ctx.font = canvasFont(13)
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(d.words.empty, headW + (w - headW) / 2, rulerH + Math.min(h - rulerH, laneH * 4) / 2)
+    ctx.fillText(d.words.empty, headW + (w - headW) / 2, rulerH + Math.min(h - rulerH, v.laneH * 4) / 2)
     ctx.textAlign = 'left'
   }
   for (const c of p.playlist.clips) {
     if (c.at > t1 || c.at + c.len < t0) continue
     const y = laneToY(v, c.lane)
-    if (y > h || y + laneH < rulerH) continue
+    if (y > h || y + laneHeight(v, c.lane) < rulerH) continue
     drawClip(ctx, v, d, c, y)
+  }
+  if (d.tip) {
+    // What the point in the hand means for the knob: "-6.0 dB", "1.2 kHz".
+    ctx.font = canvasFont(11, 600)
+    ctx.textBaseline = 'middle'
+    const wide = ctx.measureText(d.tip.text).width + 12
+    const x = Math.min(w - wide - 4, Math.max(headW + 4, d.tip.x + 10)), y = Math.max(rulerH + 2, d.tip.y - 24)
+    ctx.fillStyle = tokens.text
+    roundRect(ctx, x, y, wide, 18, 3)
+    ctx.fill()
+    ctx.fillStyle = tokens.bg0
+    ctx.fillText(d.tip.text, x + 6, y + 9.5)
   }
   if (d.band) {
     ctx.fillStyle = alpha(tokens.focus, 0.08)
@@ -89,8 +125,26 @@ export function drawSong(ctx: CanvasRenderingContext2D, v: SongView, d: SongData
     const y = laneToY(v, l)
     if (y > h) break
     const lane = p.playlist.lanes[l]
+    const laneH = laneHeight(v, l)
+    const line = d.lines.get(l)
+    if (d.flash === l) { ctx.fillStyle = alpha(tokens.focus, 0.2); ctx.fillRect(0, y, headW, laneH - 1) }
     ctx.fillStyle = tokens.line
     ctx.fillRect(0, y + laneH - 1, headW, 1)
+    if (line) {
+      // The head of a line: a triangle that folds it away, its name ("Reverb: Mix"), and a mark that a menu is behind the name.
+      const mid = y + Math.min(laneH, 26) / 2
+      ctx.fillStyle = lane?.mute ? tokens.text3 : line.color
+      ctx.beginPath()
+      if (line.folded) { ctx.moveTo(10, mid - 4.5); ctx.lineTo(16, mid); ctx.lineTo(10, mid + 4.5) } else { ctx.moveTo(8.5, mid - 3); ctx.lineTo(17.5, mid - 3); ctx.lineTo(13, mid + 3.5) }
+      ctx.fill()
+      ctx.fillStyle = lane?.mute ? tokens.text3 : tokens.text
+      ctx.fillText(fitText(ctx, line.name, headW - 25 - 20), 25, mid + 0.5)
+      ctx.strokeStyle = tokens.text3
+      ctx.lineWidth = 1.3
+      ctx.beginPath(); ctx.moveTo(headW - 16, mid - 1.5); ctx.lineTo(headW - 12.5, mid + 2); ctx.lineTo(headW - 9, mid - 1.5); ctx.stroke()
+      if (!line.folded && laneH >= 48) { ctx.fillStyle = tokens.text3; ctx.font = canvasFont(10); ctx.fillText(lane?.mute ? d.words.lineOff : d.words.line, 25, mid + 15); ctx.font = canvasFont(11) }
+      continue
+    }
     ctx.beginPath()
     ctx.arc(13, y + laneH / 2, 4.5, 0, 7)
     if (lane?.mute) { ctx.strokeStyle = tokens.text3; ctx.lineWidth = 1.5; ctx.stroke() } else { ctx.fillStyle = tokens.text2; ctx.fill() }
@@ -153,7 +207,7 @@ export function drawSong(ctx: CanvasRenderingContext2D, v: SongView, d: SongData
 
 function drawClip(ctx: CanvasRenderingContext2D, v: SongView, d: SongData, c: Clip, y: number): void {
   const p = d.project
-  const x = tickToX(v, c.at), wide = Math.max(4, c.len * v.ppt) - 1, tall = v.laneH - 3
+  const x = tickToX(v, c.at), wide = Math.max(4, c.len * v.ppt) - 1, tall = laneHeight(v, c.lane) - 3
   const on = d.sel.has(c.id)
   const quiet = c.mute || p.playlist.lanes[c.lane]?.mute
   const pat = c.what.kind === 'pattern' ? patternOf(p, c.what.pattern) : undefined
@@ -167,7 +221,9 @@ function drawClip(ctx: CanvasRenderingContext2D, v: SongView, d: SongData, c: Cl
   const what = c.what.kind === 'audio' ? c.what : undefined
   const fit = what?.fit
   const bars = fit ? fit / barTicks(p) : 0
-  const name = pat ? pat.name : auto ? auto.name : sample ? [sample.name, ...(fit ? [d.words.fitted(Math.round(bars * 100) / 100)] : []), ...(what?.semitones ? [d.words.pitched(what.semitones)] : [])].join(' · ') : ''
+  // On its own lane a line is called what its knob is called now, in the language of the window.
+  const head = auto ? d.lines.get(c.lane) : undefined
+  const name = pat ? pat.name : auto ? head?.name ?? auto.name : sample ? [sample.name, ...(fit ? [d.words.fitted(Math.round(bars * 100) / 100)] : []), ...(what?.semitones ? [d.words.pitched(what.semitones)] : [])].join(' · ') : ''
 
   ctx.save()
   roundRect(ctx, x, y + 1, wide, tall, 3)
@@ -201,7 +257,7 @@ function drawClip(ctx: CanvasRenderingContext2D, v: SongView, d: SongData, c: Cl
         ctx.fillRect(nx, top + (1 - (n.n - span.lo + 0.5) / rows) * room - 1, Math.max(1.5, Math.min(n.d, pat.len - n.t) * v.ppt - 0.5), Math.max(1.5, Math.min(3, room / rows)))
       }
     }
-  } else if (auto) {
+  } else if (auto && !head?.folded) {
     const pts = auto.points
     ctx.strokeStyle = tokens.text
     ctx.lineWidth = 1.5
@@ -216,7 +272,7 @@ function drawClip(ctx: CanvasRenderingContext2D, v: SongView, d: SongData, c: Cl
         if (prev && prev.bend !== 0) {
           // A bent stretch is walked in small pieces along the same curve the engine uses.
           const from = pointXY(v, c, prev)
-          for (let s = 1; s <= 12; s++) { const u = s / 12; const k = prev.bend > 0 ? u ** (1 + 3 * prev.bend) : 1 - (1 - u) ** (1 - 3 * prev.bend); ctx.lineTo(from.x + (a.x - from.x) * u, from.y + (a.y - from.y) * k) }
+          for (let s = 1; s <= 12; s++) { const u = s / 12; ctx.lineTo(from.x + (a.x - from.x) * u, from.y + (a.y - from.y) * bendShare(u, prev.bend)) }
         } else ctx.lineTo(a.x, a.y)
       }
       ctx.lineTo(x + wide, pointXY(v, c, pts[pts.length - 1]!).y)
@@ -232,6 +288,21 @@ function drawClip(ctx: CanvasRenderingContext2D, v: SongView, d: SongData, c: Cl
       ctx.fill()
       ctx.stroke()
     })
+    // Under the mouse the line shows where its ways can be bent: a small diamond in the middle of each.
+    if (d.overLane === c.lane) for (let i = 0; i + 1 < pts.length; i++) {
+      const at = bendXY(pts, v, c, i)
+      if (!at || at.x < x || at.x > x + wide) continue
+      const hot = d.hotBend?.clip === c.id && d.hotBend.index === i
+      const r = hot ? 5 : 3.5
+      ctx.beginPath()
+      ctx.moveTo(at.x, at.y - r); ctx.lineTo(at.x + r, at.y); ctx.lineTo(at.x, at.y + r); ctx.lineTo(at.x - r, at.y)
+      ctx.closePath()
+      ctx.fillStyle = hot ? tokens.focus : tokens.bg0
+      ctx.fill()
+      ctx.lineWidth = 1
+      ctx.stroke()
+      ctx.lineWidth = 1.5
+    }
   } else if (sample) {
     const peaks = d.peaks.get(sample.id)
     ctx.fillStyle = shade(color, 0.25)

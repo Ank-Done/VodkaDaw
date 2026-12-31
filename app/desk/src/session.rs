@@ -242,6 +242,11 @@ impl Session {
         }
     }
 
+    /// A hand takes a knob or lets it go: see `Remote::hold`.
+    pub fn hold_param(&self, target: &Target, on: bool) {
+        self.studio.desk().remote.hold(target, on);
+    }
+
     pub fn transport(&self, cmd: Cmd) {
         self.studio.desk().transport(transport_of(cmd));
     }

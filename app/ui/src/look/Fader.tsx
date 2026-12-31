@@ -4,12 +4,13 @@ import { type JSX, type PointerEvent, useEffect, useRef, useState } from 'react'
 import { VOLUME, readValue, showValue } from '../catalog'
 import { useT } from '../i18n'
 import type { Target } from '../model'
-import { automate, removeAutomation } from '../store/actions/automation'
+import { removeAutomation } from '../store/actions/automation'
 import { sameTarget } from '../store/actions/target'
 import { edit, useDoc } from '../store/doc'
 import { live } from '../store/live'
 import { setParam, turn, turnBegin, turnEnd } from '../store/sync'
-import { showView, toast, useUi } from '../store/ui'
+import { goToLine, openLine, useLineValue } from '../store/lines'
+import { useUi } from '../store/ui'
 import { useCanvas } from './canvas'
 import { openMenu } from './Menu'
 import { tokens } from './tokens'
@@ -22,7 +23,9 @@ export function Fader({ target, value, color, name, strip }: { target: Target; v
   const t = useT()
   const lang = useUi(s => s.lang)
   const auto = useDoc(s => s.project.automations.find(a => sameTarget(a.target, target))?.id)
+  const moving = useLineValue(target, VOLUME)
   const [typing, setTyping] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const drag = useRef<{ y: number; pos: number } | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const latest = useRef(value)
@@ -57,6 +60,7 @@ export function Fader({ target, value, color, name, strip }: { target: Target; v
     if (e.button !== 0 || typing !== null) return
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = { y: e.clientY, pos: dbToPos(value) }
+    setBusy(true)
     turnBegin(target)
   }
   const move = (e: PointerEvent) => {
@@ -68,7 +72,9 @@ export function Fader({ target, value, color, name, strip }: { target: Target; v
     const db = Math.round(posToDb(d.pos) * 10) / 10
     if (db !== latest.current) turn(db)
   }
-  const up = () => { if (drag.current) { drag.current = null; turnEnd(label) } }
+  const up = () => { if (drag.current) { drag.current = null; setBusy(false); turnEnd(label) } }
+  // A fader that a line moves stands where the line has it; in the hand it shows the hand.
+  const shown = busy || moving === undefined ? value : moving
   useEffect(() => {
     const el = box.current
     if (!el) return
@@ -84,17 +90,17 @@ export function Fader({ target, value, color, name, strip }: { target: Target; v
       { label: t('knob.type'), run: () => setTyping(value.toFixed(1)) },
       { label: t('knob.reset'), disabled: value === 0, run: () => setParam(target, 0, label) },
       'sep',
-      auto === undefined
-        ? { label: t('knob.automate'), run: () => { if (edit(t('undo.automate'), p => automate(p, target, `${name} · ${VOLUME.name[lang]}`, (value + 60) / 72))) { showView('song'); toast(t('knob.automated', { name: `${name} · ${VOLUME.name[lang]}` })) } } }
-        : { label: t('knob.unautomate'), danger: true, run: () => edit(t('undo.unautomate'), p => removeAutomation(p, auto)) },
+      ...(auto === undefined
+        ? [{ label: t('knob.automate'), run: () => openLine(target) }]
+        : [{ label: t('lines.show'), run: () => { goToLine(target) } }, { label: t('knob.unautomate'), danger: true, run: () => { edit(t('undo.unautomate'), p => removeAutomation(p, auto)) } }]),
     ])
   }
   return (
     <div className="fader" ref={box} data-hint={`${VOLUME.name[lang]}: ${showValue(VOLUME, value, lang)}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
       onDoubleClick={() => setParam(target, 0, label)} onContextMenu={menu} role="slider" aria-label={`${name} ${VOLUME.name[lang]}`} aria-valuemin={-60} aria-valuemax={12} aria-valuenow={value}>
-      <div className="track"><div className="cap" style={{ bottom: `calc(${dbToPos(value) * 100}% - ${dbToPos(value) * 14}px)`, ['--c' as string]: color }} /></div>
+      <div className="track"><div className="cap" style={{ bottom: `calc(${dbToPos(shown) * 100}% - ${dbToPos(shown) * 14}px)`, ['--c' as string]: color }} /></div>
       <canvas ref={meter.ref} className="meter" />
-      {auto !== undefined && <span className="auto" />}
+      {auto !== undefined && <button className="auto" data-hint={t('lines.markHint')} aria-label={t('lines.markHint')} onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); goToLine(target) }} />}
       {typing !== null && <input className="field" autoFocus value={typing} onChange={e => setTyping(e.target.value)} onFocus={e => e.target.select()} onBlur={commit} onPointerDown={e => e.stopPropagation()}
         onKeyDown={e => { e.stopPropagation(); if (e.key === 'Enter') commit(); else if (e.key === 'Escape') setTyping(null) }} />}
     </div>

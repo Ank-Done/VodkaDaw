@@ -78,6 +78,8 @@ pub(crate) struct Shared {
 pub(crate) enum Cmd {
     Plan(Box<Setup>),
     Set(Loc, f32, bool),
+    /// A hand takes a knob (true) or lets it go. The last flag: the value glides, it is no choice from a list.
+    Hold(Loc, bool, bool),
     Transport(Transport),
     Note(u32, u8, f32),
     Audition(Option<Arc<Sound>>),
@@ -162,6 +164,16 @@ impl Remote {
     pub fn param(&mut self, target: &Target, value: f32) {
         if let Some((loc, range)) = self.plan.find(target) {
             self.send(Cmd::Set(loc, range.clean(value), !range.whole()));
+        }
+    }
+
+    /// A hand takes a knob, or lets it go. While it is held, an automation does not write the knob: the hand is
+    /// heard. When it is let go the automation takes over again, gliding there. A hold that is not said again
+    /// ends by itself after two seconds, so a hand that never reports its release cannot hold for ever: whoever
+    /// holds says so again at least once a second.
+    pub fn hold(&mut self, target: &Target, on: bool) {
+        if let Some((loc, range)) = self.plan.find(target) {
+            self.send(Cmd::Hold(loc, on, !range.whole()));
         }
     }
 

@@ -13,8 +13,13 @@ export interface KnobProps {
   label?: string
   size?: number
   color?: string
-  /** A dot that says: this value is moved by an automation. */
+  /** A mark that says: a line moves this knob while the song plays. */
   automated?: boolean
+  /** Where the line has the knob right now. Shown while no hand holds it. */
+  moving?: number
+  /** A click on the mark: to the line. */
+  onMark?: () => void
+  markHint?: string
   hint?: string
   onBegin: () => void
   onTurn: (value: number) => void
@@ -43,7 +48,8 @@ export function Knob(props: KnobProps): JSX.Element {
   const latest = useRef(props)
   latest.current = props
 
-  const unit = toUnit(info, value)
+  // A knob that a line moves shows where the line has it; in the hand it shows the hand.
+  const unit = toUnit(info, busy || props.moving === undefined ? value : props.moving)
   // A value with two sides (pan, a gain around 0) is drawn from its middle, so "nothing" looks like nothing.
   const bipolar = info.min < 0 && info.max > 0 && info.curve === 'lin' && !info.choices
   const zero = bipolar ? toUnit(info, 0) : 0
@@ -55,7 +61,7 @@ export function Knob(props: KnobProps): JSX.Element {
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || typing !== null) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { y: e.clientY, unit }
+    drag.current = { y: e.clientY, unit: toUnit(info, value) }
     setBusy(true)
     props.onBegin()
   }
@@ -123,7 +129,7 @@ export function Knob(props: KnobProps): JSX.Element {
         <line x1={c + (r - 9) * Math.sin(a)} y1={c - (r - 9) * Math.cos(a)} x2={c + (r - 4.5) * Math.sin(a)} y2={c - (r - 4.5) * Math.cos(a)} stroke={tokens.text} strokeWidth="1.8" strokeLinecap="round" />
       </svg>
       {label !== undefined && <span className="name">{shown}</span>}
-      {props.automated && <span className="auto" />}
+      {props.automated && <button className="auto" data-hint={props.markHint} aria-label={props.markHint} onPointerDown={e => e.stopPropagation()} onDoubleClick={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); props.onMark?.() }} />}
       {typing !== null && (
         <input className="field" autoFocus value={typing} onChange={e => setTyping(e.target.value)} onFocus={e => e.target.select()} onBlur={commit}
           onPointerDown={e => e.stopPropagation()} onKeyDown={e => { e.stopPropagation(); if (e.key === 'Enter') commit(); else if (e.key === 'Escape') setTyping(null) }} />

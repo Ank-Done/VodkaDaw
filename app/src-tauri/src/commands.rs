@@ -70,6 +70,11 @@ pub fn set_param(p: P<'_>, target: Target, value: f32) {
 }
 
 #[tauri::command]
+pub fn hold_param(p: P<'_>, target: Target, on: bool) {
+    p.session.hold_param(&target, on);
+}
+
+#[tauri::command]
 pub fn transport(p: P<'_>, cmd: Cmd) {
     p.session.transport(cmd);
 }

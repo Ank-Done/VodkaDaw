@@ -119,6 +119,7 @@ fn main() {
             commands::sound_settings,
             commands::set_project,
             commands::set_param,
+            commands::hold_param,
             commands::transport,
             commands::note,
             commands::audition,
