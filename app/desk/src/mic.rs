@@ -762,6 +762,9 @@ pub fn read_take(path: &Path) -> Option<Sound> {
     (!data.is_empty()).then(|| Sound::new(rate, 1, data))
 }
 
+/// A take that is stopped this soon (in seconds) after its count-in, without any music, was stopped during the count-in.
+const CUT_SHORT: f64 = 0.3;
+
 struct Recording {
     data: Vec<f32>,
     file: Option<(std::io::BufWriter<std::fs::File>, PathBuf)>,
@@ -775,13 +778,17 @@ struct Recording {
     unwritten: bool,
     /// The file the take was to be written to, also when it could not be made.
     planned: PathBuf,
-    /// A count-in ran at the last look.
-    counting: bool,
+    /// When the song was last looked at, and when a count-in was last seen running, in seconds since the feed's start.
+    looked: f64,
+    counted: Option<f64>,
 }
 impl Recording {
     /// Another look at where the song is.
     fn look(&mut self, p: &Place, seen: f64) {
-        self.counting = p.counting;
+        self.looked = seen;
+        if p.counting {
+            self.counted = Some(seen);
+        }
         match (&mut self.anchor, &mut self.before) {
             (Some(anchor), _) => anchor.look(p, seen),
             (None, before) if p.playing && p.in_song => {
@@ -826,8 +833,10 @@ impl Recording {
             path
         });
         // After a count-in with no music there is nothing but the wait in it. Unless the count-in is over and
-        // the take went on (over a pattern that goes round, say): then it is a take, without a place.
-        let landed = landing(self.first, rate, self.anchor, self.before, self.correction).or((!self.counting).then_some((None, 0)));
+        // the take went on (over a pattern that goes round, say): then it is a take, without a place. The page
+        // pauses the song a moment before it stops the take, so a count-in that ended just now was cut short by it.
+        let waiting = self.counted.is_some_and(|at| self.looked - at < CUT_SHORT);
+        let landed = landing(self.first, rate, self.anchor, self.before, self.correction).or((!waiting).then_some((None, 0)));
         let moment = rate as usize / 20;
         let kept = landed.and_then(|(at, drop)| {
             let all = std::mem::take(&mut self.data);
@@ -916,7 +925,7 @@ fn listen(ears: Ears, inbox: mpsc::Receiver<Cmd>) {
                     shared.ring.skip(usize::MAX);
                     let p = place();
                     let before = Before::of(&p);
-                    let mut fresh = Recording { data: Vec::new(), file, first, correction, before, anchor: None, flushed: Instant::now(), unwritten: false, planned: path, counting: p.counting };
+                    let mut fresh = Recording { data: Vec::new(), file, first, correction, before, anchor: None, flushed: Instant::now(), unwritten: false, planned: path, looked: first, counted: p.counting.then_some(first) };
                     fresh.look(&p, seconds(p.seen));
                     take = Some(fresh);
                     taking.store(true, Relaxed);
@@ -1362,7 +1371,7 @@ mod tests {
 
     /// A take that began `first` seconds into the feed, as the listener makes it, without a file.
     fn begun(p: &Place, first: f64, seconds: f64) -> Recording {
-        let mut take = Recording { data: vec![0.25; (seconds * 48_000.0) as usize], file: None, first, correction: 0.0, before: Before::of(p), anchor: None, flushed: Instant::now(), unwritten: false, planned: PathBuf::new(), counting: p.counting };
+        let mut take = Recording { data: vec![0.25; (seconds * 48_000.0) as usize], file: None, first, correction: 0.0, before: Before::of(p), anchor: None, flushed: Instant::now(), unwritten: false, planned: PathBuf::new(), looked: first, counted: p.counting.then_some(first) };
         take.look(p, first);
         take
     }
@@ -1436,6 +1445,14 @@ mod tests {
         let mut take = begun(&Place { counting: true, ..place(false, 0.0, true, 0.0) }, 10.0, 1.0);
         take.look(&Place { counting: true, ..place(false, 0.0, true, 0.0) }, 10.9);
         assert!(take.finish(48_000).is_none());
+        // The page pauses the song first and stops the take a moment later: the count-in is over by then, and it
+        // was still nothing but the wait.
+        for after in [0.01, 0.05, 0.2] {
+            let mut take = begun(&Place { counting: true, ..place(false, 0.0, true, 0.0) }, 10.0, 1.0);
+            take.look(&Place { counting: true, ..place(false, 0.0, true, 0.0) }, 10.9);
+            take.look(&place(false, 0.0, true, 0.0), 10.9 + after);
+            assert!(take.finish(48_000).is_none(), "stopped {after} s after the pause");
+        }
     }
 
     #[test]

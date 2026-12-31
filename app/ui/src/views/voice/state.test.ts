@@ -147,6 +147,16 @@ describe('a take and the song it belongs to', () => {
     expect(ui().mode).toBe('song')
     expect(voice().recording).toBe(true)
   })
+  it('a double click on Stop does not begin another take', async () => {
+    setVoice({ open: true, recording: true })
+    stops.push(() => ({ sample: sample(5), peaks: [0, 0], at: 0 }))
+    const stop = stopTake()
+    await startTake()
+    await stop
+    expect(said).not.toContain('record')
+    expect(voice().recording).toBe(false)
+    expect(clips()).toHaveLength(1)
+  })
   it('a take without a place lies at the end of the song, and a long one that comes back lies there in its parts', async () => {
     setVoice({ open: true, recording: true })
     stops.push(() => ({ sample: sample(5), peaks: [0, 0], at: null }))

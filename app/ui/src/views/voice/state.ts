@@ -192,7 +192,7 @@ export function setHear(on: boolean): void {
  */
 export async function startTake(): Promise<void> {
   const s = voice()
-  if (!s.open || s.recording || starting) return
+  if (!s.open || s.recording || starting || stopping) return
   starting = true
   try {
     // A take lies in the song, so the song is what plays. A pattern that goes round is stopped first: its place
@@ -210,6 +210,8 @@ export async function startTake(): Promise<void> {
   } finally { starting = false }
 }
 let starting = false
+/** A take is on its way into the song. The button says Record again already: a double click on Stop must not begin another. */
+let stopping = false
 /** Waits until something is so, looking every few milliseconds, and no longer than `ms`. */
 function until(is: () => boolean, ms: number): Promise<void> {
   return new Promise(done => {
@@ -226,6 +228,7 @@ function endOfSong(): number {
 /** The take ends and lies in the song as a clip of its own, on the strip that was chosen. One step of undo. */
 export async function stopTake(): Promise<void> {
   if (!voice().recording) return
+  stopping = true
   setVoice({ recording: false })
   pause()
   try {
@@ -234,7 +237,7 @@ export async function stopTake(): Promise<void> {
     // No place: the song never played during the take, and the program does not know where its play line stood.
     if (take.at === null || take.at === undefined) toast(t('voice.atEnd'))
     putTake(take.sample, take.peaks, take.at ?? endOfSong(), t('undo.voiceTake'), take.at === null || take.at === undefined)
-  } catch (e) { toast(String(e instanceof Error ? e.message : e), 'error') }
+  } catch (e) { toast(String(e instanceof Error ? e.message : e), 'error') } finally { stopping = false }
 }
 function putTake(sample: Sample, peaks: number[], at: number, label: string, quiet = false): void {
   keepPeaks(sample.id, peaks)
