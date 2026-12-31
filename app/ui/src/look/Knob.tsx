@@ -21,7 +21,8 @@ export interface KnobProps {
   onMark?: () => void
   markHint?: string
   hint?: string
-  onBegin: () => void
+  /** The hand goes down. False: the knob is refused, another one is being turned. */
+  onBegin: () => boolean | void
   onTurn: (value: number) => void
   onEnd: () => void
   /** One value in one go: wheel, double click, typed. */
@@ -38,18 +39,27 @@ const arc = (r: number, c: number, from: number, to: number): string => {
   return `M${p(from)}A${r} ${r} 0 ${Math.abs(to - from) > Math.PI ? 1 : 0} ${to > from ? 1 : 0} ${p(to)}`
 }
 
+/** The value a knob shows and starts from: the hand's while it turns, the line's where a line moves it, else the one kept. */
+export const knobValue = (kept: number, moving: number | undefined, hand: number | null): number => hand ?? moving ?? kept
+
 export function Knob(props: KnobProps): JSX.Element {
-  const { info, value, lang, label, size = 30, color = tokens.text, words } = props
-  const [busy, setBusy] = useState(false)
+  const { info, lang, label, size = 30, color = tokens.text, words } = props
+  // The hand's own value while it turns. The project follows it, but a knob with a line starts from the line.
+  const [hand, setHand] = useState<number | null>(null)
+  const busy = hand !== null
+  // Where the knob stands: in the hand the hand's value, with a line where the line has it, else the value kept.
+  // Everything starts from here: the drag, the wheel, a typed number, and what the knob says of itself.
+  const value = knobValue(props.value, props.moving, hand)
   const [over, setOver] = useState(false)
   const [typing, setTyping] = useState<string | null>(null)
   const drag = useRef<{ y: number; unit: number } | null>(null)
   const el = useRef<HTMLDivElement>(null)
   const latest = useRef(props)
   latest.current = props
+  const now = useRef(value)
+  now.current = value
 
-  // A knob that a line moves shows where the line has it; in the hand it shows the hand.
-  const unit = toUnit(info, busy || props.moving === undefined ? value : props.moving)
+  const unit = toUnit(info, value)
   // A value with two sides (pan, a gain around 0) is drawn from its middle, so "nothing" looks like nothing.
   const bipolar = info.min < 0 && info.max > 0 && info.curve === 'lin' && !info.choices
   const zero = bipolar ? toUnit(info, 0) : 0
@@ -61,9 +71,9 @@ export function Knob(props: KnobProps): JSX.Element {
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || typing !== null) return
     e.currentTarget.setPointerCapture(e.pointerId)
+    if (props.onBegin() === false) return
     drag.current = { y: e.clientY, unit: toUnit(info, value) }
-    setBusy(true)
-    props.onBegin()
+    setHand(value)
   }
   const move = (e: PointerEvent) => {
     const d = drag.current
@@ -74,12 +84,12 @@ export function Knob(props: KnobProps): JSX.Element {
     d.unit = next
     d.y = e.clientY
     const v = fromUnit(info, next)
-    if (v !== latest.current.value) props.onTurn(v)
+    if (v !== now.current) { setHand(v); props.onTurn(v) }
   }
   const up = () => {
     if (!drag.current) return
     drag.current = null
-    setBusy(false)
+    setHand(null)
     props.onEnd()
   }
 
@@ -91,13 +101,16 @@ export function Knob(props: KnobProps): JSX.Element {
       e.preventDefault()
       const p = latest.current
       const dir = e.deltaY < 0 ? 1 : -1
-      const u = toUnit(p.info, p.value)
-      const v = p.info.whole ? Math.min(p.info.max, Math.max(p.info.min, Math.round(p.value) + dir)) : fromUnit(p.info, u + dir * (e.shiftKey ? 0.004 : 0.02))
-      if (v !== p.value) p.onSet(v)
+      const from = now.current
+      const u = toUnit(p.info, from)
+      const v = p.info.whole ? Math.min(p.info.max, Math.max(p.info.min, Math.round(from) + dir)) : fromUnit(p.info, u + dir * (e.shiftKey ? 0.004 : 0.02))
+      if (v !== from) p.onSet(v)
     }
     node.addEventListener('wheel', wheel, { passive: false })
     return () => node.removeEventListener('wheel', wheel)
   }, [])
+  // A knob that goes away in the hand lets go first: no turn is left open behind it.
+  useEffect(() => () => { if (drag.current) { drag.current = null; latest.current.onEnd() } }, [])
 
   const context = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -119,7 +132,7 @@ export function Knob(props: KnobProps): JSX.Element {
   const shown = busy || over ? showValue(info, value, lang) : label
   return (
     <div ref={el} className={`knob${busy ? ' busy' : ''}${label === undefined ? ' bare' : ''}`} data-hint={props.hint ?? `${info.name[lang]}: ${showValue(info, value, lang)}`}
-      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={() => { if (value !== info.default) props.onSet(info.default) }}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} onDoubleClick={() => { if (value !== info.default) props.onSet(info.default) }}
       onContextMenu={context} onPointerEnter={() => setOver(true)} onPointerLeave={() => setOver(false)}
       role="slider" aria-label={label ?? info.name[lang]} aria-valuemin={info.min} aria-valuemax={info.max} aria-valuenow={value} aria-valuetext={showValue(info, value, lang)}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>

@@ -196,6 +196,16 @@ export default async t => {
   for (let i = 0; i < 40 && movedTo === start; i++) { await sleep(100); movedTo = await needle() }
   await page.keyboard.press('Space')
   check('the knob moves by itself while the song plays', movedTo !== start, `${start} to ${movedTo}`)
+  // A hand that takes the knob takes it where the line has it: the needle does not jump to the value kept below.
+  await sleep(200)
+  const stands = await needle()
+  await page.mouse.move(pan.x + 12, pan.y + 12)
+  await page.mouse.down()
+  await sleep(120)
+  const taken = await needle()
+  await page.mouse.up()
+  await sleep(120)
+  check('a knob with a line is taken where the line has it', taken === stands && (await needle()) === stands, `${stands}, in the hand ${taken}, kept ${(await project()).mixer[2]?.pan}`)
   await setUi({ split: 1, panes: ['mixer', 'steps'] })
   await sleep(200)
   await page.locator('.strip:nth-child(3) .strip-knobs .knob .auto').click()

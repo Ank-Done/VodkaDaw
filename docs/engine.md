@@ -67,7 +67,7 @@ long stretch of a solo voice can sound doubled. Hits closer than 60 ms count as 
 | What happens | What the engine does |
 |---|---|
 | A knob is turned (`Remote::param`) | The value glides there in 20 ms. A choice or a whole number jumps. |
-| A hand holds a knob (`Remote::hold`) | Its automation does not write it: the hand is heard. Let go, the automation glides back to its line within 80 ms (a choice jumps). A hold that is not said again for two seconds ends the same way, and a new plan ends all holds. Eight knobs can be held at once. |
+| A hand holds a knob (`Remote::hold`) | Its automation does not write it: the hand is heard. Let go, the automation glides back to its line within 80 ms (a choice jumps). A hold that is not said again for two seconds ends the same way, and a new plan keeps the holds of the last two seconds: they are said again right behind it. Eight knobs can be held at once. |
 | Volume, pan, mute of a channel or strip | The gain follows within about 4 ms, on a ramp. |
 | A new plan while playing | What still exists (same channel id and instrument, same strip id, same effect in the same place) keeps its sound and its tails. What is gone fades for 5 ms first, then the plans are swapped. Notes that sound end when they were to end; no note is started twice. |
 | Seek, loop turn, pause | Held notes are let go (they ring out as after a key is lifted), audio clips fade for 5 ms. |

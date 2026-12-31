@@ -687,6 +687,7 @@ export const en = {
   'lines.straight': 'Straight',
   'lines.bent': 'Bent: slow at one end, fast at the other',
   'lines.took': 'Wrote the line of "{name}" from your hand. Ctrl+Z takes it back.',
+  'lines.tookOff': 'Wrote the line of "{name}", but that line is switched off, so you do not hear it. Switch it on in the Song view. Ctrl+Z takes it back.',
   'lines.songOnly': 'Lines are written while "Song" plays, not "Pattern". Switch to Song, press record and play, then turn the knob.',
   'undo.shape': 'shape of a line',
   'undo.bend': 'bend a line',

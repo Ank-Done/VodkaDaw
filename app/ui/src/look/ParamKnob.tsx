@@ -37,7 +37,7 @@ export function ParamKnob({ target, label, size, color, info: given, hint }: Pro
     : [{ label: t('lines.show'), run: () => { goToLine(target) } }, { label: t('knob.unautomate'), danger: true, run: () => edit(t('undo.unautomate'), p => removeAutomation(p, auto)) }]
   const knob: KnobProps = {
     info, value, lang, label: label === false ? undefined : label ?? name, size, color, hint, words: { type: t('knob.type'), reset: t('knob.reset') }, menu,
-    onBegin: () => turnBegin(target), onTurn: turn, onEnd: () => turnEnd(t('undo.turn', { name })), onSet: v => setParam(target, v, t('undo.turn', { name })),
+    onBegin: () => turnBegin(target), onTurn: v => turn(v, target), onEnd: () => turnEnd(t('undo.turn', { name }), target), onSet: v => setParam(target, v, t('undo.turn', { name })),
   }
   // Only a knob with a line asks the play line where it is; the many without one stay still.
   return auto === undefined ? <Knob {...knob} /> : <LineKnob {...knob} target={target} />

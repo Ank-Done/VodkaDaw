@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { readCatalog } from '../../catalog'
 import { PPQ, type Project } from '../../model'
 import { starterProject } from '../../model/starter'
-import { automate, automateUnder, bendFor, insertLane, lineAt, lineLanes, lineName, recordTake, shapeLine, thin, valueAt } from './automation'
-import { addClip } from './playlist'
+import { automate, automateUnder, bendFor, insertLane, lineAt, lineLanes, lineName, recordTake, removeAutomation, setPoints, shapeLine, thin, valueAt } from './automation'
+import { addClip, removeClips } from './playlist'
 
 const BAR = 4 * PPQ
 const catalog = readCatalog({ effects: [{ kind: 'reverb', name: { en: 'Reverb', es: 'Reverb' }, params: [{ id: 'size', name: { en: 'Size', es: 'Tamaño' }, min: 0, max: 1 }] }] })
@@ -180,5 +180,52 @@ describe('a take by hand', () => {
     expect(valueAt(pts, BAR - 2)).toBeCloseTo(0.2)
     expect(valueAt(pts, BAR)).toBeCloseTo(0.6)
     expect(valueAt(pts, 3 * BAR)).toBeCloseTo(0.6)
+  })
+})
+
+describe('a cut inside a bent way', () => {
+  const T = { of: 'channel' as const, id: 1, param: 'pan' }
+  /** One bent way over four bars, from the bottom to the top. */
+  const bent = (bend: number) => setPoints(automateUnder(starterProject('en'), T, 'pan', 0), 1, [{ t: 0, v: 0, bend }, { t: 4 * BAR, v: 1, bend: 0 }])
+  const outside = [0.25, 0.5, 1, 1.4, 2.1, 3, 3.5, 3.9].map(b => Math.round(b * BAR))
+  const worst = (p: Project, q: Project) => Math.max(...outside.map(t => Math.abs(valueAt(p.automations[0]!.points, t) - valueAt(q.automations[0]!.points, t))))
+  it('a take leaves the line outside its stretch as it was', () => {
+    for (const bend of [-0.8, 0.8]) {
+      const p = bent(bend)
+      const samples = Array.from({ length: 21 }, (_, i) => ({ t: Math.round(1.5 * BAR + (i * BAR) / 40), v: 0.2 + i / 100 }))
+      expect(worst(p, recordTake(p, T, 'pan', 0, samples))).toBeLessThan(0.01)
+    }
+  })
+  it('a ready shape leaves the line outside its stretch as it was', () => {
+    for (const bend of [-0.8, 0.8]) {
+      const p = bent(bend)
+      expect(worst(p, shapeLine(p, 1, 'wobble', Math.round(1.5 * BAR), 2 * BAR, PPQ / 2))).toBeLessThan(0.01)
+      expect(worst(p, shapeLine(p, 1, 'fall', Math.round(1.5 * BAR), 2 * BAR))).toBeLessThan(0.01)
+    }
+  })
+})
+
+describe('a lane that is switched off', () => {
+  const T = { of: 'channel' as const, id: 1, param: 'pan' }
+  const off = (p: Project, lane: number): Project => ({ ...p, playlist: { ...p.playlist, lanes: p.playlist.lanes.map((l, i) => (i === lane ? { ...l, mute: true } : l)) } })
+  it('is switched on again when the last clip of its line is removed, so the next line there is heard', () => {
+    const made = automateUnder(starterProject('en'), T, 'pan', 0.9)
+    const lane = made.playlist.clips.at(-1)!.lane
+    const gone = removeAutomation(off(made, lane), 1)
+    expect(gone.playlist.lanes[lane]!.mute).toBe(false)
+    const again = automateUnder(gone, T, 'pan', 0.9)
+    expect(lineAt(again, again.automations[0]!, 0)).toBeCloseTo(0.9, 5)
+    // The same when the clip is deleted by hand and the line itself stays.
+    const clip = made.playlist.clips.at(-1)!.id
+    expect(removeClips(off(made, lane), new Set([clip])).playlist.lanes[lane]!.mute).toBe(false)
+  })
+  it('counts as taken: a new line does not land on it', () => {
+    const made = automateUnder(starterProject('en'), T, 'pan', 0.9)
+    const lane = made.playlist.clips.at(-1)!.lane
+    // The lane is empty and off: the line of before was taken out without tidying, as an old project may have it.
+    const empty = off({ ...made, automations: [], playlist: { ...made.playlist, clips: made.playlist.clips.filter(c => c.lane !== lane) } }, lane)
+    const again = automateUnder(empty, T, 'pan', 0.9)
+    expect(lineAt(again, again.automations[0]!, 0)).toBeCloseTo(0.9, 5)
+    expect(again.playlist.lanes[again.playlist.clips.at(-1)!.lane]!.mute).toBe(false)
   })
 })

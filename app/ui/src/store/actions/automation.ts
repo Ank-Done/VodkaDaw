@@ -2,7 +2,7 @@
 import type { Catalog, Lang } from '../../catalog'
 import { type Automation, type Clip, PPQ, type Point, type Project, type Target, type Ticks, barTicks, clamp, nextId, patternOf, songEnd } from '../../model'
 import { mapWhere } from './util'
-import { addClip, freeLane } from './playlist'
+import { addClip, freeLane, removeClips } from './playlist'
 import { sameTarget, targetInfo } from './target'
 
 /**
@@ -20,7 +20,8 @@ export function automate(p: Project, target: Target, name: string, value01: numb
 
 export function removeAutomation(p: Project, id: number): Project {
   if (!p.automations.some(a => a.id === id)) return p
-  return { ...p, automations: p.automations.filter(a => a.id !== id), playlist: { ...p.playlist, clips: p.playlist.clips.filter(c => !(c.what.kind === 'automation' && c.what.automation === id)) } }
+  const gone = new Set(p.playlist.clips.filter(c => c.what.kind === 'automation' && c.what.automation === id).map(c => c.id))
+  return { ...removeClips(p, gone), automations: p.automations.filter(a => a.id !== id) }
 }
 
 export function setPoints(p: Project, id: number, points: readonly Point[]): Project {
@@ -90,17 +91,24 @@ export function insertLane(p: Project, at: number): Project {
  */
 export function automateUnder(p: Project, target: Target, name: string, value01: number): Project {
   if (p.automations.some(a => sameTarget(a.target, target))) return p
-  const clips = p.playlist.clips
-  const homes = clips.filter(c => belongs(p, c, target)).map(c => c.lane)
-  const lane = (homes.length ? Math.max(...homes) : Math.max(-1, ...clips.map(c => c.lane))) + 1
-  // A lane that holds something, or that a person gave a name, is not free: the others move down instead.
-  const taken = clips.some(c => c.lane === lane) || !!p.playlist.lanes[lane]?.name
-  const q = taken ? insertLane(p, lane) : p
+  const [q, lane] = homeLane(p, target)
   const id = nextId(q.automations)
   const len = Math.max(songEnd(p), 4 * barTicks(p))
   const v = clamp(value01, 0, 1)
   const next: Project = { ...q, automations: [...q.automations, { id, name, target, points: [{ t: 0, v, bend: 0 }, { t: len, v, bend: 0 }] }] }
   return addClip(next, { lane, at: 0, len, what: { kind: 'automation', automation: id } })
+}
+
+/** A lane of its own for the line of a knob, right under the music the knob belongs to: the project with room made, and the lane. */
+function homeLane(p: Project, target: Target): [Project, number] {
+  const clips = p.playlist.clips
+  const homes = clips.filter(c => belongs(p, c, target)).map(c => c.lane)
+  const lane = (homes.length ? Math.max(...homes) : Math.max(-1, ...clips.map(c => c.lane))) + 1
+  // A lane that holds something, that a person gave a name, or that is switched off, is not free: a line put on a
+  // lane that is off would do nothing, and nobody would see why. The others move down instead.
+  const l = p.playlist.lanes[lane]
+  const taken = clips.some(c => c.lane === lane) || !!l?.name || !!l?.mute
+  return [taken ? insertLane(p, lane) : p, lane]
 }
 
 /** The lanes that are the home of one line and of nothing else: lane to automation. These are shown as lines, not as clips among clips. */
@@ -152,7 +160,7 @@ export const noteTicks = (p: Project, beats: number): Ticks => (beats > 0 ? Math
 export function shapeLine(p: Project, id: number, shape: Shape, from: Ticks, to: Ticks, period: Ticks = 0): Project {
   const a = p.automations.find(x => x.id === id)
   if (!a || to - from < 2) return p
-  const pre = valueAt(a.points, from), post = valueAt(a.points, to)
+  const pre = valueAt(a.points, from)
   const mid: Point[] = []
   if (shape === 'rise') { const lo = pre > 0.9 ? 0 : pre; mid.push({ t: from, v: lo, bend: 0 }, { t: to, v: 1, bend: 0 }) }
   else if (shape === 'fall') { const hi = pre < 0.1 ? 1 : pre; mid.push({ t: from, v: hi, bend: 0 }, { t: to, v: 0, bend: 0 }) }
@@ -172,20 +180,48 @@ export function shapeLine(p: Project, id: number, shape: Shape, from: Ticks, to:
     }
     if (shape === 'wobble' && (to - from) % period === 0) mid.push({ t: to, v: centre, bend: 0 })
   }
-  return setPoints(p, id, splice(a.points, from, to, mid, pre, post))
+  return setPoints(p, id, splice(a.points, from, to, mid))
 }
 
-/** New points for a stretch of a line. Just outside the stretch the line keeps the values it had, so the change stays inside. */
-function splice(points: readonly Point[], from: Ticks, to: Ticks, mid: readonly Point[], pre: number, post: number): Point[] {
-  const before = points.filter(x => x.t < from), after = points.filter(x => x.t > to)
+/** A stretch of the old line as straight pieces, from `a` to `b`: what is left of a bent way when a part of it is cut out. */
+function trace(points: readonly Point[], a: Ticks, b: Ticks): Point[] {
+  const all: Sample[] = []
+  for (let k = 0; k <= 32; k++) {
+    const t = Math.round(a + ((b - a) * k) / 32)
+    if (!all.length || all[all.length - 1]!.t < t) all.push({ t, v: valueAt(points, t) })
+  }
+  return thin(all, 0.004, 16).map(x => ({ t: x.t, v: x.v, bend: 0 }))
+}
+
+/**
+ * New points for a stretch of a line. Outside the stretch the line stays as it was: where the cut goes through a
+ * bent way, what is left of the bend is drawn again with points of the old curve, because half a bend with the
+ * same number is another curve. `level` is for a hand that let go at the end of the stretch: as far as the old
+ * line was level from there on it takes the hand's last value, so the knob stays put, but never from `fence` on.
+ */
+function splice(points: readonly Point[], from: Ticks, to: Ticks, mid: readonly Point[], level = false, fence = Infinity): Point[] {
   const first = mid[0], last = mid[mid.length - 1]
-  return [
-    ...before,
-    ...(first && Math.abs(first.v - pre) > 0.004 && from > 0 ? [{ t: from - 1, v: pre, bend: 0 }] : []),
-    ...mid,
-    ...(last && Math.abs(last.v - post) > 0.004 ? [{ t: to + 1, v: post, bend: 0 }] : []),
-    ...after,
-  ]
+  if (!first || !last) return points.slice()
+  const pre = valueAt(points, from), post = valueAt(points, to)
+  const before = points.filter(x => x.t < from), after = points.filter(x => x.t > to)
+  const a = before[before.length - 1], b = after[0]
+  let head: Point[]
+  if (a && a.bend !== 0 && points.some(x => x.t >= from)) head = [...before.slice(0, -1), { ...a, bend: 0 }, ...(from - 1 > a.t ? trace(points, a.t, from - 1).slice(1) : [])]
+  else head = [...before, ...(Math.abs(first.v - pre) > 0.004 && from > 0 && (!a || a.t < from - 1) ? [{ t: from - 1, v: valueAt(points, from - 1), bend: 0 }] : [])]
+  const turn = after.findIndex(x => Math.abs(x.v - post) >= 0.004)
+  let tail: Point[]
+  if (level && turn !== 0) {
+    const n = turn < 0 ? after.length : turn
+    const lev = after.filter((x, i) => i < n && x.t < fence), rest = after.slice(lev.length)
+    // Up to the fence the knob stays where the hand left it; from the fence on the line is another hand's.
+    const stopped = rest[0] && rest[0].t >= fence && fence - 1 > Math.max(to, lev.length ? lev[lev.length - 1]!.t : to) && Math.abs(last.v - post) > 0.004
+    tail = [...lev.map(x => ({ ...x, v: last.v })), ...(stopped ? [{ t: fence - 1, v: last.v, bend: 0 }] : []), ...rest]
+  } else {
+    const c = points.findLast(x => x.t <= to)
+    if (c && b && c.bend !== 0 && b.t > to + 1) tail = [...trace(points, to + 1, b.t).slice(0, -1), ...after]
+    else tail = [...(Math.abs(last.v - post) > 0.004 && (!b || b.t > to + 1) ? [{ t: to + 1, v: valueAt(points, to + 1), bend: 0 }] : []), ...after]
+  }
+  return [...head, ...mid.map((x, i) => (i === mid.length - 1 ? { ...x, bend: 0 } : x)), ...tail]
 }
 
 /** A value of the knob at a time of the song, as the hand had it. */
@@ -222,43 +258,123 @@ export function thin(samples: readonly Sample[], eps = 0.02, most = 48): Sample[
 
 /**
  * A take: what a hand did to a knob while the song played becomes its line. The line is made if there was none
- * (flat at `before`, where the knob stood), its clip grows to hold the take, and the points of that stretch give
- * way to the hand's. `stepped` is for knobs that click from one value to the next: they jump, they do not slide.
+ * (flat at `before`, where the knob stood), and the points of that stretch give way to the hand's. `stepped` is
+ * for knobs that click from one value to the next: they jump, they do not slide.
  */
 export function recordTake(p: Project, target: Target, name: string, before: number, samples: readonly Sample[], stepped = false): Project {
-  if (!samples.length) return p
-  const made = automateUnder(p, target, name, before)
-  const a = made.automations.find(x => sameTarget(x.target, target))
-  if (!a) return p
+  return writeTake(p, target, name, before, [samples], stepped).project
+}
+
+/** What a take did: the project, whether anything is different now, and whether it went into a line that is switched off. */
+export interface Taken { project: Project; changed: boolean; off: boolean }
+
+/**
+ * A take in rounds. A loop brings the play line back while the hand still holds: every time round is a round of
+ * its own, in the order they were played, and a later round replaces only its own stretch of an earlier one.
+ * Every clip of the line gets its part of the take; where the line has no clip, one is made. A clip or a lane
+ * that is switched off is written all the same, and `off` says that it will not be heard.
+ */
+export function writeTake(p: Project, target: Target, name: string, before: number, rounds: readonly (readonly Sample[])[], stepped = false): Taken {
+  const none: Taken = { project: p, changed: false, off: false }
+  let q = automateUnder(p, target, name, before)
+  const id = q.automations.find(x => sameTarget(x.target, target))?.id
+  if (id === undefined) return none
+  let off = false, wrote = false
+  rounds.forEach((r, i) => {
+    if (!r.length) return
+    const end = r[r.length - 1]!.t
+    // Where an earlier round begins later in the song, this round's hand ends.
+    const fence = Math.min(Infinity, ...rounds.slice(0, i).filter(e => e.length && e[0]!.t > end).map(e => e[0]!.t))
+    const done = writeRound(q, id, target, r, stepped, fence)
+    if (!done) return
+    q = done.project
+    off ||= done.off
+    wrote = true
+  })
+  if (!wrote) return none
+  const mark = (x: Project) => JSON.stringify([x.automations.find(a => a.id === id)?.points, x.playlist.clips.filter(c => c.what.kind === 'automation' && c.what.automation === id)])
+  return mark(p) === mark(q) ? none : { project: q, changed: true, off }
+}
+
+const isOff = (p: Project, c: Clip): boolean => c.mute || !!p.playlist.lanes[c.lane]?.mute
+const ownClips = (p: Project, id: number): Clip[] => p.playlist.clips.filter(c => c.what.kind === 'automation' && c.what.automation === id).sort((x, y) => x.at - y.at)
+/** The hand's value at a time inside a take. */
+function handAt(samples: readonly Sample[], t: Ticks, stepped: boolean): number {
+  const j = samples.findIndex(s => s.t >= t)
+  if (j < 0) return samples[samples.length - 1]!.v
+  const b = samples[j]!, a = samples[j - 1]
+  if (!a || b.t === t) return b.v
+  return stepped ? a.v : a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t)
+}
+/** The part of a take between two times, with a value at both ends. */
+function part(samples: readonly Sample[], from: Ticks, to: Ticks, stepped: boolean): Sample[] {
+  const inner = samples.filter(s => s.t > from && s.t < to)
+  return from === to ? [{ t: from, v: handAt(samples, from, stepped) }] : [{ t: from, v: handAt(samples, from, stepped) }, ...inner, { t: to, v: handAt(samples, to, stepped) }]
+}
+
+/** One round of a take, written into the clips it passed. Undefined when it changes nothing. */
+function writeRound(p: Project, id: number, target: Target, samples: readonly Sample[], stepped: boolean, fence: Ticks): { project: Project; off: boolean } | undefined {
   const t0 = samples[0]!.t, t1 = samples[samples.length - 1]!.t
-  // The clip that holds the start of the take, else the last one before it, else the first after it.
-  const own = made.playlist.clips.filter(c => c.what.kind === 'automation' && c.what.automation === a.id).sort((x, y) => x.at - y.at)
-  const clip = own.findLast(c => c.at <= t0) ?? own[0]
-  if (!clip) return p
-  const next = own.find(c => c.at > clip.at)
-  // The clip reaches to the end of the take, but never into the next clip of the same line.
-  const end = Math.min(Math.max(clip.at + clip.len, t1 + 1), next ? next.at : Infinity)
-  const q = end === clip.at + clip.len ? made : { ...made, playlist: { ...made.playlist, clips: mapWhere(made.playlist.clips, c => c.id === clip.id, c => ({ ...c, len: end - c.at })) } }
-  const local = (t: Ticks) => t - clip.at + clip.from
-  const inside = samples.filter(s => s.t >= clip.at && s.t <= end).map(s => ({ t: local(s.t), v: clamp(s.v, 0, 1) }))
-  if (!inside.length) return p
-  const from = inside[0]!.t, to = inside[inside.length - 1]!.t
-  const pre = valueAt(a.points, from)
-  let mid: Point[]
-  if (stepped || inside.length === 1) {
-    mid = []
-    let now = pre
-    for (const s of inside) { if (Math.abs(s.v - now) < 1e-6) continue; if (s.t > 0) mid.push({ t: s.t - 1, v: now, bend: 0 }); mid.push({ t: s.t, v: s.v, bend: 0 }); now = s.v }
-    if (!mid.length) return p
-  } else mid = thin(inside).map(s => ({ t: s.t, v: s.v, bend: 0 }))
-  const first = mid[0]!, last = mid[mid.length - 1]!
-  const stop = Math.max(to, last.t)
-  const earlier = a.points.filter(x => x.t < first.t), after = a.points.filter(x => x.t > stop)
-  // After the take the line stays where the hand left it: as far as the old line was level from there on, it takes
-  // the hand's value, so the knob stays put. The first point that led somewhere else is kept, and what follows it.
-  const post = valueAt(a.points, stop)
-  const turn = after.findIndex(x => Math.abs(x.v - post) >= 0.004)
-  const rest = after.map((x, i) => (turn < 0 || i < turn ? { ...x, v: last.v } : x))
-  const lead = Math.abs(first.v - pre) > 0.004 && first.t > 0 ? [{ t: first.t - 1, v: pre, bend: 0 }] : []
-  return setPoints(q, a.id, [...earlier, ...lead, ...mid, ...rest])
+  const bar = barTicks(p)
+  let q = p, off = false, wrote = false
+  // What the engine does: at a time of the song the line belongs to the clip that began last. So every clip has
+  // the song from its start to the start of the next one, and plays its curve for as long as it is.
+  const put = (clipId: number, from: Ticks, to: Ticks, lead: number | null, last: boolean): void => {
+    const c = q.playlist.clips.find(x => x.id === clipId)!, a = q.automations.find(x => x.id === id)!
+    const local = (t: Ticks) => t - c.at + c.from
+    const inside = part(samples, from, to, stepped).map(s => ({ t: local(s.t), v: clamp(s.v, 0, 1) }))
+    // A clip that was made for the take starts before the hand did: until then the knob stands where the hand found it.
+    if (lead !== null && lead < inside[0]!.t) inside.unshift({ t: lead, v: inside[0]!.v })
+    let mid: Point[]
+    if (stepped || inside.length === 1) {
+      mid = []
+      let now = valueAt(a.points, inside[0]!.t)
+      for (const s of inside) { if (Math.abs(s.v - now) < 1e-6) continue; if (s.t > 0) mid.push({ t: s.t - 1, v: now, bend: 0 }); mid.push({ t: s.t, v: s.v, bend: 0 }); now = s.v }
+      if (!mid.length) return
+    } else mid = thin(inside).map(s => ({ t: s.t, v: s.v, bend: 0 }))
+    const stop = Math.max(inside[inside.length - 1]!.t, mid[mid.length - 1]!.t)
+    q = setPoints(q, id, splice(a.points, mid[0]!.t, stop, mid, last, fence === Infinity ? Infinity : local(fence)))
+    off ||= isOff(q, c)
+    wrote = true
+  }
+  /** A clip of the line where it has none, over a stretch of the song, with a stretch of the line that no other clip plays. */
+  const make = (from: Ticks, to: Ticks, floor: Ticks, ceil: Ticks, last: boolean): void => {
+    const a = q.automations.find(x => x.id === id)!
+    const own = ownClips(q, id)
+    const at = Math.max(floor, Math.floor(from / bar) * bar)
+    let end = Math.ceil(to / bar) * bar
+    if (end <= to || end <= at) end += bar
+    end = Math.min(end, ceil)
+    if (end <= at) return
+    const used = Math.max(a.points.length ? a.points[a.points.length - 1]!.t : 0, ...own.map(c => c.from + c.len))
+    const start = own.length ? (Math.ceil(used / bar) + 1) * bar : at
+    let lane = own.length ? (own.findLast(c => c.at <= from) ?? own[0]!).lane : -1
+    if (lane < 0 || q.playlist.clips.some(c => c.lane === lane && c.at < end && at < c.at + c.len)) [q, lane] = homeLane(q, target)
+    const before = new Set(q.playlist.clips.map(c => c.id))
+    q = addClip(q, { lane, at, len: end - at, from: start, what: { kind: 'automation', automation: id } })
+    const made = q.playlist.clips.find(c => !before.has(c.id))!
+    put(made.id, from, Math.min(to, end), start, last)
+  }
+  const own = ownClips(p, id)
+  if (!own.length) { make(t0, t1, 0, Infinity, true) }
+  else {
+    if (t0 < own[0]!.at) make(t0, Math.min(t1, own[0]!.at), 0, own[0]!.at, t1 <= own[0]!.at)
+    own.forEach((c, i) => {
+      const next = own[i + 1]?.at ?? Infinity
+      // A take that came from before this clip and ends on its first tick is not this clip's.
+      if (t1 < c.at || t0 >= next || (t1 === c.at && t0 < c.at)) return
+      const mine = t1 < next // the round ends in this clip's part of the song
+      let end = c.at + c.len
+      if (t1 >= end && end < next) {
+        // The take runs on behind the clip. The clip grows to hold it, unless another clip plays that stretch of the line.
+        const want = Math.min(t1 + 1, next)
+        const free = !own.some(o => o.id !== c.id && o.from < c.from + (want - c.at) && c.from + c.len < o.from + o.len)
+        if (free) { q = { ...q, playlist: { ...q.playlist, clips: mapWhere(q.playlist.clips, x => x.id === c.id, x => ({ ...x, len: want - x.at })) } }; end = want }
+      }
+      const to = Math.min(t1, end, next)
+      if (to >= Math.max(t0, c.at) && t0 <= end) put(c.id, Math.max(t0, c.at), to, null, mine && t1 <= end)
+      if (t1 > end && end < next && Math.max(t0, end) < next) make(Math.max(t0, end), Math.min(t1, next), end, next, mine)
+    })
+  }
+  return wrote ? { project: q, off } : undefined
 }

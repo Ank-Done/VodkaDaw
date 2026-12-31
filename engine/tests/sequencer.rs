@@ -225,6 +225,29 @@ fn a_knob_in_a_hand_is_not_written_by_its_line() {
 }
 
 #[test]
+fn a_hold_outlives_a_new_plan() {
+    // The screens send the whole project while the hand still holds: after a take, or when anything else changed.
+    let (mut engine, mut remote, target) = held_down_by_a_line();
+    loud(&mut engine, 4800);
+    remote.hold(&target, true);
+    remote.param(&target, 0.0);
+    loud(&mut engine, 4800);
+    let plan = remote.current().clone();
+    remote.plan(plan);
+    // Nobody says the hold again here. The knob is the hand's all the same. The first tenth of a second is left
+    // out: a knob given back to its line would still be heard there, on its way down.
+    loud(&mut engine, 4800);
+    let level = loud(&mut engine, 19_200);
+    assert!(level > 0.15, "the new plan gave the held knob back to its line: {level}");
+    // Let go after the plan: the line comes back softly, as it does without a plan in between.
+    remote.hold(&target, false);
+    let mut out = Vec::new();
+    fill(&mut engine, 9600, &mut out);
+    assert!(jump(&out) < 0.05, "letting go after a new plan clicked: {}", jump(&out));
+    assert!(peak(&left(&out)[7200..]) < 0.01, "after letting go the line's silence is back");
+}
+
+#[test]
 fn a_hold_that_is_never_let_go_ends_by_itself() {
     let (mut engine, mut remote, target) = held_down_by_a_line();
     loud(&mut engine, 4800);

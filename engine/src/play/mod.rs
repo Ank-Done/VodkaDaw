@@ -100,6 +100,8 @@ pub struct Remote {
     meters: Arc<Meters>,
     /// Commands that did not fit into the queue, in their order.
     late: VecDeque<Cmd>,
+    /// The knobs that hands hold, and since when. A new plan forgets holds, so they are said again right behind it.
+    held: Vec<(Target, std::time::Instant)>,
 }
 
 /// The two halves for one sample rate, 44100 to 192000.
@@ -118,7 +120,7 @@ pub fn engine(rate: f32) -> (Engine, Remote) {
     let (tx, rx) = ring::ring(4096);
     let (back, trash) = ring::ring(1024);
     let shared = Arc::new(Shared { at: AtomicU64::new(0), playing: AtomicBool::new(false), load: AtomicU32::new(0), voices: AtomicU32::new(0), latency: AtomicU32::new(0), count: AtomicU64::new(0) });
-    (Engine::new(rate, rx, back, shared.clone(), first), Remote { rate, tx, trash, shared, plan, meters, late: VecDeque::new() })
+    (Engine::new(rate, rx, back, shared.clone(), first), Remote { rate, tx, trash, shared, plan, meters, late: VecDeque::new(), held: Vec::new() })
 }
 
 impl Remote {
@@ -157,6 +159,14 @@ impl Remote {
         self.meters = setup.meters.clone();
         self.plan = plan;
         self.send(Cmd::Plan(setup));
+        // The sound thread counts its holds in the old plan and drops them with it. A hand that still holds must
+        // not lose its knob to the line for the moment until it says so again: the hold follows the plan at once.
+        self.held.retain(|(_, since)| since.elapsed().as_secs_f32() < 2.0);
+        for i in 0..self.held.len() {
+            if let Some((loc, range)) = self.plan.find(&self.held[i].0) {
+                self.send(Cmd::Hold(loc, true, !range.whole()));
+            }
+        }
     }
 
     /// A real value, not 0 to 1. It glides there over 20 ms; a choice jumps. A value outside the range is
@@ -172,6 +182,10 @@ impl Remote {
     /// ends by itself after two seconds, so a hand that never reports its release cannot hold for ever: whoever
     /// holds says so again at least once a second.
     pub fn hold(&mut self, target: &Target, on: bool) {
+        self.held.retain(|(t, _)| t != target);
+        if on {
+            self.held.push((target.clone(), std::time::Instant::now()));
+        }
         if let Some((loc, range)) = self.plan.find(target) {
             self.send(Cmd::Hold(loc, on, !range.whole()));
         }
